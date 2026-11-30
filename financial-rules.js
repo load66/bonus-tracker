@@ -358,12 +358,23 @@
   // A legacy manual review solely about a service charge is no longer a
   // closure gate. Unresolved bonus forfeiture or required retention still is.
   // A fee schedule can establish a service charge independently of the bonus.
+  function publicEarlyClosureFee(e){
+    // Official personal fee schedule, also documented in the January 2025 schedule.
+    // Read-only reference for older records without a captured closure-fee rule.
+    if(e?.accountType!=='personal'||!/^(?:lafayette federal credit union|lafayette federal|lafayette fcu)$/i.test(clean(e.bank)))return null;
+    if(/\b(?:business|certificate|cd|ira)\b/i.test(clean([e.product,e.accountProduct].filter(Boolean).join(' '))))return null;
+    const unit='calendar-months',value=6;
+    return {amount:25,unit,value,endsOn:shiftPayoutDate(e.opened,value,unit),
+      sourceUrl:'https://www.lfcu.org/rates/personal-fees/'};
+  }
   function earlyClosureFeeInfo(e){
     const raw=clean(e?.feeScheduleRaw);
+    let verified=false;
     try{
       const url=new URL(e?.feeScheduleSourceUrl);
-      if(url.protocol!=='https:'||url.username||url.password||!date(e.termsVerifiedAt))return null;
-    }catch{return null;}
+      verified=url.protocol==='https:'&&!url.username&&!url.password&&date(e.termsVerifiedAt);
+    }catch{}
+    if(!verified)return publicEarlyClosureFee(e);
     const label='(?:account closure(?: fee)?|early (?:account )?(?:clos(?:e|ing|ure)|termination) fee)';
     const currency='\\$([\\d,]+(?:\\.\\d{1,2})?)';
     const interval='within (\\d{1,3}|'+words.slice(1).join('|')+') (?:calendar )?(days?|months?|years?) (?:of|after|from) (?:the )?(?:account opening|opening (?:the |your )?(?:account|checking account|savings account))\\b';
@@ -376,7 +387,8 @@
     const quoted=e.financialRules?.closure?.feeEvidence;
     const quote=clean(quoted?.quote);
     const trustedQuote=quoted?.source==='fee-schedule'&&raw.includes(quote)&&!/\b(?:bonus|reward|certificate|business)\b/i.test(quote)?quote:'';
-    const matches=[...raw.matchAll(patterns[0]),...trustedQuote.matchAll(patterns[1])];
+    const feeText=raw.replace(/\|\s*Fee Details\s+/gi,' | ');
+    const matches=[...feeText.matchAll(patterns[0]),...trustedQuote.matchAll(patterns[1])];
     const rules=new Map();
     for(const match of matches){
       const prefix=match.input.slice(Math.max(0,match.index-24),match.index);
@@ -389,9 +401,14 @@
       if(!number(amount)||amount<=0||!integer(value)||value>366)continue;
       rules.set([amount,unit,value].join('|'),{amount,unit,value});
     }
+    if(!rules.size){
+      // Ambiguous or different saved closure language must not be replaced by a public reference.
+      if(/\b(?:account clos(?:ure|ing) fee|account closure|early[- ](?:account )?(?:clos(?:e|ing|ure)|termination) fee|fee if closed)\b/i.test(raw))return null;
+      return publicEarlyClosureFee(e);
+    }
     if(rules.size!==1)return null;
     const rule=rules.values().next().value;
-    return {...rule,endsOn:shiftPayoutDate(e.opened,rule.value,rule.unit)};
+    return {...rule,endsOn:shiftPayoutDate(e.opened,rule.value,rule.unit),sourceUrl:e.feeScheduleSourceUrl};
   }
   function bonusClawbackInfo(e){
     const checked=validate(e),closure=checked.ok?checked.rules?.closure:null;
