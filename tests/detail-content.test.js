@@ -283,8 +283,8 @@ const estimatedList=sandbox.BT360.archive([estimatedPast]);
 assert.match(estimatedList,/<strong>0<\/strong><small>Review offer<\/small>/,'A completed recorded waiting period must be ready for current-offer review');
 
 /* v3.8.14: direct account details retain recorded-date countdowns. */
-assert.match(require('node:fs').readFileSync('app.js','utf8'),/const APP_VERSION='3\.8\.28';/,'The on-screen app version reflects this release');
-assert.match(require('node:fs').readFileSync('index.html','utf8'),/app\.js\?v=3\.8\.28-close-costs1/,'The version label is refreshed on clients');
+assert.match(require('node:fs').readFileSync('app.js','utf8'),/const APP_VERSION='3\.8\.29';/,'The on-screen app version reflects this release');
+assert.match(require('node:fs').readFileSync('index.html','utf8'),/app\.js\?v=3\.8\.29-close-costs2/,'The version label is refreshed on clients');
 const archiveFutureDate='2030-01-01';
 const recordedFuture=sandbox.BT360.archiveCountdown({eligible:archiveFutureDate,recorded:true});
 assert(recordedFuture&&recordedFuture.days>0&&recordedFuture.caption==='days left','A recorded future date must show its countdown');
@@ -625,4 +625,20 @@ console.log('Bank logo and attention hierarchy regression passed');
  assert.doesNotMatch(sandbox.BT360.closureCosts(e),/Early closure fee/);
  e.tcSourceRaw=e.tcSourceRaw.replace(quote,'');
  assert.equal(rules.bonusClawbackInfo(e),null,'An unsupported clawback is omitted');
+}
+
+{
+ const rules=require('../financial-rules.js');
+ const older={...fixture(),bank:'Lafayette Federal Credit Union',opened:'2026-09-11',
+  bonusRecd:'2026-10-30',feeScheduleRaw:'Share Savings has a $10 monthly maintenance fee.'};
+ const fee=rules.earlyClosureFeeInfo(older);
+ assert.equal(fee.amount,25);
+ assert.equal(fee.endsOn,'2027-03-11');
+ const detail=sandbox.BT360.detailPanels(older);
+ assert(detail.indexOf('Early closure fee')>=0&&detail.indexOf('Early closure fee')<detail.indexOf('Key dates'));
+ assert.match(detail,/Official fee schedule/);
+ assert.doesNotMatch(detail,/Bonus clawback/);
+ assert.equal(rules.earlyClosureFeeInfo({...older,accountType:'business'}),null);
+ assert.equal(rules.earlyClosureFeeInfo({...older,feeScheduleRaw:'No early closing fee applies.'}),null);
+ assert.equal(rules.earlyClosureFeeInfo({...older,feeScheduleRaw:'Fee Type Account Closure | Fee Details $30 if closed within 90 days of account opening'}).amount,30);
 }

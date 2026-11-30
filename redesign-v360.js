@@ -1155,16 +1155,16 @@ function closureCosts(e,selectedDate=''){
   if(days<=0)return 'Period ended '+date(endsOn);
   return days+' '+(days===1?'day':'days')+' left · ends '+date(endsOn);
  };
- if(fee)rows.push({label:'Early closure fee',value:amount(fee.amount),timing:timing(fee.endsOn)});
+ if(fee)rows.push({label:'Early closure fee',value:amount(fee.amount),timing:timing(fee.endsOn),official:fee.sourceUrl==='https://www.lfcu.org/rates/personal-fees/'});
  if(clawback)rows.push({label:'Bonus clawback',value:'Bonus may be taken back',timing:timing(clawback.endsOn)});
  return '<section class="bt3810-card bt-closure-costs" aria-label="Closing costs"><div class="bt3810-heading"><h3>Closing costs</h3></div>'+
-  rows.map(row=>'<div class="bt3822-waiting-period"><b>'+safe(row.label)+' · '+safe(row.value)+'</b><p>'+safe(row.timing)+'</p></div>').join('')+'</section>';
+  rows.map(row=>'<div class="bt3822-waiting-period"><b>'+safe(row.label)+' · '+safe(row.value)+'</b><p>'+safe(row.timing)+'</p>'+(row.official?'<a class="bt360-link" href="https://www.lfcu.org/rates/personal-fees/" target="_blank" rel="noopener noreferrer">Official fee schedule</a>':'')+'</div>').join('')+'</section>';
 }
 function detailPanels(e){
  const periods=balancePeriods(e);
  // No expandable saved terms, history, redundant reminders or technical rule
  // panels on the everyday screen; the complete data remains in storage/Archive.
- let html='<div class="bt3810-detail">'+simpleState(e)+balanceCountdown(e,periods);
+ let html='<div class="bt3810-detail">'+simpleState(e)+(e.closed?'':closureCosts(e))+balanceCountdown(e,periods);
  if(!e.reqMet&&!e.bonusRecd&&!e.closed)html+=simpleRequirements(e);
  if(!e.closed&&!e.bonusRecd){
   const arrival=window.BTFinancialRules?.arrivalLabel?.(window.BTFinancialRules?.estimatedArrival?.(e));
@@ -1172,7 +1172,6 @@ function detailPanels(e){
  }
  html+=simpleDates(e);
  html+=simpleFees(e);
- if(!e.closed)html+=closureCosts(e);
  if(!e.closed&&e.bonusRecd){
   const calendar=window.BTFinancialRules?.closeHoldInfo?.(e);
   const hold=calendar?.reviewOn||(typeof safeCloseDate==='function'?safeCloseDate(e):'');
