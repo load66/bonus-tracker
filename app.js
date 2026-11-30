@@ -1,7 +1,7 @@
 /* Version 3.5.2: retired Finance, preserved canonical BonusTracker. */
 const SK='bt_e_v4',TK='bt_t_v4',DD_KEY='bt_dd_methods',REQ_KEY='bt_bank_reqs',BK_KEY='bt_last_backup',PHONE_KEY='bt_phone_book_v1',DP_USER_KEY='bt_user_datapoints_v1',COMMUNITY_DP_KEY='bt_community_datapoints_v1',COMMUNITY_DP_SEED_KEY='bt_community_datapoints_seed_v2',PROFILE_EVT_KEY='bt_profile_events_v1';
 
-const APP_VERSION='3.8.27';
+const APP_VERSION='3.8.28';
 // Remove only obsolete Finance UI preferences; never clear Tracker or backups.
 try{localStorage.removeItem('bt_finance_hide_v2');localStorage.removeItem('bt_finance_tx_filter')}catch{}
 try{window.BT_APP_VERSION=APP_VERSION}catch{}
@@ -5233,6 +5233,16 @@ function closeDepositResult(e,p){
  const identity=entryBankIdentity(e),confirmed=!!date&&['worked','failed','mixed'].includes(outcome);
  return {record:normalizeUserDatapoint({id:p.reportId||(p.reportId=dpId()),bank:e.bank,entryId:e.id,cycleOpened:e.opened||'',accountType:['personal','business'].includes(e.accountType)?e.accountType:identity.typeExplicit?(identity.type==='B'?'business':'personal'):'',method,outcome,eventDate:date,link,confirmedByUser:confirmed,confirmedAt:confirmed?td():'',createdAt:td(),updatedAt:td(),evidenceStage:'closure'})};
 }
+function closeCostsMarkup(e,p){
+  return '<div id="close-costs-preview">'+(window.BT360?.closureCosts(e,p.closeDate)||'')+'</div>';
+}
+function updateCloseDatePreview(value){
+  if(!closePrompt)return;
+  closePrompt.closeDate=value;
+  const e=entries.find(entry=>entry.id===closePrompt.entryId);
+  const preview=document.getElementById('close-costs-preview');
+  if(preview)preview.innerHTML=window.BT360?.closureCosts(e,value)||'';
+}
 function rClose(){
   if(!closePrompt)return'';
   const p=closePrompt;
@@ -5252,6 +5262,7 @@ function rClose(){
     h+='<p class="research-caveat">Saving preserves this cycle’s recorded facts and earlier revisions on this device. Save a backup file to iCloud Drive after important changes.</p>';
     if((p.opened||e?.opened)&&!e?.couponEnrollmentDate&&!e?.offerEnrollmentDate)h+='<label class="archive-enrollment-choice"><input type="checkbox" id="cp_enrollment_opened" '+(p.enrollmentAtOpening?'checked ':'')+'onchange="if(closePrompt)closePrompt.enrollmentAtOpening=this.checked"> I enrolled in the promotion when this account opened</label>';
     h+=renderCloseReadinessList(e,p);
+    h+=closeCostsMarkup(e,p);
     if(warnings.length)h+='<div class="close-warnings compact"><b>Review</b>'+warnings.map(x=>'<span>• '+esc(x)+'</span>').join('')+'</div>';
     h+=renderCloseDepositResult(p);
     if(p.error)h+='<p role="alert" class="close-warnings compact">'+esc(p.error)+'</p>';
@@ -5265,10 +5276,11 @@ function rClose(){
       else if(!hold&&daysUntilSafe(e)>0)risks.push('The saved offer may still have a waiting period. Confirm the bonus will not be taken back.');
       if(rule?.status!=='ready')risks.push('Bonus retention or keep-open restrictions need review.');
       h+='<h3>Record account closed</h3><div class="sub">Only use this after the bank confirms the account is closed. This updates BonusTracker, not your bank.</div>';
-      h+='<label for="cp_date">Date the bank closed it</label><input type="date" id="cp_date" value="'+esc(p.closeDate||'')+'" oninput="if(closePrompt)closePrompt.closeDate=this.value">';
+      h+='<label for="cp_date">Date the bank closed it</label><input type="date" id="cp_date" value="'+esc(p.closeDate||'')+'" oninput="updateCloseDatePreview(this.value)">';
       if(entryNeedsNegativeBalanceClosureAnswer(e)){
         h+='<label for="cp_negative_balance">Was there a negative balance at closing?</label><select id="cp_negative_balance" onchange="if(closePrompt)closePrompt.closedWithNegativeBalance=this.value===\'yes\'?true:this.value===\'no\'?false:null"><option value=""'+(typeof p.closedWithNegativeBalance!=='boolean'?' selected':'')+'>Choose</option><option value="no"'+(p.closedWithNegativeBalance===false?' selected':'')+'>No</option><option value="yes"'+(p.closedWithNegativeBalance===true?' selected':'')+'>Yes</option></select>';
       }
+      h+=closeCostsMarkup(e,p);
       if(risks.length)h+='<div class="close-warnings compact" role="note"><b>Check before closing</b>'+risks.slice(0,2).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>';
       h+='<label class="bt-simple-check"><input type="checkbox" id="cp_monthly_checked" '+(p.monthlyFeeChecked?'checked ':'')+'onchange="if(closePrompt)closePrompt.monthlyFeeChecked=this.checked"><span>I checked fees and pending transactions</span></label>';
       h+='<label class="bt-simple-check"><input type="checkbox" id="cp_closed_confirm" '+(p.simpleCloseConfirmed?'checked ':'')+'onchange="if(closePrompt){closePrompt.simpleCloseConfirmed=this.checked;closePrompt.error=\'\'}"><span>The bank confirmed this account is closed</span></label>';
@@ -5279,7 +5291,8 @@ function rClose(){
     const ready=closeReadiness(e,p.closeDate);
     h+='<h3>🔒 Record closure</h3><div class="sub">Record the actual date the bank account was closed.</div>';
     h+='<div class="close-ready '+esc(ready.cls)+'"><b>'+esc(ready.label)+'</b><span>'+esc(ready.warnings[0]||'Closure is recorded separately from the T&C eligibility clock.')+'</span></div>';
-    h+='<label>Actual Close Date</label><input type="date" id="cp_date" oninput="if(closePrompt)closePrompt.closeDate=this.value" value="'+esc(p.closeDate||'')+'">';
+    h+='<label>Actual Close Date</label><input type="date" id="cp_date" oninput="updateCloseDatePreview(this.value)" value="'+esc(p.closeDate||'')+'">';
+    h+=closeCostsMarkup(e,p);
     h+='<label>Account opening date</label><input type="date" id="cp_opened" oninput="if(closePrompt)closePrompt.opened=this.value" value="'+esc(p.opened===undefined?(e?.opened||''):p.opened)+'"><div class="sub">Use your actual opening date. Leave unknown dates blank; the history review will flag them.</div>';
     if(entryNeedsNegativeBalanceClosureAnswer(e)){
       h+='<label>Was this account closed with a negative balance?</label><select id="cp_negative_balance"><option value=""'+(typeof p.closedWithNegativeBalance!=='boolean'?' selected':'')+'>Select</option><option value="no"'+(p.closedWithNegativeBalance===false?' selected':'')+'>No</option><option value="yes"'+(p.closedWithNegativeBalance===true?' selected':'')+'>Yes</option></select>';

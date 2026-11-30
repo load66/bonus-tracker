@@ -357,6 +357,53 @@
   }
   // A legacy manual review solely about a service charge is no longer a
   // closure gate. Unresolved bonus forfeiture or required retention still is.
+  // A fee schedule can establish a service charge independently of the bonus.
+  function earlyClosureFeeInfo(e){
+    const raw=clean(e?.feeScheduleRaw);
+    try{
+      const url=new URL(e?.feeScheduleSourceUrl);
+      if(url.protocol!=='https:'||url.username||url.password||!date(e.termsVerifiedAt))return null;
+    }catch{return null;}
+    const label='(?:account closure(?: fee)?|early (?:account )?(?:clos(?:e|ing|ure)|termination) fee)';
+    const currency='\\$([\\d,]+(?:\\.\\d{1,2})?)';
+    const interval='within (\\d{1,3}|'+words.slice(1).join('|')+') (?:calendar )?(days?|months?|years?) (?:of|after|from) (?:the )?(?:account opening|opening (?:the |your )?(?:account|checking account|savings account))\\b';
+    // Stop at the closing clause. Unrelated fees and bonus repayments are excluded.
+    const patterns=[
+      new RegExp('\\b'+label+'[\\s:|–—-]*(?:of )?'+currency+'\\s*(?:applies )?(?:if (?:the account is )?closed )?'+interval,'gi'),
+      new RegExp(currency+'\\s+(?:will be charged |fee )?if (?:the account is )?closed '+interval,'gi')
+    ];
+    // An unlabelled amount is accepted only inside a saved fee-schedule quote.
+    const quoted=e.financialRules?.closure?.feeEvidence;
+    const quote=clean(quoted?.quote);
+    const trustedQuote=quoted?.source==='fee-schedule'&&raw.includes(quote)?quote:'';
+    const matches=[...raw.matchAll(patterns[0]),...trustedQuote.matchAll(patterns[1])];
+    const rules=new Map();
+    for(const match of matches){
+      const prefix=match.input.slice(Math.max(0,match.index-24),match.index);
+      const suffix=match.input.slice(match.index+match[0].length).trimStart();
+      if(/\b(?:no|waive[sd]?|refund(?:able)?)\s*$/i.test(prefix)||/^(?:unless|except|but|or|for (?:business|certificates?|CDs?)\b)/i.test(suffix))continue;
+      const amount=Number(match[1].replace(/,/g,''));
+      const duration=Number(match[2])||words.indexOf(match[2].toLowerCase());
+      const unit=/^day/i.test(match[3])?'calendar-days':'calendar-months';
+      const value=/^year/i.test(match[3])?duration*12:duration;
+      if(!number(amount)||amount<=0||!integer(value)||value>366)continue;
+      rules.set([amount,unit,value].join('|'),{amount,unit,value});
+    }
+    if(rules.size!==1)return null;
+    const rule=rules.values().next().value;
+    return {...rule,endsOn:shiftPayoutDate(e.opened,rule.value,rule.unit)};
+  }
+  function bonusClawbackInfo(e){
+    const checked=validate(e),closure=checked.ok?checked.rules?.closure:null;
+    if(closure?.restrictionType!=='explicit-clawback')return null;
+    const quote=clean(closure.evidence?.quote);
+    if(!/\b(?:bonus|reward)\b/i.test(quote)||!/\b(?:clawback|forfeit\w*|repay\w*|reclaim\w*|deduct\w*|revers\w*)\b/i.test(quote)||
+      /\b(?:no|not subject to|without)\s+(?:a\s+)?(?:bonus\s+)?(?:clawback|forfeiture|repayment)\b/i.test(quote))return null;
+    const base={opened:e.opened,reqmet:e.reqMet,bonus:e.bonusRecd}[closure.basis];
+    const endsOn=closure.hold?shiftPayoutDate(e.opened,closure.hold.value,closure.hold.unit):
+      closure.minHoldDays>0?shiftPayoutDate(base,closure.minHoldDays,'calendar-days'):'';
+    return {endsOn};
+  }
   function retentionNeedsReview(e){
     const c=e?.financialRules?.closure;
     if(!c||c.restrictionType!=='manual-review'||c.hold)return false;
@@ -407,7 +454,7 @@
     if(['fees','waiver','companion'].includes(intent))missing=s.warnings.filter(x=>/fee|waiv/i.test(x));
     return{answer:text,step,missing,factIds:['financialrules'],local:true};
   }
-  const api=Object.freeze({VERSION,validate,summarize,answer,intentFor,waiverText,estimatedArrival,arrivalLabel,payoutWindowFromText,arrivalRule,arrivalSource,closeHoldInfo,retentionNeedsReview,balanceMeasurementWindow,bonusBalancePeriods,isWaitingRequirement,waitingRequirementPeriod,requirementActionLabel});
+  const api=Object.freeze({VERSION,validate,summarize,answer,intentFor,waiverText,estimatedArrival,arrivalLabel,payoutWindowFromText,arrivalRule,arrivalSource,closeHoldInfo,earlyClosureFeeInfo,bonusClawbackInfo,retentionNeedsReview,balanceMeasurementWindow,bonusBalancePeriods,isWaitingRequirement,waitingRequirementPeriod,requirementActionLabel});
   if(typeof module==='object'&&module.exports)module.exports=api;
   if(root)root.BTFinancialRules=api;
 })(typeof window!=='undefined'?window:globalThis);

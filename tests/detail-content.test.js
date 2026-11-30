@@ -283,8 +283,8 @@ const estimatedList=sandbox.BT360.archive([estimatedPast]);
 assert.match(estimatedList,/<strong>0<\/strong><small>Review offer<\/small>/,'A completed recorded waiting period must be ready for current-offer review');
 
 /* v3.8.14: direct account details retain recorded-date countdowns. */
-assert.match(require('node:fs').readFileSync('app.js','utf8'),/const APP_VERSION='3\.8\.27';/,'The on-screen app version reflects this release');
-assert.match(require('node:fs').readFileSync('index.html','utf8'),/app\.js\?v=3\.8\.27-balance1/,'The version label is refreshed on clients');
+assert.match(require('node:fs').readFileSync('app.js','utf8'),/const APP_VERSION='3\.8\.28';/,'The on-screen app version reflects this release');
+assert.match(require('node:fs').readFileSync('index.html','utf8'),/app\.js\?v=3\.8\.28-close-costs1/,'The version label is refreshed on clients');
 const archiveFutureDate='2030-01-01';
 const recordedFuture=sandbox.BT360.archiveCountdown({eligible:archiveFutureDate,recorded:true});
 assert(recordedFuture&&recordedFuture.days>0&&recordedFuture.caption==='days left','A recorded future date must show its countdown');
@@ -594,4 +594,20 @@ console.log('Bank logo and attention hierarchy regression passed');
  assert(!env.accountFeeWarnings(e).some(x=>/clawback|early.close/i.test(x.label)),'Bonus clawback is independent of monthly-fee badges');
  assert(sandbox.BT360.closeCheckPresentation(e).some(x=>x.label==='Bonus kept after closing'),
    'Bonus retention remains a separate close-review requirement');
+}
+
+{
+ const e=fixture();
+ e.opened='2026-10-31';
+ e.feeScheduleRaw+='\nAccount Closure | $25 if closed within 6 months of account opening';
+ const rules=require('../financial-rules.js');
+ assert.equal(rules.earlyClosureFeeInfo(e).endsOn,'2027-04-30');
+ assert.equal(rules.earlyClosureFeeInfo(e).amount,25);
+ assert.match(sandbox.BT360.detailPanels(e),/Early closure fee · \$25/);
+ const review=sandbox.BT360.closureCosts(e,'2027-04-29');
+ assert.match(review,/Applies on selected date/);
+ assert.match(sandbox.BT360.closureCosts(e,'2027-04-30'),/Period ended by selected date/);
+ assert.doesNotMatch(review,/Bonus clawback/);
+ assert.equal(rules.earlyClosureFeeInfo({...e,feeScheduleRaw:'Account Closure: $25 if closed within 6 business days of account opening'}),null);
+ assert.equal(rules.earlyClosureFeeInfo({...e,feeScheduleSourceUrl:''}),null);
 }
