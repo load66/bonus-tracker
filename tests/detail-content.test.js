@@ -605,9 +605,24 @@ console.log('Bank logo and attention hierarchy regression passed');
  assert.equal(rules.earlyClosureFeeInfo(e).amount,25);
  assert.match(sandbox.BT360.detailPanels(e),/Early closure fee · \$25/);
  const review=sandbox.BT360.closureCosts(e,'2027-04-29');
- assert.match(review,/Applies on selected date/);
+ assert.match(review,/Within the period on selected date/);
  assert.match(sandbox.BT360.closureCosts(e,'2027-04-30'),/Period ended by selected date/);
  assert.doesNotMatch(review,/Bonus clawback/);
  assert.equal(rules.earlyClosureFeeInfo({...e,feeScheduleRaw:'Account Closure: $25 if closed within 6 business days of account opening'}),null);
  assert.equal(rules.earlyClosureFeeInfo({...e,feeScheduleSourceUrl:''}),null);
+}
+
+{
+ const e=fixture(), rules=require('../financial-rules.js');
+ const quote='The credit union may reclaim the bonus if the account is closed within 90 calendar days of account opening.';
+ e.tcSourceRaw+=' '+quote;
+ e.minHoldDays=90;
+ e.closeRuleBasis='opened';
+ e.closeRestrictionType='explicit-clawback';
+ Object.assign(e.financialRules.closure,{restrictionType:'explicit-clawback',basis:'opened',minHoldDays:90,text:quote,evidence:{source:'promotion',quote}});
+ assert.equal(rules.bonusClawbackInfo(e).endsOn,'2026-05-01');
+ assert.match(sandbox.BT360.closureCosts(e),/Bonus clawback/);
+ assert.doesNotMatch(sandbox.BT360.closureCosts(e),/Early closure fee/);
+ e.tcSourceRaw=e.tcSourceRaw.replace(quote,'');
+ assert.equal(rules.bonusClawbackInfo(e),null,'An unsupported clawback is omitted');
 }

@@ -5234,14 +5234,14 @@ function closeDepositResult(e,p){
  return {record:normalizeUserDatapoint({id:p.reportId||(p.reportId=dpId()),bank:e.bank,entryId:e.id,cycleOpened:e.opened||'',accountType:['personal','business'].includes(e.accountType)?e.accountType:identity.typeExplicit?(identity.type==='B'?'business':'personal'):'',method,outcome,eventDate:date,link,confirmedByUser:confirmed,confirmedAt:confirmed?td():'',createdAt:td(),updatedAt:td(),evidenceStage:'closure'})};
 }
 function closeCostsMarkup(e,p){
-  return '<div id="close-costs-preview">'+(window.BT360?.closureCosts(e,p.closeDate)||'')+'</div>';
+  return '<div id="close-costs-preview">'+(window.BT360?.closureCosts?.(e,p.closeDate)||'')+'</div>';
 }
 function updateCloseDatePreview(value){
   if(!closePrompt)return;
   closePrompt.closeDate=value;
   const e=entries.find(entry=>entry.id===closePrompt.entryId);
   const preview=document.getElementById('close-costs-preview');
-  if(preview)preview.innerHTML=window.BT360?.closureCosts(e,value)||'';
+  if(preview)preview.innerHTML=window.BT360?.closureCosts?.(e,value)||'';
 }
 function rClose(){
   if(!closePrompt)return'';

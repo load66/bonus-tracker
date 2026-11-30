@@ -1150,7 +1150,7 @@ function closureCosts(e,selectedDate=''){
  const rows=[];
  const timing=endsOn=>{
   if(!endsOn)return 'End date unavailable';
-  if(archiveDateValid(selectedDate))return selectedDate<endsOn?'Applies on selected date · ends '+date(endsOn):'Period ended by selected date · '+date(endsOn);
+  if(archiveDateValid(selectedDate))return selectedDate<endsOn?'Within the period on selected date · ends '+date(endsOn):'Period ended by selected date · '+date(endsOn);
   const days=dB(td(),endsOn);
   if(days<=0)return 'Period ended '+date(endsOn);
   return days+' '+(days===1?'day':'days')+' left · ends '+date(endsOn);

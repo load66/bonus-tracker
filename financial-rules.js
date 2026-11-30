@@ -375,7 +375,7 @@
     // An unlabelled amount is accepted only inside a saved fee-schedule quote.
     const quoted=e.financialRules?.closure?.feeEvidence;
     const quote=clean(quoted?.quote);
-    const trustedQuote=quoted?.source==='fee-schedule'&&raw.includes(quote)?quote:'';
+    const trustedQuote=quoted?.source==='fee-schedule'&&raw.includes(quote)&&!/\b(?:bonus|reward|certificate|business)\b/i.test(quote)?quote:'';
     const matches=[...raw.matchAll(patterns[0]),...trustedQuote.matchAll(patterns[1])];
     const rules=new Map();
     for(const match of matches){
