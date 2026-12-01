@@ -2343,6 +2343,7 @@ async function exercise(name,engine,url){
       check('actual bonus paid during waiting period advances to closure without inventing completion',
         await page.evaluate(()=>entries[0].bonusRecd===td()&&!entries[0].reqMet)&&
         await page.getByRole('button',{name:/^Record closure for/}).isVisible()&&await receipt.count()===0);
+      check('unverified closing fee stays visible after recording payment',await page.getByRole('region',{name:'Closing costs'}).innerText().then(t=>t.includes('Early closure fee · Not verified')&&t.includes('Offer waiting period')));
 
       await page.evaluate(before=>{before.keys.forEach(([k,v])=>{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)});entries=JSON.parse(before.entries);expanded=before.expanded;tab=before.tab;R()},prior);
       await page.setViewportSize({width:390,height:844});

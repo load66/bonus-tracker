@@ -622,7 +622,7 @@ console.log('Bank logo and attention hierarchy regression passed');
  Object.assign(e.financialRules.closure,{restrictionType:'explicit-clawback',basis:'opened',minHoldDays:90,text:quote,evidence:{source:'promotion',quote}});
  assert.equal(rules.bonusClawbackInfo(e).endsOn,'2026-05-01');
  assert.match(sandbox.BT360.closureCosts(e),/Bonus clawback/);
- assert.doesNotMatch(sandbox.BT360.closureCosts(e),/Early closure fee/);
+ assert.match(sandbox.BT360.closureCosts(e),/Early closure fee · Not verified/);
  e.tcSourceRaw=e.tcSourceRaw.replace(quote,'');
  assert.equal(rules.bonusClawbackInfo(e),null,'An unsupported clawback is omitted');
 }
