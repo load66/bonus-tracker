@@ -1326,3 +1326,9 @@ body:has(.bt3652-add-dock) .app>.undo-bar{margin-bottom:0}
 .close-deposit-result{border-top:1px solid #303746;margin-top:12px;padding-top:8px}
 .close-deposit-result>summary{cursor:pointer;min-height:44px;align-content:center;color:#b6f4df;font-size:14px}
 .close-deposit-result .fg{margin:10px 0}
+
+/* Keep receipt entry visible beside the stage action without covering more content. */
+.bt3810-footer.bt3810-footer-with-receipt{display:grid;grid-template-columns:minmax(44px,.52fr) minmax(0,1fr) minmax(0,1.2fr);gap:6px}
+.bt3810-footer-with-receipt>.bt3810-receipt-action{background:#19242b;color:#9af0ce;border:1px solid #3e655c;border-radius:13px;font-weight:750;padding:6px 4px;line-height:1.2}
+.bt3810-footer-with-receipt>button{min-width:0}
+@media(max-width:360px){.bt3810-footer.bt3810-footer-with-receipt>button{font-size:11px}}

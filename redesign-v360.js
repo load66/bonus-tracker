@@ -285,7 +285,7 @@ function tasks(rows){
   const title=safe(label),meta=showBalance&&period.end?'Balance period ends '+date(period.end):attentionAccountMeta(x,item);
   html+='<article class="bt3641-attention-item" data-attention-id="'+safe(x.entryId)+'">'
    +'<button type="button" class="bt360-list-row bt3641-attention-toggle bt3812-bank-detail-link" data-attention-link="'+safe(x.entryId)+'" aria-label="Open '+safe(x.bank||'bank')+' details" onclick="openAccountFromActionCenter('+arg(x.entryId)+')">'
-   +bankLogo(x.bank,true)+'<span class="bt360-grow bt3729-needs-copy"><b class="bt3729-bank-name">'+safe(x.bank||'Bank')+'</b><small class="bt3729-task-title">'+title+'</small><small class="bt3729-task-meta'+(attentionUrgency(x)!==null&&attentionUrgency(x)<0?' is-overdue':'')+'">'+safe(meta)+'</small>'+monthlyFeeBadge(item)+'</span>'
+   +bankLogo(x.bank,true)+'<span class="bt360-grow bt3729-needs-copy"><b class="bt3729-bank-name">'+safe(x.bank||'Bank')+'</b><small class="bt3729-task-title">'+title+'</small><small class="bt3729-task-meta'+(attentionUrgency(x)!==null&&attentionUrgency(x)<0?' is-overdue':'')+'">'+safe(meta)+'</small>'+monthlyFeeBadge(item)+closureFeeSummary(item)+'</span>'
    +'<span class="bt3719-task-right">'+(item?.bonus?'<strong>'+safe(amount(item.bonus))+'</strong>':'')+actionBadge(x,false)+'</span>'
    +(['ACTION_NEEDED','IN_PROGRESS'].includes(x.stageCode)?attentionCardProgress(item):'')+'</button></article>';
  });
@@ -367,7 +367,7 @@ function accountFeeWarnings(e){
 }
 function monthlyFeeBadge(e){
  if(!e||e.closed)return '';
- const labels=accountFeeWarnings(e);
+ const labels=accountFeeWarnings(e).filter(row=>!/^share savings\b/i.test(row.label)&&!/^share savings\b/i.test(row.detail));
  if(!labels.length)return '';
  return '<span class="bt-account-fee-badges" style="display:flex;flex-wrap:wrap;gap:5px;grid-column:1/-1;justify-self:start;min-width:0;max-width:100%;margin-top:6px;">'+labels.map(x=>
   '<span class="bt-monthly-fee-badge" title="'+safe(x.detail)+'" aria-label="'+safe(x.label+'. '+x.detail)+'" style="display:inline-flex;align-items:center;flex:0 0 auto;width:fit-content;max-width:100%;box-sizing:border-box;padding:3px 7px;border:1px solid #826035;border-radius:999px;background:#332515;color:#ffd294;font-size:11px;font-weight:700;line-height:1.35;white-space:normal;overflow-wrap:normal;word-break:normal;text-align:left;">'+safe(x.label)+'</span>'
@@ -415,9 +415,16 @@ function compactRow(e){
   (progress.next||(progress.total?'All checked · confirm completion':'')||s.support||s.label);
  const shownStage=e.closed?'Closed':e.bonusRecd?(['READY_TO_CLOSE','HOLD_OPEN','BONUS_RECEIVED'].includes(s.code)?s.label:'Bonus received'):balance?'Balance period':e.reqMet?'Waiting for bonus':s.label;
  return '<div class="card bt366-compact-account" data-bt-entry-id="'+safe(e.id)+'"><button type="button" class="card-h bt366-compact-row" onclick="openAccountFromActionCenter('+arg(e.id)+')">'
-  +bankLogo(e.bank,true)+'<span class="bt360-grow"><b>'+safe(e.bank)+'</b>'+(audience==='all'?kindTag(e):'')+monthlyFeeBadge(e)+'<small>'+safe(next)+'</small>'+(arrival?'<small class="bt3684-arrival-compact">'+safe(arrival)+'</small>':'')
+  +bankLogo(e.bank,true)+'<span class="bt360-grow"><b>'+safe(e.bank)+'</b>'+(audience==='all'?kindTag(e):'')+monthlyFeeBadge(e)+closureFeeSummary(e)+'<small>'+safe(next)+'</small>'+(arrival?'<small class="bt3684-arrival-compact">'+safe(arrival)+'</small>':'')
   +(progress.total&&!e.closed&&!e.bonusRecd&&!e.reqMet?'<span class="bt366-compact-track" role="progressbar" aria-label="Recorded requirement and task checks" aria-valuemin="0" aria-valuemax="'+progress.total+'" aria-valuenow="'+progress.done+'"><i style="width:'+progress.percent+'%"></i></span><small>'+progress.done+' of '+progress.total+' '+(progress.total===1?'step':'steps')+' checked</small>':'')
   +'</span><span class="bt366-compact-right"><strong>'+amount(e.bonus)+'</strong><em class="bt360-chip">'+safe(shownStage)+'</em></span></button></div>';
+}
+function standingWaitActive(e){
+ if(e.closed||e.bonusRecd||e.reqMet||requirementProgress(e).remaining!==0)return false;
+ return (e.financialRules?.requirements||[]).some(rule=>{
+  const period=window.BTFinancialRules?.waitingRequirementPeriod?.(e,rule);
+  return period?.until&&period.until>td();
+ });
 }
 function primaryAction(e){
  const id=arg(e.id);
@@ -430,8 +437,7 @@ function primaryAction(e){
  if(periods.some(p=>p.end>=td())&&(e.reqMet||requirementProgress(e).remaining===0))return {label:'View balance countdown',command:'BT360.focusBalanceCountdown()'};
  if(e.reqMet&&periods.some(p=>p.end&&e.reqMet<=p.end))return {label:'Review requirements',command:'openReqMet('+id+')'};
  if(e.reqMet)return {label:'Record bonus payment',command:'openRcv('+id+')'};
- const waiting=(e.financialRules?.requirements||[]).map(r=>window.BTFinancialRules?.waitingRequirementPeriod?.(e,r)).filter(w=>w?.until&&dB(td(),w.until)>0);
- if(waiting.length&&requirementProgress(e).remaining===0)return {label:'View waiting period',command:'BT360.openNextTask('+id+')'};
+ if(standingWaitActive(e))return {label:'View waiting period',command:'BT360.openNextTask('+id+')'};
  // User confirmation records the whole milestone. Task checkboxes help with
  // progress but are optional and must never automatically mark requirements met.
  return {label:'Mark requirements done',command:'openReqMet('+id+')'};
@@ -450,7 +456,7 @@ function openNextTask(id){
 function showHold(){document.querySelector('.bt3810-fees,.bt3810-status')?.scrollIntoView({behavior:'smooth',block:'center'})}
 function showEligibility(){document.querySelector('.bt3810-cycle')?.scrollIntoView({behavior:'smooth',block:'center'})}
 function detailHead(e){
- const label=e.closed?'Closed':e.bonusRecd?'Bonus received':e.reqMet?'Waiting for bonus':'In progress';
+ const label=e.closed?'Closed':e.bonusRecd?'Bonus received':e.reqMet?'Waiting for bonus':standingWaitActive(e)?'Waiting period':'In progress';
  return '<div class="bt360-detail-header"><div class="bt360-detail-bar">'
   +'<button onclick="BT360.back()" aria-label="Back to accounts">‹</button><span>'+safe(label)+'</span>'
   +'<button onclick="openBankActions('+arg(e.id)+')" aria-label="More account actions">•••</button></div>'
@@ -1107,21 +1113,18 @@ function simpleRequirements(e){
 }
 function simpleFees(e){
  if(e.closed)return '';
- const x=feeSnapshot(e);
- const accounts=Array.isArray(e.financialRules?.accounts)?e.financialRules.accounts:[];
- const inactive=accounts.filter(a=>a.required&&a.role==='companion').map(inactiveFeePresentation).filter(Boolean);
- if(inactive.length&&window.BTFinancialRules?.validate?.(e)?.ok){
-  const other=x.companions.filter((text,i)=>!inactiveFeePresentation(accounts.filter(a=>a?.role!=='primary'&&a.required===true)[i]));
-  return '<section class="bt3810-card bt3810-fees"><h3>Fees</h3><div class="bt3810-pair"><span>Monthly account fee</span><b>'+safe(x.monthlyKnown?x.monthly:'Not confirmed')+'</b></div>'
-   +(x.monthly!=='$0'&&x.summary&&x.summary!=='Waiver conditions not confirmed'?'<p class="bt3810-fee-note">Avoid fee: '+safe(x.summary)+'</p>':'')
-   +inactive.map(f=>'<div class="bt3822-companion-fee"><h4>'+safe(f.label)+'</h4><div class="bt3810-pair"><span>Inactivity fee</span><b>'+safe(f.charge+f.frequency)+'</b></div><p>'+safe(f.condition)+'</p>'+(f.minimum?'<div class="bt3810-pair"><span>'+safe(f.minimumLabel)+'</span><b>'+safe(f.minimum)+'</b></div>':'')+'</div>').join('')
-   +other.map(t=>'<p class="bt3810-fee-note">'+safe(t)+'</p>').join('')+'</section>';
- }
-
- const monthly=x.monthlyKnown?x.monthly:'Not confirmed';
- return '<section class="bt3810-card bt3810-fees"><h3>Fees</h3><div class="bt3810-pair"><span>Monthly fee</span><b>'+safe(monthly)+'</b></div>'
-  +(x.monthly!=='$0'&&x.summary&&x.summary!=='Waiver conditions not confirmed'?'<div class="bt3810-fee-note">Avoid fee: '+safe(x.summary)+'</div>':'')
-  +x.companions.map(text=>'<div class="bt3810-fee-note">'+safe(text)+'</div>').join('')
+ const fees=feeSnapshot(e);
+ const accounts=(e.financialRules?.accounts||[]).filter(a=>a?.role!=='primary'&&a?.required===true);
+ const verified=window.BTFinancialRules?.validate?.(e)?.ok;
+ const notes=fees.companions.map((text,i)=>{
+  const inactive=verified?inactiveFeePresentation(accounts[i]):null;
+  if(!inactive)return text;
+  const minimum=inactive.minimum?' '+inactive.minimumLabel+': '+inactive.minimum+'.':'';
+  return inactive.label+': Inactivity fee '+inactive.charge+inactive.frequency+'. '+inactive.condition+minimum;
+ });
+ return '<section class="bt3810-card bt3810-fees"><h3>Fees</h3><div class="bt3810-pair"><span>Monthly fee</span><b>'+safe(fees.monthlyKnown?fees.monthly:'Not confirmed')+'</b></div>'
+  +(fees.monthly!=='$0'&&fees.summary&&fees.summary!=='Waiver conditions not confirmed'?'<p class="bt3810-fee-note">Avoid fee: '+safe(fees.summary)+'</p>':'')
+  +notes.map(text=>'<p class="bt3810-fee-note">'+safe(text)+'</p>').join('')
   +'</section>';
 }
 function simpleNextCycle(e){
@@ -1136,17 +1139,25 @@ function simpleNextCycle(e){
 function simpleState(e){
  const paid=!!e.bonusRecd,closed=!!e.closed,complete=!!e.reqMet;
  const balance=balancePeriods(e).some(p=>!p.end||p.end>=td());
- const name=closed?'Closed':paid?'Bonus received':balance?'Balance requirement':complete?'Waiting for bonus':'In progress';
+ const waiting=standingWaitActive(e);
+ const name=closed?'Closed':paid?'Bonus received':balance?'Balance requirement':complete?'Waiting for bonus':waiting?'Waiting period':'In progress';
  const next=closed?'Account history is saved.':paid?'Record the closure date after the bank confirms the account is closed.':
-  balance?'Check your balance period below.':complete?'Record your bonus when it appears in your account.':'Complete the requirements to earn this bonus.';
+  balance?'Check your balance period below.':waiting?'Your checklist is complete. Record your bonus when it posts.':complete?'Record your bonus when it appears in your account.':'Complete the requirements to earn this bonus.';
  return '<section class="bt3810-card bt3810-status"><div class="bt3810-heading"><h3>'+safe(name)+'</h3></div><p>'+safe(next)+'</p></section>';
+}
+function earlyClosureFeeStatus(e){
+ const info=window.BTFinancialRules?.earlyClosureFeeInfo?.(e);
+ return {info,value:info?amount(info.amount):'Not verified'};
+}
+function closureFeeSummary(e){
+ if(!e||e.closed)return '';
+ return '<small class="bt3810-fee-note">'+safe('Early closure fee · '+earlyClosureFeeStatus(e).value)+'</small>';
 }
 function closureCosts(e,selectedDate=''){
  if(!e)return '';
  const rules=window.BTFinancialRules;
- const fee=rules?.earlyClosureFeeInfo(e);
+ const {info:fee,value:feeValue}=earlyClosureFeeStatus(e);
  const clawback=rules?.bonusClawbackInfo(e);
- if(!fee&&!clawback)return '';
  const rows=[];
  const timing=endsOn=>{
   if(!endsOn)return 'End date unavailable';
@@ -1155,7 +1166,11 @@ function closureCosts(e,selectedDate=''){
   if(days<=0)return 'Period ended '+date(endsOn);
   return days+' '+(days===1?'day':'days')+' left · ends '+date(endsOn);
  };
- if(fee)rows.push({label:'Early closure fee',value:amount(fee.amount),timing:timing(fee.endsOn),official:fee.sourceUrl==='https://www.lfcu.org/rates/personal-fees/'});
+ rows.push({label:'Early closure fee',value:feeValue,timing:fee?timing(fee.endsOn):'Check with the bank before closing.',official:fee?.sourceUrl==='https://www.lfcu.org/rates/personal-fees/'});
+ if(e.bonusRecd&&!e.closed)for(const rule of e.financialRules?.requirements||[]){
+  const period=rules?.waitingRequirementPeriod?.(e,rule);
+  if(period?.until&&period.until>td())rows.push({label:'Offer waiting period',value:date(period.until),timing:period.text});
+ }
  if(clawback)rows.push({label:'Bonus clawback',value:'Bonus may be taken back',timing:timing(clawback.endsOn)});
  return '<section class="bt3810-card bt-closure-costs" aria-label="Closing costs"><div class="bt3810-heading"><h3>Closing costs</h3></div>'+
   rows.map(row=>'<div class="bt3822-waiting-period"><b>'+safe(row.label)+' · '+safe(row.value)+'</b><p>'+safe(row.timing)+'</p>'+(row.official?'<a class="bt360-link" href="https://www.lfcu.org/rates/personal-fees/" target="_blank" rel="noopener noreferrer">Official fee schedule</a>':'')+'</div>').join('')+'</section>';
@@ -1183,9 +1198,11 @@ function detailPanels(e){
  return html+'</div>';
 }
 function detailFooter(e){
- const primary=primaryAction(e),secondary='openEdit('+arg(e.id)+')';
- return '<div class="bt360-detail-footer bt3810-footer" role="group" aria-label="Account actions">'
-  +'<button type="button" onclick="'+secondary+'">Edit</button>'
+ const id=arg(e.id),primary=primaryAction(e),receiptCommand='openRcv('+id+')';
+ const showReceipt=!e.closed&&!e.bonusRecd&&primary.command!==receiptCommand;
+ const receipt=showReceipt?'<button type="button" class="bt3810-receipt-action" aria-label="'+safe('Record bonus payment for '+e.bank)+'" onclick="'+receiptCommand+'">Record bonus</button>':'';
+ return '<div class="bt360-detail-footer bt3810-footer'+(showReceipt?' bt3810-footer-with-receipt':'')+'" role="group" aria-label="Account actions">'
+  +'<button type="button" onclick="openEdit('+id+')">Edit</button>'+receipt
   +'<button type="button" class="bt360-primary" aria-label="'+safe(primary.label+' for '+e.bank)+'" onclick="'+primary.command+'">'+safe(primary.label)+'</button></div>';
 }
 function showTerms(bank){archivePane='waiting';storageSearch=String(bank||'');expanded=null;tab='archive';R()}

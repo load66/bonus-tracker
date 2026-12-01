@@ -283,8 +283,8 @@ const estimatedList=sandbox.BT360.archive([estimatedPast]);
 assert.match(estimatedList,/<strong>0<\/strong><small>Review offer<\/small>/,'A completed recorded waiting period must be ready for current-offer review');
 
 /* v3.8.14: direct account details retain recorded-date countdowns. */
-assert.match(require('node:fs').readFileSync('app.js','utf8'),/const APP_VERSION='3\.8\.29';/,'The on-screen app version reflects this release');
-assert.match(require('node:fs').readFileSync('index.html','utf8'),/app\.js\?v=3\.8\.29-close-costs2/,'The version label is refreshed on clients');
+assert.match(require('node:fs').readFileSync('app.js','utf8'),/const APP_VERSION='3\.8\.30';/,'The on-screen app version reflects this release');
+assert.match(require('node:fs').readFileSync('index.html','utf8'),/app\.js\?v=3\.8\.30-receipt1/,'The version label is refreshed on clients');
 const archiveFutureDate='2030-01-01';
 const recordedFuture=sandbox.BT360.archiveCountdown({eligible:archiveFutureDate,recorded:true});
 assert(recordedFuture&&recordedFuture.days>0&&recordedFuture.caption==='days left','A recorded future date must show its countdown');
@@ -622,7 +622,7 @@ console.log('Bank logo and attention hierarchy regression passed');
  Object.assign(e.financialRules.closure,{restrictionType:'explicit-clawback',basis:'opened',minHoldDays:90,text:quote,evidence:{source:'promotion',quote}});
  assert.equal(rules.bonusClawbackInfo(e).endsOn,'2026-05-01');
  assert.match(sandbox.BT360.closureCosts(e),/Bonus clawback/);
- assert.doesNotMatch(sandbox.BT360.closureCosts(e),/Early closure fee/);
+ assert.match(sandbox.BT360.closureCosts(e),/Early closure fee · Not verified/);
  e.tcSourceRaw=e.tcSourceRaw.replace(quote,'');
  assert.equal(rules.bonusClawbackInfo(e),null,'An unsupported clawback is omitted');
 }

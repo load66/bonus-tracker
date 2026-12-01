@@ -2315,9 +2315,10 @@ async function exercise(name,engine,url){
       const fixture=require('./fixtures/financial-rules.cjs').clearActionsFixture();fixture.opened='2026-09-01';
       const prior=await page.evaluate(e=>{const before={entries:JSON.stringify(entries),expanded,tab,keys:getBackupStorageKeys().map(k=>[k,localStorage.getItem(k)])};entries=[e];expanded=e.id;tab='tracker';R();return before},fixture);
       const source=JSON.stringify(fixture.financialRules);
-      check('standing period is a note rather than a third action',await page.locator('.bt3810-requirements [role=checkbox]').count()===2&&await page.locator('.bt3822-waiting-period').innerText().then(t=>t.includes('Oct 31, 2026')));
+      check('standing period is a note rather than a third action',await page.locator('.bt3810-requirements [role=checkbox]').count()===2&&await page.locator('.bt3810-requirements .bt3822-waiting-period').innerText().then(t=>t.includes('Oct 31, 2026')));
       check('enrollment names the actual service',await page.getByRole('checkbox',{name:'Enroll in Digital Banking',exact:true}).count()===1);
       check('single deposit retains minimum and count',await page.getByRole('checkbox',{name:'Receive one qualifying direct deposit of $250 or more',exact:true}).count()===1);
+      check('share savings is a note without its own card',await page.locator('.bt3810-fees .bt3810-fee-note').innerText().then(t=>t.includes('Share Savings'))&&await page.locator('.bt3822-companion-fee').count()===0);
       check('inactivity fee is conditional and separate from the opening share',await page.locator('.bt3810-fees').innerText().then(t=>t.includes('Inactivity fee')&&t.includes('below $250')&&t.includes('no activity for 12 months')&&t.includes('Opening deposit')&&!/meet all|conditional inactivity charge/i.test(t)));
       for(const width of [320,375,390,430]){
         await page.setViewportSize({width,height:844});
@@ -2332,6 +2333,19 @@ async function exercise(name,engine,url){
       check('two checked actions do not invent qualification or payout',await page.evaluate(()=>BT360.requirementProgress(entries[0]).total===2&&BT360.requirementProgress(entries[0]).done===2&&!entries[0].reqMet&&!entries[0].bonusRecd&&btNextActionForEntry(entries[0]).task.activityKind==='waiting-period'));
       check('waiting period stays reachable after actions are checked',await page.getByRole('button',{name:/^View waiting period for/}).isVisible());
       check('action clarity preserves every original financial rule',await page.evaluate(before=>JSON.stringify(entries[0].financialRules)===before,source));
+      const receipt=page.getByRole('button',{name:/^Record bonus payment for/});
+      check('payment action is visible during a waiting period',await receipt.isVisible());
+      await page.setViewportSize({width:320,height:844});
+      check('all three account actions fit on mobile',await page.locator('.bt3810-footer').evaluate(footer=>{const rect=footer.getBoundingClientRect();return footer.scrollWidth<=footer.clientWidth+1&&[...footer.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=44&&b.getBoundingClientRect().right<=rect.right)}));
+      await receipt.click();
+      await page.locator('#rcv_date').fill(await page.evaluate(()=>td()));
+      await page.locator('button[onclick="rcvSubmit()"]').click();
+      await page.locator('.cbox').getByRole('button',{name:'Cancel',exact:true}).click();
+      check('actual bonus paid during waiting period advances to closure without inventing completion',
+        await page.evaluate(()=>entries[0].bonusRecd===td()&&!entries[0].reqMet)&&
+        await page.getByRole('button',{name:/^Record closure for/}).isVisible()&&await receipt.count()===0);
+      check('unverified closing fee stays visible after recording payment',await page.getByRole('region',{name:'Closing costs'}).innerText().then(t=>t.includes('Early closure fee · Not verified')&&t.includes('Offer waiting period')));
+
       await page.evaluate(before=>{before.keys.forEach(([k,v])=>{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)});entries=JSON.parse(before.entries);expanded=before.expanded;tab=before.tab;R()},prior);
       await page.setViewportSize({width:390,height:844});
     }
