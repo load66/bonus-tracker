@@ -1,34 +1,96 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-11-30T08:44:02.918144+00:00",
+  "checkedAt": "2026-12-01T02:39:51.641940+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-11-30T08:44:02.918144+00:00",
+      "checkedAt": "2026-12-01T02:39:51.641940+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-11-30T08:44:02.918144+00:00",
+      "checkedAt": "2026-12-01T02:39:51.641940+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-11-30T08:44:02.918144+00:00",
+      "checkedAt": "2026-12-01T02:39:51.641940+00:00",
       "status": "ok"
     }
   ],
   "offers": [
     {
-      "title": "[NY] Cornerstone Community Federal Credit Union $250 Checking Bonus",
-      "url": "https://www.doctorofcredit.com/ny-cornerstone-community-federal-credit-union-250-checking-bonus/",
-      "publishedAt": "2026-11-29T21:31:45+00:00",
-      "source": "Doctor of Credit",
-      "sourceId": "doc",
-      "availability": "regional",
+      "title": "Upgrade Premier Savings $200 Bonus + 3.30% APY",
+      "url": "https://www.hustlermoneyblog.com/upgrade-savings-referral-bonus/",
+      "publishedAt": "2026-11-30T17:34:11+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "upgrade premier|savings|200|unknown",
+      "bank": "upgrade premier",
+      "product": "savings",
+      "amount": 200,
+      "region": "unknown",
+      "offerKey": "upgrade premier|savings|200|unknown",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-10-12T16:56:11+00:00",
+      "lastSeen": "2026-11-30T17:34:11+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/upgrade-savings-referral-bonus/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "Upgrade Premier Savings $200 Bonus + 3.30% APY",
+          "publishedAt": "2026-11-30T17:34:11+00:00"
+        }
+      ],
+      "firstSeenBaseline": true,
+      "badges": []
+    },
+    {
+      "title": "Columbia State Bank Promotions: $500 Business Checking Bonus (AZ, CA, CO, ID, NV, OR, UT, WA)",
+      "url": "https://www.hustlermoneyblog.com/columbia-state-bank-promotions/",
+      "publishedAt": "2026-11-30T16:46:39+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "columbia state bank|business|500|AZ,CA,CO,ID,NV,OR,UT,WA",
+      "bank": "columbia state bank",
+      "product": "business",
+      "amount": 500,
+      "region": "AZ,CA,CO,ID,NV,OR,UT,WA",
+      "offerKey": "columbia state bank|business|500|AZ,CA,CO,ID,NV,OR,UT,WA",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-01T02:39:51.641940+00:00",
+      "lastSeen": "2026-11-30T16:46:39+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/columbia-state-bank-promotions/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "Columbia State Bank Promotions: $500 Business Checking Bonus (AZ, CA, CO, ID, NV, OR, UT, WA)",
+          "publishedAt": "2026-11-30T16:46:39+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "Cornerstone Community Federal Credit Union Promotions: $250 Checking Bonus (NY) – Ends 12/9/26",
+      "url": "https://www.hustlermoneyblog.com/cornerstone-community-federal-credit-union-promotions/",
+      "publishedAt": "2026-11-30T15:24:29+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
       "groupKey": "cornerstone community federal credit union|checking|250|NY",
       "bank": "cornerstone community federal credit union",
       "product": "checking",
@@ -37,10 +99,17 @@
       "offerKey": "cornerstone community federal credit union|checking|250|NY",
       "rewardIsUpperBound": false,
       "firstSeen": "2026-11-30T05:46:40.476603+00:00",
-      "lastSeen": "2026-11-29T21:31:45+00:00",
-      "expiresAt": null,
+      "lastSeen": "2026-11-30T15:24:29+00:00",
+      "expiresAt": "2026-12-09",
       "isUpdate": false,
       "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/cornerstone-community-federal-credit-union-promotions/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "Cornerstone Community Federal Credit Union Promotions: $250 Checking Bonus (NY) – Ends 12/9/26",
+          "publishedAt": "2026-11-30T15:24:29+00:00"
+        },
         {
           "url": "https://www.doctorofcredit.com/ny-cornerstone-community-federal-credit-union-250-checking-bonus/",
           "sourceId": "doc",
@@ -51,7 +120,8 @@
       ],
       "firstSeenBaseline": false,
       "badges": [
-        "New"
+        "New",
+        "Ending soon"
       ]
     },
     {
@@ -147,39 +217,6 @@
       ],
       "firstSeenBaseline": true,
       "badges": []
-    },
-    {
-      "title": "Bank of Colorado Promotions: $500, $750 Checking, Business Bonuses (AZ, CO) – Ends 11/30/26",
-      "url": "https://www.hustlermoneyblog.com/bank-of-colorado-promotions/",
-      "publishedAt": "2026-11-27T17:12:54+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "bank of colorado|business|500|AZ,CO",
-      "bank": "bank of colorado",
-      "product": "business",
-      "amount": 500,
-      "region": "AZ,CO",
-      "offerKey": "bank of colorado|business|500|AZ,CO",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-11-27T21:27:56.902801+00:00",
-      "lastSeen": "2026-11-27T17:12:54+00:00",
-      "expiresAt": "2026-11-30",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/bank-of-colorado-promotions/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "Bank of Colorado Promotions: $500, $750 Checking, Business Bonuses (AZ, CO) – Ends 11/30/26",
-          "publishedAt": "2026-11-27T17:12:54+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": [
-        "New",
-        "Ending soon"
-      ]
     },
     {
       "title": "Associated Bank Promotions: $300, $400, $600, $750 Checking, Business, Bonuses (IA, IL, IN, KS, MI, MN, MO, OH, WI) – Ends 12/31/26",
@@ -814,36 +851,6 @@
       "badges": []
     },
     {
-      "title": "Upgrade Premier Savings $200 Bonus + 3.30% APY",
-      "url": "https://www.hustlermoneyblog.com/upgrade-savings-referral-bonus/",
-      "publishedAt": "2026-11-18T16:59:11+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "upgrade premier|savings|200|unknown",
-      "bank": "upgrade premier",
-      "product": "savings",
-      "amount": 200,
-      "region": "unknown",
-      "offerKey": "upgrade premier|savings|200|unknown",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-10-12T16:56:11+00:00",
-      "lastSeen": "2026-11-18T16:59:11+00:00",
-      "expiresAt": null,
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/upgrade-savings-referral-bonus/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "Upgrade Premier Savings $200 Bonus + 3.30% APY",
-          "publishedAt": "2026-11-18T16:59:11+00:00"
-        }
-      ],
-      "firstSeenBaseline": true,
-      "badges": []
-    },
-    {
       "title": "Rakuten: Earn $200 Cash Back with Alliant Credit Union Checking Account Sign-Up",
       "url": "https://www.hustlermoneyblog.com/rakuten-alliant-credit-union-checking/",
       "publishedAt": "2026-11-18T14:29:30+00:00",
@@ -1091,45 +1098,6 @@
       ],
       "firstSeenBaseline": true,
       "badges": []
-    },
-    {
-      "title": "Popular Bank Promotions: $600 Business Checking Bonus (FL, NJ, NY) – Ends 11/30/26",
-      "url": "https://www.hustlermoneyblog.com/popular-community-bank-promotions/",
-      "publishedAt": "2026-11-13T17:32:29+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "popular bank|business|600|FL,NJ,NY",
-      "bank": "popular bank",
-      "product": "business",
-      "amount": 600,
-      "region": "FL,NJ,NY",
-      "offerKey": "popular bank|business|600|FL,NJ,NY",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-11-08T06:20:21.496280+00:00",
-      "lastSeen": "2026-11-13T17:32:29+00:00",
-      "expiresAt": "2026-11-30",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/popular-community-bank-promotions/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "Popular Bank Promotions: $600 Business Checking Bonus (FL, NJ, NY) – Ends 11/30/26",
-          "publishedAt": "2026-11-13T17:32:29+00:00"
-        },
-        {
-          "url": "https://www.doctorofcredit.com/fl-nj-ny-popular-bank-400-business-checking-bonus/",
-          "sourceId": "doc",
-          "source": "Doctor of Credit",
-          "title": "[FL, NJ, NY] Popular Bank $600 Business Checking Bonus",
-          "publishedAt": "2026-11-07T22:10:02+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": [
-        "Ending soon"
-      ]
     },
     {
       "title": "Earn a $500 bonus with a new Wells Fargo checking account",
@@ -2865,38 +2833,6 @@
       ],
       "firstSeenBaseline": false,
       "badges": []
-    },
-    {
-      "title": "Lake Michigan Credit Union Promotions: $193 Referral Bonus (Nationwide) – Ends 11/30/26",
-      "url": "https://www.hustlermoneyblog.com/lake-michigan-credit-union-promotions/",
-      "publishedAt": "2026-10-24T21:06:24+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "nationwide",
-      "groupKey": "lake michigan credit union|unknown|193|nationwide|c683fc246f90",
-      "bank": "lake michigan credit union",
-      "product": "unknown",
-      "amount": 193,
-      "region": "nationwide",
-      "offerKey": "lake michigan credit union|unknown|193|nationwide|c683fc246f90",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-10-25T04:57:03.614137+00:00",
-      "lastSeen": "2026-10-24T21:06:24+00:00",
-      "expiresAt": "2026-11-30",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/lake-michigan-credit-union-promotions/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "Lake Michigan Credit Union Promotions: $193 Referral Bonus (Nationwide) – Ends 11/30/26",
-          "publishedAt": "2026-10-24T21:06:24+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": [
-        "Ending soon"
-      ]
     },
     {
       "title": "[MI, FL] Lake Michigan Credit Union $193 Referral Checking Bonus",
