@@ -6,6 +6,8 @@ Public-safe fields only: versions, commit hashes, PR links, sanitized issue titl
 
 ## Handoff
 
+- v3.8.30: keep receipt entry available across open unpaid stages; verify early receipt and next closure action without inventing completion. Run unit and browser checks and verify Pages.
+
 - v3.8.29: show closing costs above key dates; apply official personal fee-schedule reference to older matching records without saved closure-fee language. Verify unit and browser CI and Pages.
 
 - v3.8.28: show source-backed early closure fees and bonus clawback periods separately in account details and closure review. Fee display does not change closure eligibility or saved history. Run release CI and verify GitHub Pages.

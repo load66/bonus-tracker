@@ -419,6 +419,13 @@ function compactRow(e){
   +(progress.total&&!e.closed&&!e.bonusRecd&&!e.reqMet?'<span class="bt366-compact-track" role="progressbar" aria-label="Recorded requirement and task checks" aria-valuemin="0" aria-valuemax="'+progress.total+'" aria-valuenow="'+progress.done+'"><i style="width:'+progress.percent+'%"></i></span><small>'+progress.done+' of '+progress.total+' '+(progress.total===1?'step':'steps')+' checked</small>':'')
   +'</span><span class="bt366-compact-right"><strong>'+amount(e.bonus)+'</strong><em class="bt360-chip">'+safe(shownStage)+'</em></span></button></div>';
 }
+function standingWaitActive(e){
+ if(e.closed||e.bonusRecd||e.reqMet||requirementProgress(e).remaining!==0)return false;
+ return (e.financialRules?.requirements||[]).some(rule=>{
+  const period=window.BTFinancialRules?.waitingRequirementPeriod?.(e,rule);
+  return period?.until&&period.until>td();
+ });
+}
 function primaryAction(e){
  const id=arg(e.id);
  // The recorded milestone, not a stale task/fee warning, selects the next action.
@@ -430,8 +437,7 @@ function primaryAction(e){
  if(periods.some(p=>p.end>=td())&&(e.reqMet||requirementProgress(e).remaining===0))return {label:'View balance countdown',command:'BT360.focusBalanceCountdown()'};
  if(e.reqMet&&periods.some(p=>p.end&&e.reqMet<=p.end))return {label:'Review requirements',command:'openReqMet('+id+')'};
  if(e.reqMet)return {label:'Record bonus payment',command:'openRcv('+id+')'};
- const waiting=(e.financialRules?.requirements||[]).map(r=>window.BTFinancialRules?.waitingRequirementPeriod?.(e,r)).filter(w=>w?.until&&dB(td(),w.until)>0);
- if(waiting.length&&requirementProgress(e).remaining===0)return {label:'View waiting period',command:'BT360.openNextTask('+id+')'};
+ if(standingWaitActive(e))return {label:'View waiting period',command:'BT360.openNextTask('+id+')'};
  // User confirmation records the whole milestone. Task checkboxes help with
  // progress but are optional and must never automatically mark requirements met.
  return {label:'Mark requirements done',command:'openReqMet('+id+')'};
@@ -450,7 +456,7 @@ function openNextTask(id){
 function showHold(){document.querySelector('.bt3810-fees,.bt3810-status')?.scrollIntoView({behavior:'smooth',block:'center'})}
 function showEligibility(){document.querySelector('.bt3810-cycle')?.scrollIntoView({behavior:'smooth',block:'center'})}
 function detailHead(e){
- const label=e.closed?'Closed':e.bonusRecd?'Bonus received':e.reqMet?'Waiting for bonus':'In progress';
+ const label=e.closed?'Closed':e.bonusRecd?'Bonus received':e.reqMet?'Waiting for bonus':standingWaitActive(e)?'Waiting period':'In progress';
  return '<div class="bt360-detail-header"><div class="bt360-detail-bar">'
   +'<button onclick="BT360.back()" aria-label="Back to accounts">‹</button><span>'+safe(label)+'</span>'
   +'<button onclick="openBankActions('+arg(e.id)+')" aria-label="More account actions">•••</button></div>'
@@ -1136,9 +1142,10 @@ function simpleNextCycle(e){
 function simpleState(e){
  const paid=!!e.bonusRecd,closed=!!e.closed,complete=!!e.reqMet;
  const balance=balancePeriods(e).some(p=>!p.end||p.end>=td());
- const name=closed?'Closed':paid?'Bonus received':balance?'Balance requirement':complete?'Waiting for bonus':'In progress';
+ const waiting=standingWaitActive(e);
+ const name=closed?'Closed':paid?'Bonus received':balance?'Balance requirement':complete?'Waiting for bonus':waiting?'Waiting period':'In progress';
  const next=closed?'Account history is saved.':paid?'Record the closure date after the bank confirms the account is closed.':
-  balance?'Check your balance period below.':complete?'Record your bonus when it appears in your account.':'Complete the requirements to earn this bonus.';
+  balance?'Check your balance period below.':waiting?'Your checklist is complete. Record your bonus when it posts.':complete?'Record your bonus when it appears in your account.':'Complete the requirements to earn this bonus.';
  return '<section class="bt3810-card bt3810-status"><div class="bt3810-heading"><h3>'+safe(name)+'</h3></div><p>'+safe(next)+'</p></section>';
 }
 function closureCosts(e,selectedDate=''){
@@ -1183,9 +1190,11 @@ function detailPanels(e){
  return html+'</div>';
 }
 function detailFooter(e){
- const primary=primaryAction(e),secondary='openEdit('+arg(e.id)+')';
- return '<div class="bt360-detail-footer bt3810-footer" role="group" aria-label="Account actions">'
-  +'<button type="button" onclick="'+secondary+'">Edit</button>'
+ const id=arg(e.id),primary=primaryAction(e),receiptCommand='openRcv('+id+')';
+ const showReceipt=!e.closed&&!e.bonusRecd&&primary.command!==receiptCommand;
+ const receipt=showReceipt?'<button type="button" class="bt3810-receipt-action" aria-label="'+safe('Record bonus payment for '+e.bank)+'" onclick="'+receiptCommand+'">Record bonus</button>':'';
+ return '<div class="bt360-detail-footer bt3810-footer'+(showReceipt?' bt3810-footer-with-receipt':'')+'" role="group" aria-label="Account actions">'
+  +'<button type="button" onclick="openEdit('+id+')">Edit</button>'+receipt
   +'<button type="button" class="bt360-primary" aria-label="'+safe(primary.label+' for '+e.bank)+'" onclick="'+primary.command+'">'+safe(primary.label)+'</button></div>';
 }
 function showTerms(bank){archivePane='waiting';storageSearch=String(bank||'');expanded=null;tab='archive';R()}

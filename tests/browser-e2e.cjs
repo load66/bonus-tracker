@@ -2332,6 +2332,18 @@ async function exercise(name,engine,url){
       check('two checked actions do not invent qualification or payout',await page.evaluate(()=>BT360.requirementProgress(entries[0]).total===2&&BT360.requirementProgress(entries[0]).done===2&&!entries[0].reqMet&&!entries[0].bonusRecd&&btNextActionForEntry(entries[0]).task.activityKind==='waiting-period'));
       check('waiting period stays reachable after actions are checked',await page.getByRole('button',{name:/^View waiting period for/}).isVisible());
       check('action clarity preserves every original financial rule',await page.evaluate(before=>JSON.stringify(entries[0].financialRules)===before,source));
+      const receipt=page.getByRole('button',{name:/^Record bonus payment for/});
+      check('payment action is visible during a waiting period',await receipt.isVisible());
+      await page.setViewportSize({width:320,height:844});
+      check('all three account actions fit on mobile',await page.locator('.bt3810-footer').evaluate(footer=>{const rect=footer.getBoundingClientRect();return footer.scrollWidth<=footer.clientWidth+1&&[...footer.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=44&&b.getBoundingClientRect().right<=rect.right)}));
+      await receipt.click();
+      await page.locator('#rcv_date').fill(await page.evaluate(()=>td()));
+      await page.locator('button[onclick="rcvSubmit()"]').click();
+      await page.locator('.cbox').getByRole('button',{name:'Cancel',exact:true}).click();
+      check('actual bonus paid during waiting period advances to closure without inventing completion',
+        await page.evaluate(()=>entries[0].bonusRecd===td()&&!entries[0].reqMet)&&
+        await page.getByRole('button',{name:/^Record closure for/}).isVisible()&&await receipt.count()===0);
+
       await page.evaluate(before=>{before.keys.forEach(([k,v])=>{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)});entries=JSON.parse(before.entries);expanded=before.expanded;tab=before.tab;R()},prior);
       await page.setViewportSize({width:390,height:844});
     }
