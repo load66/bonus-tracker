@@ -2315,7 +2315,7 @@ async function exercise(name,engine,url){
       const fixture=require('./fixtures/financial-rules.cjs').clearActionsFixture();fixture.opened='2026-09-01';
       const prior=await page.evaluate(e=>{const before={entries:JSON.stringify(entries),expanded,tab,keys:getBackupStorageKeys().map(k=>[k,localStorage.getItem(k)])};entries=[e];expanded=e.id;tab='tracker';R();return before},fixture);
       const source=JSON.stringify(fixture.financialRules);
-      check('standing period is a note rather than a third action',await page.locator('.bt3810-requirements [role=checkbox]').count()===2&&await page.locator('.bt3822-waiting-period').innerText().then(t=>t.includes('Oct 31, 2026')));
+      check('standing period is a note rather than a third action',await page.locator('.bt3810-requirements [role=checkbox]').count()===2&&await page.locator('.bt3810-requirements .bt3822-waiting-period').innerText().then(t=>t.includes('Oct 31, 2026')));
       check('enrollment names the actual service',await page.getByRole('checkbox',{name:'Enroll in Digital Banking',exact:true}).count()===1);
       check('single deposit retains minimum and count',await page.getByRole('checkbox',{name:'Receive one qualifying direct deposit of $250 or more',exact:true}).count()===1);
       check('inactivity fee is conditional and separate from the opening share',await page.locator('.bt3810-fees').innerText().then(t=>t.includes('Inactivity fee')&&t.includes('below $250')&&t.includes('no activity for 12 months')&&t.includes('Opening deposit')&&!/meet all|conditional inactivity charge/i.test(t)));
