@@ -2318,6 +2318,7 @@ async function exercise(name,engine,url){
       check('standing period is a note rather than a third action',await page.locator('.bt3810-requirements [role=checkbox]').count()===2&&await page.locator('.bt3810-requirements .bt3822-waiting-period').innerText().then(t=>t.includes('Oct 31, 2026')));
       check('enrollment names the actual service',await page.getByRole('checkbox',{name:'Enroll in Digital Banking',exact:true}).count()===1);
       check('single deposit retains minimum and count',await page.getByRole('checkbox',{name:'Receive one qualifying direct deposit of $250 or more',exact:true}).count()===1);
+      check('share savings is a note without its own card',await page.locator('.bt3810-fees .bt3810-fee-note').innerText().then(t=>t.includes('Share Savings'))&&await page.locator('.bt3822-companion-fee').count()===0);
       check('inactivity fee is conditional and separate from the opening share',await page.locator('.bt3810-fees').innerText().then(t=>t.includes('Inactivity fee')&&t.includes('below $250')&&t.includes('no activity for 12 months')&&t.includes('Opening deposit')&&!/meet all|conditional inactivity charge/i.test(t)));
       for(const width of [320,375,390,430]){
         await page.setViewportSize({width,height:844});

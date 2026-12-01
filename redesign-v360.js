@@ -367,7 +367,7 @@ function accountFeeWarnings(e){
 }
 function monthlyFeeBadge(e){
  if(!e||e.closed)return '';
- const labels=accountFeeWarnings(e);
+ const labels=accountFeeWarnings(e).filter(row=>!/^share savings\b/i.test(row.label)&&!/^share savings\b/i.test(row.detail));
  if(!labels.length)return '';
  return '<span class="bt-account-fee-badges" style="display:flex;flex-wrap:wrap;gap:5px;grid-column:1/-1;justify-self:start;min-width:0;max-width:100%;margin-top:6px;">'+labels.map(x=>
   '<span class="bt-monthly-fee-badge" title="'+safe(x.detail)+'" aria-label="'+safe(x.label+'. '+x.detail)+'" style="display:inline-flex;align-items:center;flex:0 0 auto;width:fit-content;max-width:100%;box-sizing:border-box;padding:3px 7px;border:1px solid #826035;border-radius:999px;background:#332515;color:#ffd294;font-size:11px;font-weight:700;line-height:1.35;white-space:normal;overflow-wrap:normal;word-break:normal;text-align:left;">'+safe(x.label)+'</span>'
@@ -1113,21 +1113,18 @@ function simpleRequirements(e){
 }
 function simpleFees(e){
  if(e.closed)return '';
- const x=feeSnapshot(e);
- const accounts=Array.isArray(e.financialRules?.accounts)?e.financialRules.accounts:[];
- const inactive=accounts.filter(a=>a.required&&a.role==='companion').map(inactiveFeePresentation).filter(Boolean);
- if(inactive.length&&window.BTFinancialRules?.validate?.(e)?.ok){
-  const other=x.companions.filter((text,i)=>!inactiveFeePresentation(accounts.filter(a=>a?.role!=='primary'&&a.required===true)[i]));
-  return '<section class="bt3810-card bt3810-fees"><h3>Fees</h3><div class="bt3810-pair"><span>Monthly account fee</span><b>'+safe(x.monthlyKnown?x.monthly:'Not confirmed')+'</b></div>'
-   +(x.monthly!=='$0'&&x.summary&&x.summary!=='Waiver conditions not confirmed'?'<p class="bt3810-fee-note">Avoid fee: '+safe(x.summary)+'</p>':'')
-   +inactive.map(f=>'<div class="bt3822-companion-fee"><h4>'+safe(f.label)+'</h4><div class="bt3810-pair"><span>Inactivity fee</span><b>'+safe(f.charge+f.frequency)+'</b></div><p>'+safe(f.condition)+'</p>'+(f.minimum?'<div class="bt3810-pair"><span>'+safe(f.minimumLabel)+'</span><b>'+safe(f.minimum)+'</b></div>':'')+'</div>').join('')
-   +other.map(t=>'<p class="bt3810-fee-note">'+safe(t)+'</p>').join('')+'</section>';
- }
-
- const monthly=x.monthlyKnown?x.monthly:'Not confirmed';
- return '<section class="bt3810-card bt3810-fees"><h3>Fees</h3><div class="bt3810-pair"><span>Monthly fee</span><b>'+safe(monthly)+'</b></div>'
-  +(x.monthly!=='$0'&&x.summary&&x.summary!=='Waiver conditions not confirmed'?'<div class="bt3810-fee-note">Avoid fee: '+safe(x.summary)+'</div>':'')
-  +x.companions.map(text=>'<div class="bt3810-fee-note">'+safe(text)+'</div>').join('')
+ const fees=feeSnapshot(e);
+ const accounts=(e.financialRules?.accounts||[]).filter(a=>a?.role!=='primary'&&a?.required===true);
+ const verified=window.BTFinancialRules?.validate?.(e)?.ok;
+ const notes=fees.companions.map((text,i)=>{
+  const inactive=verified?inactiveFeePresentation(accounts[i]):null;
+  if(!inactive)return text;
+  const minimum=inactive.minimum?' '+inactive.minimumLabel+': '+inactive.minimum+'.':'';
+  return inactive.label+': Inactivity fee '+inactive.charge+inactive.frequency+'. '+inactive.condition+minimum;
+ });
+ return '<section class="bt3810-card bt3810-fees"><h3>Fees</h3><div class="bt3810-pair"><span>Monthly fee</span><b>'+safe(fees.monthlyKnown?fees.monthly:'Not confirmed')+'</b></div>'
+  +(fees.monthly!=='$0'&&fees.summary&&fees.summary!=='Waiver conditions not confirmed'?'<p class="bt3810-fee-note">Avoid fee: '+safe(fees.summary)+'</p>':'')
+  +notes.map(text=>'<p class="bt3810-fee-note">'+safe(text)+'</p>').join('')
   +'</section>';
 }
 function simpleNextCycle(e){
