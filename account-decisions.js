@@ -43,8 +43,10 @@
     if(!e.bonusRecd||!closeCore()?.validDate?.(e.bonusRecd))return true;
     const basis=String(structured?.basis||e.closeRuleBasis||'').toLowerCase();
     if(basis==='reqmet'&&!closeCore()?.validDate?.(e.reqMet))return true;
+    if(closeCore()?.calendarMonths?.(e)&&!calendar)return true;
     if(calendar){
       if(today()<calendar.reviewOn)return true;
+      if(!structured)return false; // The legacy calendar projection already required explicit retention wording.
       return !/\b(?:bonus|reward|remain open|keep[^.]{0,35}open|must[^.]{0,35}open|retention)\b/i.test(String([structured?.text,structured?.evidence?.quote].join(' ')));
     }
     const days=ruleDays(e);

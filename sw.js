@@ -1,6 +1,6 @@
 // Bank Bonus Tracker Service Worker
-// Version 3.8.30: clear applicant actions, standing-period notes and conditional fees.
-const V = 'bt-v3.8.30-receipt1';
+// Version 3.8.31: exact legacy calendar-month closure dates and bank-card next actions.
+const V = 'bt-v3.8.31-actions1';
 const ASSETS = [
   './history-repair-core.js', './history-repair.js',
   './fonts/manrope-latin-400-normal.woff2',

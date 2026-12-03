@@ -5,7 +5,7 @@
   if(root)root.BTCloseRules=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
-  const VERSION='3.4.13';
+  const VERSION='3.8.31';
   const FIXED_TYPES=new Set(['explicit-clawback','minimum-open','manual-fixed']);
   const AUTO_CLOSE_TIMER_RE=/(?:close check after payout|close hold|early-close safety|safe to close)/i;
   const clean=v=>String(v??'').replace(/\s+/g,' ').trim();
@@ -32,32 +32,48 @@
     return /(?:not eligible|ineligible|offer (?:is )?not available|eligibility|previously|prior|past|existing)[^.]{0,150}(?:closed?|closing)|(?:closed?|closing)[^.]{0,100}(?:within the (?:past|previous)|during the (?:past|previous)|last \d|previous \d)/i.test(s)
       && !/(?:deduct|reverse|reclaim|clawback|forfeit|early termination fee|early close fee|must remain open|keep[^.]{0,45}open|maintain[^.]{0,45}open)/i.test(s);
   }
+  const numberWords={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,eighteen:18,twenty:20,'twenty-four':24,thirty:30,sixty:60,ninety:90,thirtieth:30,sixtieth:60,ninetieth:90,'one hundred eighty':180};
+  const duration=String.raw`(?:\d{1,3}|one hundred eighty|twenty-four|thirtieth|sixtieth|ninetieth|`+Object.keys(numberWords).join('|')+String.raw`)\s*(?:\(\s*\d{1,3}\s*\))?\s*(?:calendar\s*)?(?:days?|months?)\b`;
+  const closePatterns=[
+    new RegExp(String.raw`(?:closed?|closing|close|terminate|terminated|termination)[^.]{0,150}?(?:within|before|less\s+than|during\s+the\s+first)\s*(?:the\s+)?(${duration})`,'i'),
+    new RegExp(String.raw`(?:remain|stay|keep|maintain)[^.]{0,80}?open[^.]{0,120}?(?:for|through|until)\s*(?:at least\s+|a minimum of\s+)?(${duration})`,'i'),
+    new RegExp(String.raw`(${duration})[^.]{0,120}?(?:from|after)\s+(?:account\s+opening|opened\s+date|opening\s+date)[^.]{0,120}?(?:close|closed|fee|penalty|forfeit)`,'i')
+  ];
+  function parseDuration(text){
+    const m=clean(text).toLowerCase().match(/^(\d+|[a-z]+(?:[ -][a-z]+)*?)\s*(?:\(\s*(\d+)\s*\))?\s*(?:calendar\s*)?(days?|months?)$/);
+    if(!m)return null;
+    const value=Number(m[1])||numberWords[m[1]], unit=m[3].startsWith('month')?'calendar-months':'calendar-days';
+    if((m[2]&&Number(m[2])!==value)||!Number.isInteger(value)||value<1||value>(unit==='calendar-months'?24:730))return null;
+    return {value,unit};
+  }
+  function closeDuration(text){
+    for(const pattern of closePatterns){const m=String(text||'').match(pattern);if(m)return parseDuration(m[1]);}
+    return null;
+  }
   function durationDays(v){
-    const map={thirty:30,sixty:60,ninety:90,thirtieth:30,sixtieth:60,ninetieth:90,'one hundred eighty':180};
-    let m=String(v||'').match(/\b(\d{1,3})\s*(?:calendar\s*)?(days?|months?)\b/i),n=0,unit='';
-    if(m){n=parseInt(m[1],10)||0;unit=m[2]||''}
-    if(!n){m=String(v||'').match(/\b(thirty|sixty|ninety|thirtieth|sixtieth|ninetieth|one\s+hundred\s+eighty)\s*(?:\(\s*(\d{1,3})\s*\))?\s*(?:calendar\s*)?(days?|months?)\b/i);if(m){n=parseInt(m[2],10)||map[clean(m[1]).toLowerCase()]||0;unit=m[3]||''}}
-    if(n&&/month/i.test(unit))n*=30;
-    return n>0&&n<=730?n:0;
+    const d=parseDuration(clean(v).match(new RegExp(duration,'i'))?.[0]);
+    return d?.unit==='calendar-days'?d.value:0;
+  }
+  function addCalendarMonths(iso,months){
+    if(!validDate(iso))return '';
+    const d=new Date(iso+'T00:00:00Z'),day=d.getUTCDate();
+    d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+months);
+    const last=new Date(d);last.setUTCMonth(last.getUTCMonth()+1,0);
+    d.setUTCDate(Math.min(day,last.getUTCDate()));
+    return d.toISOString().slice(0,10);
   }
   function hasMonthlyFeeWording(v){
     return /(?:monthly|per month|each month)[^.]{0,70}(?:fee|charge)|(?:monthly service fee|monthly maintenance fee|monthly account fee)/i.test(String(v||''));
   }
   function explicitRuleText(eOrText){
     const text=typeof eOrText==='string'?eOrText:String([eOrText?.closeRuleText,eOrText?.closeRuleSourceSentence].filter(Boolean).join(' '));
-    const duration=String.raw`(?:\d{1,3}|thirty|sixty|ninety|thirtieth|sixtieth|ninetieth|one\s+hundred\s+eighty)\s*(?:\(\s*\d{1,3}\s*\))?\s*(?:calendar\s*)?(?:days?|months?)`;
-    const patterns=[
-      new RegExp(String.raw`(?:closed?|closing|close|terminate|terminated|termination|early\s+(?:close|closing|termination))[^.]{0,150}(?:within|before|less\s+than|during\s+the\s+first)\s*(?:the\s+)?${duration}`,'i'),
-      new RegExp(String.raw`(?:remain|keep|maintain)[^.]{0,80}open[^.]{0,120}(?:for|through|until)\s*(?:the\s+)?${duration}`,'i'),
-      // Fee-only windows do not create a hold or a reminder.
-      new RegExp(String.raw`${duration}[^.]{0,120}(?:from|after)\s+(?:account\s+opening|opened\s+date|opening\s+date)[^.]{0,120}(?:close|closed|fee|penalty|forfeit)`,'i')
-    ];
-    return sentences(text).find(s=>!isLookback(s)&&patterns.some(re=>re.test(s))&&!( /\b(?:fee|penalty|charge)\b/i.test(s)&&!/(?:bonus|reward|clawback|forfeit|repay|remain open|keep[^.]{0,50}open|maintain[^.]{0,50}open)/i.test(s))&&!(/\b(?:avoid|waive|waived)\b.{0,85}\b(?:fee|charge)\b/i.test(s)&&!/\b(?:bonus|reward|clawback|forfeit|repay)\b/i.test(s)))||'';
+    return sentences(text).find(s=>!isLookback(s)&&closePatterns.some(re=>re.test(s))&&!( /\b(?:fee|penalty|charge)\b/i.test(s)&&!/(?:bonus|reward|clawback|forfeit|repay|remain open|keep[^.]{0,50}open|maintain[^.]{0,50}open)/i.test(s))&&!(/\b(?:avoid|waive|waived)\b.{0,85}\b(?:fee|charge)\b/i.test(s)&&!/\b(?:bonus|reward|clawback|forfeit|repay)\b/i.test(s)))||'';
   }
   function payoutText(v){
     return sentences(v).find(s=>/(?:remain[^.]{0,35}open|stay[^.]{0,35}open|keep[^.]{0,45}open|good standing|unrestricted)[^.]{0,140}(?:until|through)[^.]{0,100}(?:bonus|reward|payout|payment|credit|deposit)|(?:account[^.]{0,40})?must[^.]{0,50}(?:remain|stay|keep)[^.]{0,35}open[^.]{0,120}(?:bonus|deposit|payout)|(?:bonus|reward|payout|payment|credit)[^.]{0,90}(?:post|posts|posted|paid|credited|received)/i.test(s))||'';
   }
   function basisForText(text){
+    if(/(?:from|after|of|following)\s+(?:the\s+date\s+of\s+)?(?:account\s+opening|opening\s+(?:the|your)\s+account|opening\s+date)\b/i.test(text))return'opened';
     if(/after[^.]{0,80}(?:bonus|reward|payout|payment)|(?:bonus|reward|payout|payment)[^.]{0,100}(?:posted|received|paid|deposit)|(?:deposit|credit)[^.]{0,40}(?:the\s+)?bonus/i.test(text))return'bonus';
     if(/after[^.]{0,80}(?:requirement|qualification)|(?:requirement|qualification)[^.]{0,80}(?:met|completed|satisfied)/i.test(text))return'reqmet';
     return'opened';
@@ -88,16 +104,51 @@
     // Manual retention rules remain; the former fee-only timer does not.
     if(n>0&&sourceIsManual(e)&&!oldFeeTimer)return'manual-fixed';
     if(oldFeeTimer)return payoutText([e.closeRuleText,e.analyzedTC,e.completeBonusText].filter(Boolean).join(' '))?'payout-only':'none';
-    if(n>0&&proof)return /deduct|reverse|reclaim|clawback|forfeit/i.test(proof)?'explicit-clawback':'minimum-open';
+    if(proof&&!e.financialRules&&closePatterns.some(re=>/months?$/i.test(proof.match(re)?.[1]||''))&&!closeDuration(proof))return'review';
+    if(proof&&(n>0||(!e.financialRules&&closeDuration(proof)?.unit==='calendar-months')))return /deduct|reverse|reclaim|clawback|forfeit/i.test(proof)?'explicit-clawback':'minimum-open';
     const p=payoutText([e.closeRuleText,e.earlyTerminationFeeText,e.analyzedTC,e.completeBonusText].filter(Boolean).join(' '));
     return p?'payout-only':'none';
   }
   function isFixed(e){return FIXED_TYPES.has(typeForEntry(e))}
-  function ruleDays(e){const n=parseInt(e?.minHoldDays||e?.closeFeeCountdownDays||0,10)||0;return isFixed(e)&&n>0&&n<=730?n:0}
-  function basisFor(e){return String(e?.closeRuleBasis||basisForText(e?.closeRuleText||'')||'opened')}
+  function calendarMonths(e){
+    if(!e||e.financialRules||sourceIsManual(e)||!isFixed(e))return 0;
+    const d=closeDuration(explicitRuleText(e));
+    return d?.unit==='calendar-months'?d.value:0;
+  }
+  function ruleDays(e){
+    if(calendarMonths(e)){const h=calendarHoldInfo(e);return h?(isoDiff(baseDate(e),h.holdUntil)||0):0;}
+    const n=parseInt(e?.minHoldDays||e?.closeFeeCountdownDays||0,10)||0;
+    return isFixed(e)&&n>0&&n<=730?n:0;
+  }
+  function basisFor(e){
+    const proof=explicitRuleText(e);
+    if(calendarMonths(e)){
+      const anchor=proof.match(/\bmonths?\s+(?:after|from|of|following)\s+([^,.]+?)(?:[,.]|$)/i)?.[1];
+      if(anchor&&!/\b(?:open(?:ed|ing)?|bonus|payout|payment|reward|requirements?)\b/i.test(anchor))return 'review';
+      return basisForText(proof);
+    }
+    return String(e?.closeRuleBasis||basisForText(e?.closeRuleText||'')||'opened');
+  }
   function baseDate(e){const b=basisFor(e),value=b==='bonus'?e?.bonusRecd:b==='reqmet'?e?.reqMet:b==='opened'?e?.opened:'';return validDate(value)?value:''}
-  function rawSafeDate(e){if(typeForEntry(e)==='review')return null;const d=ruleDays(e);return d?(baseDate(e)?isoAddDays(baseDate(e),d):null):(validDate(e?.bonusRecd)?e.bonusRecd:null)}
-  function safeCloseDate(e){if(typeForEntry(e)==='review')return null;const d=ruleDays(e);const buffer=d?(parseInt(e?.closeBufferDays,10)||0):0;return d?(baseDate(e)?isoAddDays(baseDate(e),d+buffer):null):(validDate(e?.bonusRecd)?e.bonusRecd:null)}
+  function bufferDays(e){return Math.max(0,parseInt(e?.closeBufferDays,10)||0)}
+  function calendarHoldInfo(e){
+    const months=calendarMonths(e);
+    if(!months)return null;
+    const holdUntil=addCalendarMonths(baseDate(e),months),buffer=bufferDays(e);
+    if(!holdUntil)return null;
+    return {holdUntil,reviewOn:isoAddDays(holdUntil,buffer),basis:basisFor(e),months,bufferDays:buffer,bonusReceived:!!e.bonusRecd};
+  }
+  function rawSafeDate(e){
+    if(typeForEntry(e)==='review')return null;
+    if(calendarMonths(e))return calendarHoldInfo(e)?.holdUntil||null;
+    const d=ruleDays(e);
+    return d?(baseDate(e)?isoAddDays(baseDate(e),d):null):(validDate(e?.bonusRecd)?e.bonusRecd:null);
+  }
+  function safeCloseDate(e){
+    if(calendarMonths(e))return calendarHoldInfo(e)?.reviewOn||null;
+    const raw=rawSafeDate(e);
+    return raw&&ruleDays(e)>0?isoAddDays(raw,bufferDays(e)):raw;
+  }
   function daysUntilSafe(e,today){const s=safeCloseDate(e),t=today||new Date().toISOString().slice(0,10);if(!s)return null;const d=isoDiff(t,s);return d===null?null:Math.max(0,d)}
   function isInBuffer(e,today){if(!e?.opened||ruleDays(e)<=0||e.closed)return false;const raw=rawSafeDate(e),safe=safeCloseDate(e),t=today||new Date().toISOString().slice(0,10);if(!raw||!safe)return false;return isoDiff(t,raw)<=0&&isoDiff(t,safe)>0}
   function sourceSentence(e){return clean(e?.closeRuleSourceSentence||explicitRuleText(e)||payoutText([e?.closeRuleText,e?.analyzedTC,e?.completeBonusText].filter(Boolean).join(' '))||e?.closeRuleText||'')}
@@ -112,7 +163,11 @@
     let n=parseInt(x.minHoldDays||x.closeFeeCountdownDays||0,10)||0;
     const stale=/day 91|do not close within 90 days|safer future chase business offer eligibility|90 days from (?:requirement|bonus)/i.test(String(x.closeRuleText||''))||x.profileRuleOverride==='chase-business-day91'||x.closeRuleSource==='verified-bank-rule';
     if(isChaseBiz(x)){x.fundedDays=parseInt(x.fundedDays,10)||30;x.holdDays=parseInt(x.holdDays,10)||60;if(stale&&!proof)type=payoutText([x.closeRuleText,x.analyzedTC,x.completeBonusText].filter(Boolean).join(' '))?'payout-only':'none'}
+    const months=calendarMonths(x);
+    // Keep previously saved values intact; the displayed date uses the preserved source wording.
+    if(months)return x;
     const fixed=FIXED_TYPES.has(type)&&n>0&&n<=730&&(sourceIsManual(x)||!!proof);
+    if(type==='review'&&proof&&closePatterns.some(re=>/months?$/i.test(proof.match(re)?.[1]||'')))return x;
     if(!fixed){
       n=0;x.minHoldDays=0;x.closeFeeCountdownDays='';x.closeRuleBasis='bonus';x.closeBufferDays=0;
       if(type!=='payout-only'&&type!=='review')type=payoutText([x.closeRuleText,x.analyzedTC,x.completeBonusText].filter(Boolean).join(' '))?'payout-only':'none';
@@ -134,15 +189,16 @@
   function analyzeText(raw){
     const proof=explicitRuleText(raw),payout=payoutText(raw);
     if(proof){
-      const days=durationDays(proof);
-      return{basis:basisForText(proof),days,text:proof,sourceSentence:proof,confidence:'high',type:/deduct|reverse|reclaim|clawback|forfeit/i.test(proof)?'explicit-clawback':'minimum-open'};
+      const period=closeDuration(proof);
+      const days=period?.unit==='calendar-days'?period.value:0;
+      return{basis:basisForText(proof),days,months:period?.unit==='calendar-months'?period.value:0,text:proof,sourceSentence:proof,confidence:'high',type:/deduct|reverse|reclaim|clawback|forfeit/i.test(proof)?'explicit-clawback':'minimum-open'};
     }
     return{basis:'bonus',days:0,text:payout||'',sourceSentence:payout||'',confidence:payout?'high':'low',type:payout?'payout-only':'none'};
   }
   function sanitizeAnalysis(r,raw){
     if(!r)return r;
     const cr=analyzeText(raw||r.raw||r.normalizedRaw||'');
-    r.closeRuleDays=cr.days;r.minHoldDays=cr.days;r.closeRuleBasis=cr.basis;r.closeBufferDays=cr.days?(Number.isFinite(parseInt(r.closeBufferDays,10))?parseInt(r.closeBufferDays,10):5):0;
+    r.closeRuleDays=cr.days;r.minHoldDays=cr.days;r.closeRuleBasis=cr.basis;r.closeRuleMonths=cr.months||0;r.closeBufferDays=(cr.days||cr.months)?(Number.isFinite(parseInt(r.closeBufferDays,10))?parseInt(r.closeBufferDays,10):5):0;
     r.closeRuleText=cr.text;r.closeRuleSourceSentence=cr.sourceSentence;r.closeRuleConfidence=cr.confidence;r.closeRestrictionType=cr.type;
     r.suggestedTimers=(Array.isArray(r.suggestedTimers)?r.suggestedTimers:[]).filter(t=>!AUTO_CLOSE_TIMER_RE.test(String(t?.text||'')));
     r.actionPlan=String(r.actionPlan||'').split('\n').filter(line=>!/close safety|close check after payout/i.test(line)).join('\n');
@@ -173,5 +229,5 @@
     const passed=results.filter(x=>x.ok).length;return{version:VERSION,passed,total:results.length,ok:passed===results.length,results};
   }
 
-  return{VERSION,validDate,FIXED_TYPES,AUTO_CLOSE_TIMER_RE,clean,sentences,normalizeType,isLookback,durationDays,hasMonthlyFeeWording,explicitRuleText,payoutText,basisForText,isChaseBiz,typeForEntry,isFixed,ruleDays,basisFor,baseDate,rawSafeDate,safeCloseDate,daysUntilSafe,isInBuffer,sourceSentence,sanitizeEntry,analyzeText,sanitizeAnalysis,runSelfTests};
+  return{VERSION,validDate,FIXED_TYPES,AUTO_CLOSE_TIMER_RE,clean,sentences,normalizeType,isLookback,durationDays,calendarMonths,calendarHoldInfo,hasMonthlyFeeWording,explicitRuleText,payoutText,basisForText,isChaseBiz,typeForEntry,isFixed,ruleDays,basisFor,baseDate,rawSafeDate,safeCloseDate,daysUntilSafe,isInBuffer,sourceSentence,sanitizeEntry,analyzeText,sanitizeAnalysis,runSelfTests};
 });

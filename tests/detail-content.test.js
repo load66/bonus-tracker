@@ -283,8 +283,8 @@ const estimatedList=sandbox.BT360.archive([estimatedPast]);
 assert.match(estimatedList,/<strong>0<\/strong><small>Review offer<\/small>/,'A completed recorded waiting period must be ready for current-offer review');
 
 /* v3.8.14: direct account details retain recorded-date countdowns. */
-assert.match(require('node:fs').readFileSync('app.js','utf8'),/const APP_VERSION='3\.8\.30';/,'The on-screen app version reflects this release');
-assert.match(require('node:fs').readFileSync('index.html','utf8'),/app\.js\?v=3\.8\.30-receipt1/,'The version label is refreshed on clients');
+assert.match(require('node:fs').readFileSync('app.js','utf8'),/const APP_VERSION='3\.8\.31';/,'The on-screen app version reflects this release');
+assert.match(require('node:fs').readFileSync('index.html','utf8'),/app\.js\?v=3\.8\.31-actions1/,'The version label is refreshed on clients');
 const archiveFutureDate='2030-01-01';
 const recordedFuture=sandbox.BT360.archiveCountdown({eligible:archiveFutureDate,recorded:true});
 assert(recordedFuture&&recordedFuture.days>0&&recordedFuture.caption==='days left','A recorded future date must show its countdown');
@@ -622,7 +622,8 @@ console.log('Bank logo and attention hierarchy regression passed');
  Object.assign(e.financialRules.closure,{restrictionType:'explicit-clawback',basis:'opened',minHoldDays:90,text:quote,evidence:{source:'promotion',quote}});
  assert.equal(rules.bonusClawbackInfo(e).endsOn,'2026-05-01');
  assert.match(sandbox.BT360.closureCosts(e),/Bonus clawback/);
- assert.match(sandbox.BT360.closureCosts(e),/Early closure fee · Not verified/);
+ assert.match(sandbox.BT360.closureCosts(e),/Early closure fee · No fee/);
+ assert.match(sandbox.BT360.closureCosts({...e,feeScheduleSourceUrl:''}),/Early closure fee · Not verified/);
  e.tcSourceRaw=e.tcSourceRaw.replace(quote,'');
  assert.equal(rules.bonusClawbackInfo(e),null,'An unsupported clawback is omitted');
 }
@@ -641,4 +642,31 @@ console.log('Bank logo and attention hierarchy regression passed');
  assert.equal(rules.earlyClosureFeeInfo({...older,accountType:'business'}),null);
  assert.equal(rules.earlyClosureFeeInfo({...older,feeScheduleRaw:'No early closing fee applies.'}),null);
  assert.equal(rules.earlyClosureFeeInfo({...older,feeScheduleRaw:'Fee Type Account Closure | Fee Details $30 if closed within 90 days of account opening'}).amount,30);
+}
+
+{
+ const now=sandbox.td();
+ const legacy={id:'SYNTH-CALENDAR-CARD',bank:'Synthetic Calendar Bank',accountType:'personal',bonus:150,
+  opened:sandbox.addD(now,-1),bonusRecd:now,closeBufferDays:3,minHoldDays:180,checklist:[],
+  closeRuleText:'If the account is closed within six calendar months of account opening, the bonus will be reclaimed.',
+  promoSourceUrl:'https://example-bank.test/promo'};
+ const original=JSON.stringify(legacy),stored=JSON.stringify([...storage]);
+ const review=sandbox.BTFinancialRules.closeHoldInfo(legacy);
+ assert(review?.reviewOn>now);
+ assert.equal(sandbox.btEvaluateAccount(legacy).close.status,'hold');
+ for(const html of [sandbox.BT360.compactRow(legacy),sandbox.BT360.detailPanels(legacy)])
+  assert.match(html,/Keep the account open until/);
+ const costs=sandbox.BT360.closureCosts(legacy);
+ assert.match(costs,/Early closure fee · Not verified/);
+ assert.match(costs,/Bonus clawback/);
+ assert.match(costs,/href="https:\/\/example-bank.test\/promo"/);
+ assert.doesNotMatch(sandbox.BT360.closureCosts({...legacy,promoSourceUrl:'javascript:alert(1)'}),/javascript:/);
+ const unresolved={...legacy,opened:''};
+ assert.notEqual(sandbox.btEvaluateAccount(unresolved).close.status,'ready');
+ const clear=fixture();
+ assert.match(sandbox.BT360.closureCosts(clear),/Early closure fee · No fee/);
+ assert.match(sandbox.BT360.closureCosts(clear),/href="https:\/\/example-bank.test\/fees"/);
+ assert.match(sandbox.BT360.closureCosts({...clear,feeScheduleSourceUrl:''}),/Early closure fee · Not verified/);
+ assert.equal(JSON.stringify(legacy),original);
+ assert.equal(JSON.stringify([...storage]),stored);
 }

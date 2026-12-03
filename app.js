@@ -1,7 +1,7 @@
 /* Version 3.5.2: retired Finance, preserved canonical BonusTracker. */
 const SK='bt_e_v4',TK='bt_t_v4',DD_KEY='bt_dd_methods',REQ_KEY='bt_bank_reqs',BK_KEY='bt_last_backup',PHONE_KEY='bt_phone_book_v1',DP_USER_KEY='bt_user_datapoints_v1',COMMUNITY_DP_KEY='bt_community_datapoints_v1',COMMUNITY_DP_SEED_KEY='bt_community_datapoints_seed_v2',PROFILE_EVT_KEY='bt_profile_events_v1';
 
-const APP_VERSION='3.8.30';
+const APP_VERSION='3.8.31';
 // Remove only obsolete Finance UI preferences; never clear Tracker or backups.
 try{localStorage.removeItem('bt_finance_hide_v2');localStorage.removeItem('bt_finance_tx_filter')}catch{}
 try{window.BT_APP_VERSION=APP_VERSION}catch{}
@@ -705,8 +705,8 @@ function closeReadiness(e,closeDate=''){
   add(!!e.reqMet,'Requirement met date saved',e.reqMet?fD(e.reqMet):'Save Req Met before closing','danger');
   add(!!e.bonusRecd,'Bonus received',e.bonusRecd?fD(e.bonusRecd):'Do not close before the bonus posts','danger');
   if(calendarHold){
-    add(dB(target,calendarHold.reviewOn)<=0,'Calendar-month hold + safety buffer complete','Review on '+fD(calendarHold.reviewOn)+' · 12-month anniversary '+fD(calendarHold.holdUntil),'danger');
-  }else if(ruleDays>0){
+    add(dB(target,calendarHold.reviewOn)<=0,'Calendar-month hold + safety buffer complete','Review on '+fD(calendarHold.reviewOn)+' · '+calendarHold.months+'-month anniversary '+fD(calendarHold.holdUntil),'danger');
+  }else if(ruleDays>0||window.BTCloseRules?.calendarMonths?.(e)){
     add(!!base,'Close-rule start date available',base?closeRuleBasisLabel(basis)+' · '+fD(base):closeRuleBasisLabel(basis)+' is blank','danger');
     add(!!safe&&dB(target,safe)<=0,'Hold period + buffer complete',safe?('Safe close: '+fD(safe)+' · basis: '+closeRuleBasisLabel(basis)):'Safe-close date cannot be calculated','danger');
   }else{
@@ -769,10 +769,11 @@ function closePlanForEntry(e){
   const buffer=closeBufferDaysFor(e);
   const verifiedPolicy=knownClosePolicy(e);
   if(calendarHold){
-    row('12-month hold until',fD(calendarHold.holdUntil));
+    row(calendarHold.months+'-month hold until',fD(calendarHold.holdUntil));
     row('Closure review',fD(calendarHold.reviewOn),daysUntilSafe(e)===0?'ok':'warn');
   }else row('Earliest close',safe?fD(safe):'Review terms',safe&&daysUntilSafe(e)<=0?'ok':safe?'warn':'bad');
-  if(calendarHold){row('Rule',calendarHold.months+' calendar months from opening + '+calendarHold.bufferDays+'-day planning buffer');}
+  if(calendarHold){row('Rule',calendarHold.months+' calendar months from '+closeRuleBasisLabel(calendarHold.basis)+' + '+calendarHold.bufferDays+'-day planning buffer');}
+  else if(window.BTCloseRules?.calendarMonths?.(e))row('Rule','Add the '+closeRuleBasisLabel(basis)+' to calculate the hold','warn');
   else if(ruleDays>0){
     if(verifiedPolicy&&basis==='opened')row('Rule','Day '+(ruleDays+buffer)+' from opening');
     else row('Rule',ruleDays+' days from '+closeRuleBasisLabel(basis)+(buffer?' + '+buffer+' day safety':''));
@@ -4305,7 +4306,7 @@ function closeRiskWarnings(e,closeDate){
   const w=[];
   if(!e)return w;
   const calendarHold=window.BTFinancialRules?.closeHoldInfo(e);
-  if(calendarHold&&closeDate&&dB(closeDate,calendarHold.reviewOn)>0)w.push('Closing before the 12-month retention period and safety buffer finishes can forfeit the bonus. Review on '+fD(calendarHold.reviewOn)+'.');
+  if(calendarHold&&closeDate&&dB(closeDate,calendarHold.reviewOn)>0)w.push('Closing before the saved retention period and safety buffer ends can affect the bonus. Review on '+fD(calendarHold.reviewOn)+'.');
    if(!e.opened)w.push('Opened date is blank, so hold/churn history may be less reliable.');
   const safe=closeRiskDate(e);
   if(safe&&closeDate&&dB(closeDate,safe)>0){

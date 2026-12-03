@@ -2310,6 +2310,31 @@ async function exercise(name,engine,url){
     check('manual backup keeps terms local without server uploads',termsReceipt.uploads===0&&termsReceipt.hashVerified===0);
     await page.evaluate(()=>BTBonusAuth.disconnect());
     check('AI sign-out removes remembered session',await page.evaluate(()=>!localStorage.getItem('bonus-ai-auth')&&!BTBonusAuth.connected()));
+    // A legacy month-based rule stays exact and never modifies financial records.
+    {
+      const previous=await page.evaluate(()=>{
+        const prior={entries,expanded,tab,stored:localStorage.getItem('bt_e_v4')};
+        const e={id:'SYNTH-CALENDAR-CARD',bank:'Synthetic Calendar Bank',accountType:'personal',bonus:150,
+          opened:addD(td(),-1),bonusRecd:td(),closeBufferDays:3,minHoldDays:180,checklist:[],
+          closeRuleText:'If the account is closed within six calendar months of account opening, the bonus will be reclaimed.',
+          promoSourceUrl:'https://example-bank.test/promo'};
+        entries=[e];expanded=e.id;tab='tracker';R();return prior;
+      });
+      check('a legacy six-month close rule is never converted to 180 days',await page.evaluate(()=>{
+        const fixed={...entries[0],opened:'2026-08-31'};
+        return BTFinancialRules.closeHoldInfo(fixed).holdUntil==='2027-02-28'&&safeCloseDate(fixed)==='2027-03-03';
+      }));
+      check('paid account leads with the real hold rather than closure',await page.locator('.bt3810-status .bt-card-next-action').innerText().then(t=>t.includes('Keep the account open until')));
+      const costs=page.getByRole('region',{name:'Closing costs'});
+      check('fee uncertainty and clawback evidence stay separate',await costs.innerText().then(t=>t.includes('Early closure fee · Not verified')&&t.includes('Bonus clawback'))
+        &&await costs.getByRole('link',{name:'Saved promotion terms'}).getAttribute('href')==='https://example-bank.test/promo');
+      for(const width of [320,390,430]){
+        await page.setViewportSize({width,height:844});
+        check('next action fits at '+width+'px',await page.locator('.bt3810-status').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth));
+      }
+      check('reading closure actions never writes bank storage',await page.evaluate(before=>localStorage.getItem('bt_e_v4')===before,previous.stored));
+      await page.evaluate(prior=>{entries=prior.entries;expanded=prior.expanded;tab=prior.tab;R()},previous);
+    }
     // Clear applicant actions, passive standing period and conditional fees use one read-only projection.
     {
       const fixture=require('./fixtures/financial-rules.cjs').clearActionsFixture();fixture.opened='2026-09-01';
