@@ -87,7 +87,7 @@
         if(window.BTFinancialRules?.retentionNeedsReview?.(e))return true;
       }
     }catch{}
-    try{if(core.typeForEntry(e)==='review')return true}catch{}
+    try{if(core.typeForEntry(e)==='review'||(core.calendarMonths(e)&&!core.baseDate(e)))return true}catch{}
     return false;
   }
   function churnReached(e){
@@ -104,7 +104,7 @@
     if(!e||!e.bank)return'';
     if(e.closed)return nonRepeatable(e)?'ARCHIVED':(churnReached(e)?'TIME TO CHURN!':'WAITING TO CHURN!');
     const hasBonus=!!e.bonusRecd,hasReq=!!e.reqMet,hasHold=ruleDays(e)>0&&!!baseDate(e);
-    if(hasBonus){if(calendarHold(e))return'WAITING TO CLOSE';if(hasHold){if(inBuffer(e))return'3-DAY BUFFER';const d=daysSafe(e);if(d!==null&&d>0)return'WAITING TO CLOSE'}if(closureBlocksSafeStatus(e))return'BONUS RECEIVED';return'SAFE TO CLOSE'}
+    if(hasBonus){if(calendarHold(e)?.reviewOn>(typeof td==='function'?td():new Date().toISOString().slice(0,10)))return'WAITING TO CLOSE';if(hasHold){if(inBuffer(e))return'3-DAY BUFFER';const d=daysSafe(e);if(d!==null&&d>0)return'WAITING TO CLOSE'}if(closureBlocksSafeStatus(e))return'BONUS RECEIVED';return'SAFE TO CLOSE'}
     const active=typeof nextActiveTimer==='function'?nextActiveTimer(e):null;
     if(hasReq)return active?'CUSTOM TIMER':'REQ MET';
     return active?'CUSTOM TIMER':'WORKING'
@@ -125,8 +125,8 @@
     if(needsRequirementDate||e.reqMet)add(!!e.reqMet,'Requirement met date saved',e.reqMet?fD(e.reqMet):'Save the actual requirements-completion date before closing','danger');
     add(!!e.bonusRecd,'Bonus received',e.bonusRecd?fD(e.bonusRecd):'Do not close before the bonus posts','danger');
     if(hold){
-      add(dB(target,hold.reviewOn)<=0,'Calendar-month hold + planning buffer complete','12-month anniversary '+fD(hold.holdUntil)+' · closure review '+fD(hold.reviewOn),'danger');
-    }else if(days){add(!!start,'Close-rule start date available',start?fD(start):'Missing','danger');add(!!safe&&dB(target,safe)<=0,'Hold period + buffer complete',safe?'Safe close: '+fD(safe):'Cannot calculate','danger')}
+      add(dB(target,hold.reviewOn)<=0,'Calendar-month hold + planning buffer complete',hold.months+'-month anniversary '+fD(hold.holdUntil)+' · closure review '+fD(hold.reviewOn),'danger');
+    }else if(days||core.calendarMonths(e)){add(!!start,'Close-rule start date available',start?fD(start):'Missing','danger');add(!!safe&&dB(target,safe)<=0,'Hold period + buffer complete',safe?'Safe close: '+fD(safe):'Cannot calculate','danger')}
     else add(true,'No fixed post-bonus hold',core.typeForEntry(e)==='payout-only'?'Close after bonus posts':'No countdown found');
     if(nonRepeatable(e))add(true,'Future eligibility','Non-repeatable offer — archives after closing');
     else{
@@ -156,7 +156,7 @@
     const hold=calendarHold(e);
     const safe=safeDate(e),days=ruleDays(e),buffer=days?(parseInt(e.closeBufferDays,10)||0):0,type=core.typeForEntry(e);
     if(hold){
-      rows.push({label:'12-month hold until',value:fD(hold.holdUntil),cls:'warn'});
+      rows.push({label:hold.months+'-month hold until',value:fD(hold.holdUntil),cls:'warn'});
       rows.push({label:'Closure review',value:fD(hold.reviewOn),cls:'warn'});
       rows.push({label:'Final check',value:e.bonusRecd?'Bonus posted · confirm pending activity':'Wait for bonus to post',cls:e.bonusRecd?'':'bad'});
       return{title:'Close Check',sub:'Calendar-month retention',chip:ready.label,cls:ready.cls,rows,notes:[],proof:core.sourceSentence(e),compact:true};

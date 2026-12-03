@@ -1332,3 +1332,6 @@ body:has(.bt3652-add-dock) .app>.undo-bar{margin-bottom:0}
 .bt3810-footer-with-receipt>.bt3810-receipt-action{background:#19242b;color:#9af0ce;border:1px solid #3e655c;border-radius:13px;font-weight:750;padding:6px 4px;line-height:1.2}
 .bt3810-footer-with-receipt>button{min-width:0}
 @media(max-width:360px){.bt3810-footer.bt3810-footer-with-receipt>button{font-size:11px}}
+
+/* Lead with the task; keep fee notes and progress visually secondary. */
+.bt366-compact-row .bt-card-next-action,.bt3810-status .bt-card-next-action{color:var(--text,#f2f3f7);font-weight:650;white-space:normal;overflow-wrap:anywhere}

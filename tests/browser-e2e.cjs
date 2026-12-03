@@ -2256,24 +2256,24 @@ async function exercise(name,engine,url){
     },individualRestore);
     await page.setViewportSize({width:390,height:844});
     // Beginner wording uses the same readiness projection for badges, counts and filters.
-    await page.evaluate(()=>{
+    await page.evaluate(verifiedFeeFixture=>{
       window.__btSimpleDashboardRestore={entries,expanded,tab,suggestions:window.getAttentionSuggestions,next:window.btNextActionForEntry,stage:window.btLifecycleStageForEntry,stored:localStorage.getItem('bt_e_v4')};
       const common={accountType:'personal',bonus:250,opened:'2026-01-01',customTimers:[],checklist:[]};
       entries=[{...common,id:'SYN-SIMPLE-REVIEW',bank:'Synthetic Review Bank',reqMet:addD(td(),-20),bonusRecd:addD(td(),-10)},
-        {...common,id:'SYN-SIMPLE-READY',bank:'Synthetic Ready Bank',reqMet:addD(td(),-20),bonusRecd:addD(td(),-10)},
+        {...verifiedFeeFixture,...common,id:'SYN-SIMPLE-READY',bank:'Synthetic Ready Bank',reqMet:addD(td(),-20),bonusRecd:addD(td(),-10)},
         {...common,id:'SYN-SIMPLE-DEPOSIT',bank:'Synthetic Deposit Bank',reqDays:90,completeBonusText:'Receive $500 in qualifying direct deposits each month.',checklist:[{text:'Sign up',done:true},{text:'First deposit',done:true}]}];
       window.__btSimpleDashboardFacts=JSON.stringify(entries);
       window.btLifecycleStageForEntry=e=>({code:e.id==='SYN-SIMPLE-DEPOSIT'?'IN_PROGRESS':'READY_TO_CLOSE',label:'Saved stage'});
       window.btNextActionForEntry=e=>({kind:e.id==='SYN-SIMPLE-READY'?'close':'review'});
       window.getAttentionSuggestions=()=>entries.map(e=>({entryId:e.id,bank:e.bank,stageCode:e.id==='SYN-SIMPLE-DEPOSIT'?'IN_PROGRESS':'READY_TO_CLOSE',actionKind:e.id==='SYN-SIMPLE-READY'?'close':'review',task:{title:e.id==='SYN-SIMPLE-DEPOSIT'?'Receive $500 in monthly qualifying direct deposits':'Verify closure terms',activityKind:e.id==='SYN-SIMPLE-DEPOSIT'?'direct-deposit':undefined},dateContext:{date:addD(td(),-2),confirmed:true}}));
       expanded=null;tab='tracker';BT360.setAudience('all');BT360.resetStage();R();
-    });
+    },require('./fixtures/financial-rules.cjs').fixture());
     const simpleReview=page.locator('[data-attention-id="SYN-SIMPLE-REVIEW"]');
     check('unresolved closing review never advertises Ready to close',await simpleReview.innerText().then(t=>t.includes('Check when you can close')&&t.includes('Bonus received')&&!t.includes('Ready to close')&&!t.includes('overdue')));
     check('supported readiness has matching action and badge',await page.locator('[data-attention-id="SYN-SIMPLE-READY"]').innerText().then(t=>t.includes('Close account when ready')&&t.includes('Ready to close')));
     check('deposit has plain action, specific deadline and honest progress',await page.locator('[data-attention-id="SYN-SIMPLE-DEPOSIT"]').innerText().then(t=>t.includes('Get $500 in qualifying direct deposits each month')&&t.includes('Deposit deadline:')&&t.includes('2 days overdue')&&t.includes('2 of 3 steps checked')&&!t.includes('Recorded so far')));
     await page.getByRole('button',{name:'1 Bonus received',exact:true}).click();
-    check('bonus-received filter agrees with its projected count',await page.locator('.bt366-compact-account').count()===1&&await page.locator('.bt366-compact-account').innerText().then(t=>t.includes('Synthetic Review Bank')));
+    check('bonus-received filter agrees with its projected count',await page.locator('.bt366-compact-account').count()===1&&await page.locator('.bt366-compact-account').innerText().then(t=>t.includes('Synthetic Review Bank')&&t.includes('Verify the closure fee before closing')));
     await page.getByRole('button',{name:'1 Ready to close',exact:true}).click();
     check('ready-to-close filter contains only the supported account',await page.locator('.bt366-compact-account').count()===1&&await page.locator('.bt366-compact-account').innerText().then(t=>t.includes('Synthetic Ready Bank')&&t.includes('Ready to close')&&t.includes('Close account when ready')));
     await page.evaluate(()=>{BT360.resetStage();R()});
@@ -2310,6 +2310,31 @@ async function exercise(name,engine,url){
     check('manual backup keeps terms local without server uploads',termsReceipt.uploads===0&&termsReceipt.hashVerified===0);
     await page.evaluate(()=>BTBonusAuth.disconnect());
     check('AI sign-out removes remembered session',await page.evaluate(()=>!localStorage.getItem('bonus-ai-auth')&&!BTBonusAuth.connected()));
+    // A legacy month-based rule stays exact and never modifies financial records.
+    {
+      const previous=await page.evaluate(()=>{
+        const prior={entries,expanded,tab,stored:localStorage.getItem('bt_e_v4')};
+        const e={id:'SYNTH-CALENDAR-CARD',bank:'Synthetic Calendar Bank',accountType:'personal',bonus:150,
+          opened:addD(td(),-1),bonusRecd:td(),closeBufferDays:3,minHoldDays:180,checklist:[],
+          closeRuleText:'If the account is closed within six calendar months of account opening, the bonus will be reclaimed.',
+          promoSourceUrl:'https://example-bank.test/promo'};
+        entries=[e];expanded=e.id;tab='tracker';R();return prior;
+      });
+      check('a legacy six-month close rule is never converted to 180 days',await page.evaluate(()=>{
+        const fixed={...entries[0],opened:'2026-08-31'};
+        return BTFinancialRules.closeHoldInfo(fixed).holdUntil==='2027-02-28'&&safeCloseDate(fixed)==='2027-03-03';
+      }));
+      check('paid account leads with the real hold rather than closure',await page.locator('.bt3810-status .bt-card-next-action').innerText().then(t=>t.includes('Keep the account open until')));
+      const costs=page.getByRole('region',{name:'Closing costs'});
+      check('fee uncertainty and clawback evidence stay separate',await costs.innerText().then(t=>t.includes('Early closure fee · Not verified')&&t.includes('Bonus clawback'))
+        &&await costs.getByRole('link',{name:'Saved promotion terms'}).getAttribute('href')==='https://example-bank.test/promo');
+      for(const width of [320,390,430]){
+        await page.setViewportSize({width,height:844});
+        check('next action fits at '+width+'px',await page.locator('.bt3810-status').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth));
+      }
+      check('reading closure actions never writes bank storage',await page.evaluate(before=>localStorage.getItem('bt_e_v4')===before,previous.stored));
+      await page.evaluate(prior=>{entries=prior.entries;expanded=prior.expanded;tab=prior.tab;R()},previous);
+    }
     // Clear applicant actions, passive standing period and conditional fees use one read-only projection.
     {
       const fixture=require('./fixtures/financial-rules.cjs').clearActionsFixture();fixture.opened='2026-09-01';

@@ -344,6 +344,8 @@
     return '';
   }
   function closeHoldInfo(e){
+    // Preserve existing structured rules; read exact units from legacy saved terms without a migration.
+    if(e?.financialRules==null)return root?.BTCloseRules?.calendarHoldInfo?.(e)||null;
     const checked=validate(e),c=checked.ok?checked.rules?.closure:null;
     if(!c||checked.rules.version<4||!c.hold)return null;
     const h=c.hold;
@@ -402,6 +404,10 @@
       rules.set([amount,unit,value].join('|'),{amount,unit,value});
     }
     if(!rules.size){
+      // Explicit, unconditional $0 is not the same as an undisclosed fee.
+      const noFee=/^(?:no (?:early[- ](?:account[- ]+)?(?:clos(?:e|ing|ure)|termination)|account[- ]clos(?:ing|ure)) fee(?: applies| is charged)?|(?:early[- ](?:account[- ]+)?(?:clos(?:e|ing|ure)|termination)|account[- ]clos(?:ing|ure)) fee\s*[:=–—-]\s*\$0(?:\.00)?)\.?$/i;
+      if(e.financialRules?.closure?.earlyCloseFee===0&&trustedQuote&&noFee.test(trustedQuote)&&String(e.feeScheduleRaw).split(/[\n;]|(?<=[.!?])\s+/).filter(line=>/\b(?:early[- ](?:account[- ]+)?(?:clos(?:e|ing|ure)|termination)|account[- ]clos(?:ing|ure)) fee\b/i.test(line)).every(line=>noFee.test(clean(line))))
+        return {amount:0,sourceUrl:e.feeScheduleSourceUrl};
       // Ambiguous or different saved closure language must not be replaced by a public reference.
       if(/\b(?:account clos(?:ure|ing) fee|account closure|early[- ](?:account )?(?:clos(?:e|ing|ure)|termination) fee|fee if closed)\b/i.test(raw))return null;
       return publicEarlyClosureFee(e);
@@ -412,6 +418,8 @@
   }
   function bonusClawbackInfo(e){
     const checked=validate(e),closure=checked.ok?checked.rules?.closure:null;
+    if(!closure&&e?.financialRules==null&&root?.BTCloseRules?.typeForEntry?.(e)==='explicit-clawback')
+      return {endsOn:root.BTCloseRules.rawSafeDate(e)};
     if(closure?.restrictionType!=='explicit-clawback')return null;
     const quote=clean(closure.evidence?.quote);
     if(!/\b(?:bonus|reward)\b/i.test(quote)||!/\b(?:clawback|forfeit\w*|repay\w*|reclaim\w*|deduct\w*|revers\w*)\b/i.test(quote)||
