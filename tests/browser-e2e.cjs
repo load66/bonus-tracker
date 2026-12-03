@@ -2256,24 +2256,24 @@ async function exercise(name,engine,url){
     },individualRestore);
     await page.setViewportSize({width:390,height:844});
     // Beginner wording uses the same readiness projection for badges, counts and filters.
-    await page.evaluate(()=>{
+    await page.evaluate(verifiedFeeFixture=>{
       window.__btSimpleDashboardRestore={entries,expanded,tab,suggestions:window.getAttentionSuggestions,next:window.btNextActionForEntry,stage:window.btLifecycleStageForEntry,stored:localStorage.getItem('bt_e_v4')};
       const common={accountType:'personal',bonus:250,opened:'2026-01-01',customTimers:[],checklist:[]};
       entries=[{...common,id:'SYN-SIMPLE-REVIEW',bank:'Synthetic Review Bank',reqMet:addD(td(),-20),bonusRecd:addD(td(),-10)},
-        {...common,id:'SYN-SIMPLE-READY',bank:'Synthetic Ready Bank',reqMet:addD(td(),-20),bonusRecd:addD(td(),-10)},
+        {...verifiedFeeFixture,...common,id:'SYN-SIMPLE-READY',bank:'Synthetic Ready Bank',reqMet:addD(td(),-20),bonusRecd:addD(td(),-10)},
         {...common,id:'SYN-SIMPLE-DEPOSIT',bank:'Synthetic Deposit Bank',reqDays:90,completeBonusText:'Receive $500 in qualifying direct deposits each month.',checklist:[{text:'Sign up',done:true},{text:'First deposit',done:true}]}];
       window.__btSimpleDashboardFacts=JSON.stringify(entries);
       window.btLifecycleStageForEntry=e=>({code:e.id==='SYN-SIMPLE-DEPOSIT'?'IN_PROGRESS':'READY_TO_CLOSE',label:'Saved stage'});
       window.btNextActionForEntry=e=>({kind:e.id==='SYN-SIMPLE-READY'?'close':'review'});
       window.getAttentionSuggestions=()=>entries.map(e=>({entryId:e.id,bank:e.bank,stageCode:e.id==='SYN-SIMPLE-DEPOSIT'?'IN_PROGRESS':'READY_TO_CLOSE',actionKind:e.id==='SYN-SIMPLE-READY'?'close':'review',task:{title:e.id==='SYN-SIMPLE-DEPOSIT'?'Receive $500 in monthly qualifying direct deposits':'Verify closure terms',activityKind:e.id==='SYN-SIMPLE-DEPOSIT'?'direct-deposit':undefined},dateContext:{date:addD(td(),-2),confirmed:true}}));
       expanded=null;tab='tracker';BT360.setAudience('all');BT360.resetStage();R();
-    });
+    },require('./fixtures/financial-rules.cjs').fixture());
     const simpleReview=page.locator('[data-attention-id="SYN-SIMPLE-REVIEW"]');
     check('unresolved closing review never advertises Ready to close',await simpleReview.innerText().then(t=>t.includes('Check when you can close')&&t.includes('Bonus received')&&!t.includes('Ready to close')&&!t.includes('overdue')));
     check('supported readiness has matching action and badge',await page.locator('[data-attention-id="SYN-SIMPLE-READY"]').innerText().then(t=>t.includes('Close account when ready')&&t.includes('Ready to close')));
     check('deposit has plain action, specific deadline and honest progress',await page.locator('[data-attention-id="SYN-SIMPLE-DEPOSIT"]').innerText().then(t=>t.includes('Get $500 in qualifying direct deposits each month')&&t.includes('Deposit deadline:')&&t.includes('2 days overdue')&&t.includes('2 of 3 steps checked')&&!t.includes('Recorded so far')));
     await page.getByRole('button',{name:'1 Bonus received',exact:true}).click();
-    check('bonus-received filter agrees with its projected count',await page.locator('.bt366-compact-account').count()===1&&await page.locator('.bt366-compact-account').innerText().then(t=>t.includes('Synthetic Review Bank')));
+    check('bonus-received filter agrees with its projected count',await page.locator('.bt366-compact-account').count()===1&&await page.locator('.bt366-compact-account').innerText().then(t=>t.includes('Synthetic Review Bank')&&t.includes('Verify the closure fee before closing')));
     await page.getByRole('button',{name:'1 Ready to close',exact:true}).click();
     check('ready-to-close filter contains only the supported account',await page.locator('.bt366-compact-account').count()===1&&await page.locator('.bt366-compact-account').innerText().then(t=>t.includes('Synthetic Ready Bank')&&t.includes('Ready to close')&&t.includes('Close account when ready')));
     await page.evaluate(()=>{BT360.resetStage();R()});
