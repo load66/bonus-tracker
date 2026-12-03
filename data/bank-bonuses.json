@@ -1,27 +1,101 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-02T03:06:17.597173+00:00",
+  "checkedAt": "2026-12-03T07:51:56.202959+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-02T03:06:17.597173+00:00",
+      "checkedAt": "2026-12-03T07:51:56.202959+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-02T03:06:17.597173+00:00",
+      "checkedAt": "2026-12-03T07:51:56.202959+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-02T03:06:17.597173+00:00",
+      "checkedAt": "2026-12-03T07:51:56.202959+00:00",
       "status": "ok"
     }
   ],
   "offers": [
+    {
+      "title": "U.S. Bank Smartly Checking Up to $450 Bonus – Ends 6/1/27",
+      "url": "https://www.hustlermoneyblog.com/us-bank-checking-bonus/",
+      "publishedAt": "2026-12-02T18:29:21+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "us bank|checking|450|unknown",
+      "bank": "us bank",
+      "product": "checking",
+      "amount": 450,
+      "region": "unknown",
+      "offerKey": "us bank|checking|450|unknown",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-09-11T20:45:04+00:00",
+      "lastSeen": "2026-12-02T18:29:21+00:00",
+      "expiresAt": "2027-06-01",
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/us-bank-checking-bonus/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "U.S. Bank Smartly Checking Up to $450 Bonus – Ends 6/1/27",
+          "publishedAt": "2026-12-02T18:29:21+00:00"
+        },
+        {
+          "url": "https://www.doctorofcredit.com/u-s-bank-450-100-checking-bonus/",
+          "sourceId": "doc",
+          "source": "Doctor of Credit",
+          "title": "U.S. Bank $450 Checking Bonus",
+          "publishedAt": "2026-11-12T14:00:28+00:00"
+        },
+        {
+          "url": "https://frequentmiler.com/earn-450-bonus-with-a-new-us-bank-checking-account/",
+          "sourceId": "fm",
+          "source": "Frequent Miler",
+          "title": "Earn $450 bonus with a new US Bank checking account",
+          "publishedAt": "2026-09-11T20:45:04+00:00"
+        }
+      ],
+      "firstSeenBaseline": true,
+      "badges": []
+    },
+    {
+      "title": "Bank of America® Business Advantage Banking Cash Bonus Offer",
+      "url": "https://www.hustlermoneyblog.com/bank-of-america-business-checking-bonus/",
+      "publishedAt": "2026-12-02T17:35:04+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "bank of america|business|?|unknown|f025c18f3729",
+      "bank": "bank of america",
+      "product": "business",
+      "amount": null,
+      "region": "unknown",
+      "offerKey": "bank of america|business|?|unknown|f025c18f3729",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-10-14T17:04:04+00:00",
+      "lastSeen": "2026-12-02T17:35:04+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/bank-of-america-business-checking-bonus/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "Bank of America® Business Advantage Banking Cash Bonus Offer",
+          "publishedAt": "2026-12-02T17:35:04+00:00"
+        }
+      ],
+      "firstSeenBaseline": true,
+      "badges": []
+    },
     {
       "title": "Chase Total Checking Account $400 Bonus Coupon – Ends 1/27/27",
       "url": "https://www.hustlermoneyblog.com/chase-total-checking-bonus/",
@@ -43,8 +117,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/chase-total-checking-bonus/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "Chase Total Checking Account $400 Bonus Coupon – Ends 1/27/27",
           "publishedAt": "2026-12-01T18:25:04+00:00"
         }
@@ -78,8 +152,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/hsbc-bank-promotions/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "HSBC Bank Promotions: Up to $3000 Checking Bonus – December 2026",
           "publishedAt": "2026-12-01T16:16:17+00:00"
         }
@@ -108,8 +182,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/huntington-bank-promotions/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "Huntington Bank Promotions for December 2026: $400, $1,000 Checking Bonuses – Ends 2/11/27",
           "publishedAt": "2026-12-01T16:04:14+00:00"
         }
@@ -138,8 +212,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/us-bank-promotions/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "U.S. Bank Promotions for December 2026: $200, $450, $1200 Personal Checking & Business Bonuses",
           "publishedAt": "2026-12-01T14:00:30+00:00"
         }
@@ -168,8 +242,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/chase-bank-promotions/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "Chase Bank Promotions December 2026: $125, $300, $400, $500, $1000, $3000 Bonuses",
           "publishedAt": "2026-12-01T13:00:47+00:00"
         }
@@ -198,8 +272,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/axos-bank-promotions/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "Axos Bank Promotions for December 2026: $200, $600 Checking, Savings, Business Bonuses (Nationwide)",
           "publishedAt": "2026-12-01T13:00:04+00:00"
         }
@@ -438,36 +512,6 @@
       ]
     },
     {
-      "title": "Bank of America® Business Advantage Banking Cash Bonus Offer",
-      "url": "https://www.hustlermoneyblog.com/bank-of-america-business-checking-bonus/",
-      "publishedAt": "2026-11-27T15:55:04+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "bank of america|business|?|unknown|f025c18f3729",
-      "bank": "bank of america",
-      "product": "business",
-      "amount": null,
-      "region": "unknown",
-      "offerKey": "bank of america|business|?|unknown|f025c18f3729",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-10-14T17:04:04+00:00",
-      "lastSeen": "2026-11-27T15:55:04+00:00",
-      "expiresAt": null,
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/bank-of-america-business-checking-bonus/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "Bank of America® Business Advantage Banking Cash Bonus Offer",
-          "publishedAt": "2026-11-27T15:55:04+00:00"
-        }
-      ],
-      "firstSeenBaseline": true,
-      "badges": []
-    },
-    {
       "title": "KeyBank Promotions: $300, $500, $1000 Checking, Business Bonuses – Ends 12/11/26",
       "url": "https://www.hustlermoneyblog.com/keybank-promotions/",
       "publishedAt": "2026-11-25T16:06:12+00:00",
@@ -683,9 +727,7 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": [
-        "New"
-      ]
+      "badges": []
     },
     {
       "title": "Netspend $200 Checking Bonus",
@@ -1301,50 +1343,6 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": []
-    },
-    {
-      "title": "U.S. Bank $450 Checking Bonus",
-      "url": "https://www.doctorofcredit.com/u-s-bank-450-100-checking-bonus/",
-      "publishedAt": "2026-11-12T14:00:28+00:00",
-      "source": "Doctor of Credit",
-      "sourceId": "doc",
-      "availability": "nationwide",
-      "groupKey": "us bank|checking|450|unknown",
-      "bank": "us bank",
-      "product": "checking",
-      "amount": 450,
-      "region": "unknown",
-      "offerKey": "us bank|checking|450|unknown",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-09-11T20:45:04+00:00",
-      "lastSeen": "2026-11-12T14:00:28+00:00",
-      "expiresAt": "2027-06-01",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.doctorofcredit.com/u-s-bank-450-100-checking-bonus/",
-          "sourceId": "doc",
-          "source": "Doctor of Credit",
-          "title": "U.S. Bank $450 Checking Bonus",
-          "publishedAt": "2026-11-12T14:00:28+00:00"
-        },
-        {
-          "url": "https://www.hustlermoneyblog.com/us-bank-checking-bonus/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "U.S. Bank Smartly Checking Up to $450 Bonus – Ends 6/1/27",
-          "publishedAt": "2026-11-09T18:03:21+00:00"
-        },
-        {
-          "url": "https://frequentmiler.com/earn-450-bonus-with-a-new-us-bank-checking-account/",
-          "sourceId": "fm",
-          "source": "Frequent Miler",
-          "title": "Earn $450 bonus with a new US Bank checking account",
-          "publishedAt": "2026-09-11T20:45:04+00:00"
-        }
-      ],
-      "firstSeenBaseline": true,
       "badges": []
     },
     {
@@ -3580,36 +3578,6 @@
           "source": "Frequent Miler",
           "title": "Bank of America: Earn up to a $500 bonus with a new checking account",
           "publishedAt": "2026-10-09T13:45:39+00:00"
-        }
-      ],
-      "firstSeenBaseline": true,
-      "badges": []
-    },
-    {
-      "title": "American Express Rewards Checking: $300 bonus for new customers",
-      "url": "https://frequentmiler.com/ameircan-express-rewards-checking-bonus-for-new-customers/",
-      "publishedAt": "2026-09-03T21:45:23+00:00",
-      "source": "Frequent Miler",
-      "sourceId": "fm",
-      "availability": "unknown",
-      "groupKey": "american express|checking|300|unknown",
-      "bank": "american express",
-      "product": "checking",
-      "amount": 300,
-      "region": "unknown",
-      "offerKey": "american express|checking|300|unknown",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-09-03T21:45:23+00:00",
-      "lastSeen": "2026-09-03T21:45:23+00:00",
-      "expiresAt": null,
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://frequentmiler.com/ameircan-express-rewards-checking-bonus-for-new-customers/",
-          "sourceId": "fm",
-          "source": "Frequent Miler",
-          "title": "American Express Rewards Checking: $300 bonus for new customers",
-          "publishedAt": "2026-09-03T21:45:23+00:00"
         }
       ],
       "firstSeenBaseline": true,
