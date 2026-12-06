@@ -1,23 +1,23 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-05T20:42:35.350583+00:00",
+  "checkedAt": "2026-12-06T07:50:49.088605+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-05T20:42:35.350583+00:00",
+      "checkedAt": "2026-12-06T07:50:49.088605+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-05T20:42:35.350583+00:00",
+      "checkedAt": "2026-12-06T07:50:49.088605+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-05T20:42:35.350583+00:00",
+      "checkedAt": "2026-12-06T07:50:49.088605+00:00",
       "status": "ok"
     }
   ],
@@ -597,9 +597,7 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": [
-        "New"
-      ]
+      "badges": []
     },
     {
       "title": "KeyBank Promotions: $300, $500, $1000 Checking, Business Bonuses – Ends 12/11/26",
@@ -2423,7 +2421,9 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": []
+      "badges": [
+        "Ending soon"
+      ]
     },
     {
       "title": "Axos Bank $300 Checking Bonus",
