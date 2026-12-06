@@ -1,27 +1,91 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-06T07:50:49.088605+00:00",
+  "checkedAt": "2026-12-06T20:43:30.096827+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-06T07:50:49.088605+00:00",
+      "checkedAt": "2026-12-06T20:43:30.096827+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-06T07:50:49.088605+00:00",
+      "checkedAt": "2026-12-06T20:43:30.096827+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-06T07:50:49.088605+00:00",
+      "checkedAt": "2026-12-06T20:43:30.096827+00:00",
       "status": "ok"
     }
   ],
   "offers": [
+    {
+      "title": "[UT] Cyprus Credit Union $300 Checking Bonus",
+      "url": "https://www.doctorofcredit.com/ut-cyprus-credit-union-300-checking-bonus/",
+      "publishedAt": "2026-12-06T19:00:13+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "cyprus credit union|checking|300|UT",
+      "bank": "cyprus credit union",
+      "product": "checking",
+      "amount": 300,
+      "region": "UT",
+      "offerKey": "cyprus credit union|checking|300|UT",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-06T20:43:30.096827+00:00",
+      "lastSeen": "2026-12-06T19:00:13+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/ut-cyprus-credit-union-300-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[UT] Cyprus Credit Union $300 Checking Bonus",
+          "publishedAt": "2026-12-06T19:00:13+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "[CA only] Monterra Credit Union (San Mateo Credit Union) $150 Checking Bonus",
+      "url": "https://www.doctorofcredit.com/ca-only-san-mateo-credit-union-100-checking-bonus-direct-deposit-not-required/",
+      "publishedAt": "2026-12-06T16:00:25+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "monterra credit union san mateo credit union|checking|150|CA",
+      "bank": "monterra credit union san mateo credit union",
+      "product": "checking",
+      "amount": 150,
+      "region": "CA",
+      "offerKey": "monterra credit union san mateo credit union|checking|150|CA",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-06T20:43:30.096827+00:00",
+      "lastSeen": "2026-12-06T16:00:25+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/ca-only-san-mateo-credit-union-100-checking-bonus-direct-deposit-not-required/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[CA only] Monterra Credit Union (San Mateo Credit Union) $150 Checking Bonus",
+          "publishedAt": "2026-12-06T16:00:25+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
     {
       "title": "Truist Bank $500 Checking Bonus – Ends 2/2/27",
       "url": "https://www.hustlermoneyblog.com/truist-bank-checking-bonus/",
@@ -503,9 +567,7 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": [
-        "New"
-      ]
+      "badges": []
     },
     {
       "title": "[CA, CO, UT In Branch] Columbia Bank $500 Business Checking Bonus",
