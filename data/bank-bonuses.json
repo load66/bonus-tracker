@@ -1,27 +1,195 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-08T02:19:40.668215+00:00",
+  "checkedAt": "2026-12-08T18:49:06.857304+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-08T02:19:40.668215+00:00",
+      "checkedAt": "2026-12-08T18:49:06.857304+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-08T02:19:40.668215+00:00",
+      "checkedAt": "2026-12-08T18:49:06.857304+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-08T02:19:40.668215+00:00",
+      "checkedAt": "2026-12-08T18:49:06.857304+00:00",
       "status": "ok"
     }
   ],
   "offers": [
+    {
+      "title": "U.S. Bank Smartly Checking Up to $450 Bonus – Ends 6/1/27",
+      "url": "https://www.hustlermoneyblog.com/us-bank-checking-bonus/",
+      "publishedAt": "2026-12-08T18:22:21+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "us bank|checking|450|unknown",
+      "bank": "us bank",
+      "product": "checking",
+      "amount": 450,
+      "region": "unknown",
+      "offerKey": "us bank|checking|450|unknown",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-09-11T20:45:04+00:00",
+      "lastSeen": "2026-12-08T18:22:21+00:00",
+      "expiresAt": "2027-06-01",
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/us-bank-checking-bonus/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "U.S. Bank Smartly Checking Up to $450 Bonus – Ends 6/1/27",
+          "publishedAt": "2026-12-08T18:22:21+00:00"
+        },
+        {
+          "url": "https://www.doctorofcredit.com/u-s-bank-450-100-checking-bonus/",
+          "sourceId": "doc",
+          "source": "Doctor of Credit",
+          "title": "U.S. Bank $450 Checking Bonus",
+          "publishedAt": "2026-11-12T14:00:28+00:00"
+        },
+        {
+          "url": "https://frequentmiler.com/earn-450-bonus-with-a-new-us-bank-checking-account/",
+          "sourceId": "fm",
+          "source": "Frequent Miler",
+          "title": "Earn $450 bonus with a new US Bank checking account",
+          "publishedAt": "2026-09-11T20:45:04+00:00"
+        }
+      ],
+      "firstSeenBaseline": true,
+      "badges": []
+    },
+    {
+      "title": "[MO, KS, IL OK, CO] Commerce Bank $1,000 Checking Bonus",
+      "url": "https://www.doctorofcredit.com/mo-ks-il-ok-co-commerce-bank-1000-checking-bonus/",
+      "publishedAt": "2026-12-08T18:00:36+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "commerce bank|checking|1000|CO,IL,KS,MO,OK",
+      "bank": "commerce bank",
+      "product": "checking",
+      "amount": 1000,
+      "region": "CO,IL,KS,MO,OK",
+      "offerKey": "commerce bank|checking|1000|CO,IL,KS,MO,OK",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-08T18:49:06.857304+00:00",
+      "lastSeen": "2026-12-08T18:00:36+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/mo-ks-il-ok-co-commerce-bank-1000-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[MO, KS, IL OK, CO] Commerce Bank $1,000 Checking Bonus",
+          "publishedAt": "2026-12-08T18:00:36+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "Bank of America® Business Advantage Banking Cash Bonus Offer",
+      "url": "https://www.hustlermoneyblog.com/bank-of-america-business-checking-bonus/",
+      "publishedAt": "2026-12-08T17:15:04+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "bank of america|business|?|unknown|f025c18f3729",
+      "bank": "bank of america",
+      "product": "business",
+      "amount": null,
+      "region": "unknown",
+      "offerKey": "bank of america|business|?|unknown|f025c18f3729",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-10-14T17:04:04+00:00",
+      "lastSeen": "2026-12-08T17:15:04+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/bank-of-america-business-checking-bonus/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "Bank of America® Business Advantage Banking Cash Bonus Offer",
+          "publishedAt": "2026-12-08T17:15:04+00:00"
+        }
+      ],
+      "firstSeenBaseline": true,
+      "badges": []
+    },
+    {
+      "title": "Ally Bank $300 Checking Bonus (Ends 12/10)",
+      "url": "https://www.doctorofcredit.com/ally-bank-300-checking-bonus-get300/",
+      "publishedAt": "2026-12-08T17:00:31+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "unknown",
+      "groupKey": "ally bank|checking|300|unknown",
+      "bank": "ally bank",
+      "product": "checking",
+      "amount": 300,
+      "region": "unknown",
+      "offerKey": "ally bank|checking|300|unknown",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-08T18:49:06.857304+00:00",
+      "lastSeen": "2026-12-08T17:00:31+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/ally-bank-300-checking-bonus-get300/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "Ally Bank $300 Checking Bonus (Ends 12/10)",
+          "publishedAt": "2026-12-08T17:00:31+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "Alliant Credit Union $200-$350 Checking Bonus",
+      "url": "https://www.doctorofcredit.com/rakuten-alliant-credit-union-100-10000-checking-bonus/",
+      "publishedAt": "2026-12-07T20:31:06+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "nationwide",
+      "groupKey": "alliant credit union|checking|200|unknown",
+      "bank": "alliant credit union",
+      "product": "checking",
+      "amount": 200,
+      "region": "unknown",
+      "offerKey": "alliant credit union|checking|200|unknown",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-11-18T07:43:09.156203+00:00",
+      "lastSeen": "2026-12-07T20:31:06+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/rakuten-alliant-credit-union-100-10000-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "Alliant Credit Union $200-$350 Checking Bonus",
+          "publishedAt": "2026-12-07T20:31:06+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": []
+    },
     {
       "title": "Chase Bank Business Checking Bonus: $500 Offer Coupon – Ends 1/21/27",
       "url": "https://www.hustlermoneyblog.com/chase-business-checking-bonus/",
@@ -43,8 +211,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/chase-business-checking-bonus/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "Chase Bank Business Checking Bonus: $500 Offer Coupon – Ends 1/21/27",
           "publishedAt": "2026-12-07T18:29:35+00:00"
         }
@@ -73,8 +241,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/monterra-credit-union-promotions/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "Monterra Credit Union Promotions: $150, $200 Checking Bonuses (CA) – Ends 12/31/26",
           "publishedAt": "2026-12-07T17:05:38+00:00"
         }
@@ -105,8 +273,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/hsbc-premier-checking-bonus/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "HSBC Premier Checking Bonus: Up to $3,000 Offer (Don’t Delay – Offer Ends Soon)",
           "publishedAt": "2026-12-07T15:19:51+00:00"
         }
@@ -135,8 +303,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/hsbc-bank-promotions/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "HSBC Bank Promotions: Up to $3000 Checking Bonus – December 2026",
           "publishedAt": "2026-12-07T13:00:17+00:00"
         }
@@ -296,80 +464,6 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": []
-    },
-    {
-      "title": "U.S. Bank Smartly Checking Up to $450 Bonus – Ends 6/1/27",
-      "url": "https://www.hustlermoneyblog.com/us-bank-checking-bonus/",
-      "publishedAt": "2026-12-02T18:29:21+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "us bank|checking|450|unknown",
-      "bank": "us bank",
-      "product": "checking",
-      "amount": 450,
-      "region": "unknown",
-      "offerKey": "us bank|checking|450|unknown",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-09-11T20:45:04+00:00",
-      "lastSeen": "2026-12-02T18:29:21+00:00",
-      "expiresAt": "2027-06-01",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/us-bank-checking-bonus/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "U.S. Bank Smartly Checking Up to $450 Bonus – Ends 6/1/27",
-          "publishedAt": "2026-12-02T18:29:21+00:00"
-        },
-        {
-          "url": "https://www.doctorofcredit.com/u-s-bank-450-100-checking-bonus/",
-          "sourceId": "doc",
-          "source": "Doctor of Credit",
-          "title": "U.S. Bank $450 Checking Bonus",
-          "publishedAt": "2026-11-12T14:00:28+00:00"
-        },
-        {
-          "url": "https://frequentmiler.com/earn-450-bonus-with-a-new-us-bank-checking-account/",
-          "sourceId": "fm",
-          "source": "Frequent Miler",
-          "title": "Earn $450 bonus with a new US Bank checking account",
-          "publishedAt": "2026-09-11T20:45:04+00:00"
-        }
-      ],
-      "firstSeenBaseline": true,
-      "badges": []
-    },
-    {
-      "title": "Bank of America® Business Advantage Banking Cash Bonus Offer",
-      "url": "https://www.hustlermoneyblog.com/bank-of-america-business-checking-bonus/",
-      "publishedAt": "2026-12-02T17:35:04+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "bank of america|business|?|unknown|f025c18f3729",
-      "bank": "bank of america",
-      "product": "business",
-      "amount": null,
-      "region": "unknown",
-      "offerKey": "bank of america|business|?|unknown|f025c18f3729",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-10-14T17:04:04+00:00",
-      "lastSeen": "2026-12-02T17:35:04+00:00",
-      "expiresAt": null,
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/bank-of-america-business-checking-bonus/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "Bank of America® Business Advantage Banking Cash Bonus Offer",
-          "publishedAt": "2026-12-02T17:35:04+00:00"
-        }
-      ],
-      "firstSeenBaseline": true,
       "badges": []
     },
     {
@@ -627,7 +721,6 @@
       ],
       "firstSeenBaseline": false,
       "badges": [
-        "New",
         "Ending soon"
       ]
     },
@@ -1108,36 +1201,6 @@
           "source": "Hustler Money Blog",
           "title": "Rakuten: Earn $200 Cash Back with Alliant Credit Union Checking Account Sign-Up",
           "publishedAt": "2026-11-18T14:29:30+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": []
-    },
-    {
-      "title": "Alliant Credit Union $200 Checking Bonus",
-      "url": "https://www.doctorofcredit.com/rakuten-alliant-credit-union-100-10000-checking-bonus/",
-      "publishedAt": "2026-11-17T22:25:06+00:00",
-      "source": "Doctor of Credit",
-      "sourceId": "doc",
-      "availability": "nationwide",
-      "groupKey": "alliant credit union|checking|200|unknown",
-      "bank": "alliant credit union",
-      "product": "checking",
-      "amount": 200,
-      "region": "unknown",
-      "offerKey": "alliant credit union|checking|200|unknown",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-11-18T07:43:09.156203+00:00",
-      "lastSeen": "2026-11-17T22:25:06+00:00",
-      "expiresAt": null,
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.doctorofcredit.com/rakuten-alliant-credit-union-100-10000-checking-bonus/",
-          "sourceId": "doc",
-          "source": "Doctor of Credit",
-          "title": "Alliant Credit Union $200 Checking Bonus",
-          "publishedAt": "2026-11-17T22:25:06+00:00"
         }
       ],
       "firstSeenBaseline": false,
