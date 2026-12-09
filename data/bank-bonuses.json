@@ -1,23 +1,23 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-08T18:49:06.857304+00:00",
+  "checkedAt": "2026-12-09T11:42:56.877638+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-08T18:49:06.857304+00:00",
+      "checkedAt": "2026-12-09T11:42:56.877638+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-08T18:49:06.857304+00:00",
+      "checkedAt": "2026-12-09T11:42:56.877638+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-08T18:49:06.857304+00:00",
+      "checkedAt": "2026-12-09T11:42:56.877638+00:00",
       "status": "ok"
     }
   ],
@@ -43,8 +43,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/us-bank-checking-bonus/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "U.S. Bank Smartly Checking Up to $450 Bonus – Ends 6/1/27",
           "publishedAt": "2026-12-08T18:22:21+00:00"
         },
@@ -87,8 +87,8 @@
       "links": [
         {
           "url": "https://www.doctorofcredit.com/mo-ks-il-ok-co-commerce-bank-1000-checking-bonus/",
-          "source": "Doctor of Credit",
           "sourceId": "doc",
+          "source": "Doctor of Credit",
           "title": "[MO, KS, IL OK, CO] Commerce Bank $1,000 Checking Bonus",
           "publishedAt": "2026-12-08T18:00:36+00:00"
         }
@@ -119,8 +119,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/bank-of-america-business-checking-bonus/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "Bank of America® Business Advantage Banking Cash Bonus Offer",
           "publishedAt": "2026-12-08T17:15:04+00:00"
         }
@@ -149,8 +149,8 @@
       "links": [
         {
           "url": "https://www.doctorofcredit.com/ally-bank-300-checking-bonus-get300/",
-          "source": "Doctor of Credit",
           "sourceId": "doc",
+          "source": "Doctor of Credit",
           "title": "Ally Bank $300 Checking Bonus (Ends 12/10)",
           "publishedAt": "2026-12-08T17:00:31+00:00"
         }
@@ -181,8 +181,8 @@
       "links": [
         {
           "url": "https://www.doctorofcredit.com/rakuten-alliant-credit-union-100-10000-checking-bonus/",
-          "source": "Doctor of Credit",
           "sourceId": "doc",
+          "source": "Doctor of Credit",
           "title": "Alliant Credit Union $200-$350 Checking Bonus",
           "publishedAt": "2026-12-07T20:31:06+00:00"
         }
@@ -681,9 +681,7 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": [
-        "New"
-      ]
+      "badges": []
     },
     {
       "title": "Cornerstone Community Federal Credit Union Promotions: $250 Checking Bonus (NY) – Ends 12/9/26",
