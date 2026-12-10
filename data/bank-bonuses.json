@@ -1,27 +1,155 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-09T11:42:56.877638+00:00",
+  "checkedAt": "2026-12-10T03:21:18.477120+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-09T11:42:56.877638+00:00",
+      "checkedAt": "2026-12-10T03:21:18.477120+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-09T11:42:56.877638+00:00",
+      "checkedAt": "2026-12-10T03:21:18.477120+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-09T11:42:56.877638+00:00",
+      "checkedAt": "2026-12-10T03:21:18.477120+00:00",
       "status": "ok"
     }
   ],
   "offers": [
+    {
+      "title": "[SC, NC, GA, TN, VA] Sharonview Federal Credit Union $200 Referral Checking Bonus",
+      "url": "https://www.doctorofcredit.com/sc-nc-ga-tn-va-sharonview-federal-credit-100-referral-checking-bonus/",
+      "publishedAt": "2026-12-09T22:20:12+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "sharonview federal credit union|checking|200|GA,NC,SC,TN,VA",
+      "bank": "sharonview federal credit union",
+      "product": "checking",
+      "amount": 200,
+      "region": "GA,NC,SC,TN,VA",
+      "offerKey": "sharonview federal credit union|checking|200|GA,NC,SC,TN,VA",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-10T03:21:18.477120+00:00",
+      "lastSeen": "2026-12-09T22:20:12+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/sc-nc-ga-tn-va-sharonview-federal-credit-100-referral-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[SC, NC, GA, TN, VA] Sharonview Federal Credit Union $200 Referral Checking Bonus",
+          "publishedAt": "2026-12-09T22:20:12+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "Raisin/Savebetter: Up To $2,000 Savings Bonus With Up To $250,000 Deposit",
+      "url": "https://www.doctorofcredit.com/raisin-up-to-200-savings-bonus-referral-savebetter/",
+      "publishedAt": "2026-12-09T18:00:43+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "unknown",
+      "groupKey": "raisin savebetter up to|savings|2000|unknown",
+      "bank": "raisin savebetter up to",
+      "product": "savings",
+      "amount": 2000,
+      "region": "unknown",
+      "offerKey": "raisin savebetter up to|savings|2000|unknown",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-10T03:21:18.477120+00:00",
+      "lastSeen": "2026-12-09T18:00:43+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/raisin-up-to-200-savings-bonus-referral-savebetter/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "Raisin/Savebetter: Up To $2,000 Savings Bonus With Up To $250,000 Deposit",
+          "publishedAt": "2026-12-09T18:00:43+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "KeyBank Checking Account Bonus: $300 or $500 Offer – Ends 12/11/26",
+      "url": "https://www.hustlermoneyblog.com/keybank-checking-account-bonus/",
+      "publishedAt": "2026-12-09T16:47:49+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "keybank|checking|500|unknown",
+      "bank": "keybank",
+      "product": "checking",
+      "amount": 500,
+      "region": "unknown",
+      "offerKey": "keybank|checking|500|unknown",
+      "rewardIsUpperBound": true,
+      "firstSeen": "2026-10-18T02:59:25.708925+00:00",
+      "lastSeen": "2026-12-09T16:47:49+00:00",
+      "expiresAt": "2026-12-11",
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/keybank-checking-account-bonus/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "KeyBank Checking Account Bonus: $300 or $500 Offer – Ends 12/11/26",
+          "publishedAt": "2026-12-09T16:47:49+00:00"
+        }
+      ],
+      "firstSeenBaseline": true,
+      "badges": [
+        "Ending soon"
+      ]
+    },
+    {
+      "title": "Commerce Bank Promotions: $1000 Checking, Referral Bonuses (CO, IL, KS, MN, MO, MS, NE, OK, TX) – Ends 1/5/27",
+      "url": "https://www.hustlermoneyblog.com/commerce-bank-promotions/",
+      "publishedAt": "2026-12-09T15:01:17+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "commerce bank|checking|1000|CO,IL,KS,MN,MO,MS,NE,OK,TX",
+      "bank": "commerce bank",
+      "product": "checking",
+      "amount": 1000,
+      "region": "CO,IL,KS,MN,MO,MS,NE,OK,TX",
+      "offerKey": "commerce bank|checking|1000|CO,IL,KS,MN,MO,MS,NE,OK,TX",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-10T03:21:18.477120+00:00",
+      "lastSeen": "2026-12-09T15:01:17+00:00",
+      "expiresAt": "2027-01-05",
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/commerce-bank-promotions/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "Commerce Bank Promotions: $1000 Checking, Referral Bonuses (CO, IL, KS, MN, MO, MS, NE, OK, TX) – Ends 1/5/27",
+          "publishedAt": "2026-12-09T15:01:17+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
     {
       "title": "U.S. Bank Smartly Checking Up to $450 Bonus – Ends 6/1/27",
       "url": "https://www.hustlermoneyblog.com/us-bank-checking-bonus/",
@@ -619,9 +747,7 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": [
-        "New"
-      ]
+      "badges": []
     },
     {
       "title": "Upgrade Premier Savings $200 Bonus + 3.30% APY",
@@ -682,45 +808,6 @@
       ],
       "firstSeenBaseline": false,
       "badges": []
-    },
-    {
-      "title": "Cornerstone Community Federal Credit Union Promotions: $250 Checking Bonus (NY) – Ends 12/9/26",
-      "url": "https://www.hustlermoneyblog.com/cornerstone-community-federal-credit-union-promotions/",
-      "publishedAt": "2026-11-30T15:24:29+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "cornerstone community federal credit union|checking|250|NY",
-      "bank": "cornerstone community federal credit union",
-      "product": "checking",
-      "amount": 250,
-      "region": "NY",
-      "offerKey": "cornerstone community federal credit union|checking|250|NY",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-11-30T05:46:40.476603+00:00",
-      "lastSeen": "2026-11-30T15:24:29+00:00",
-      "expiresAt": "2026-12-09",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/cornerstone-community-federal-credit-union-promotions/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "Cornerstone Community Federal Credit Union Promotions: $250 Checking Bonus (NY) – Ends 12/9/26",
-          "publishedAt": "2026-11-30T15:24:29+00:00"
-        },
-        {
-          "url": "https://www.doctorofcredit.com/ny-cornerstone-community-federal-credit-union-250-checking-bonus/",
-          "sourceId": "doc",
-          "source": "Doctor of Credit",
-          "title": "[NY] Cornerstone Community Federal Credit Union $250 Checking Bonus",
-          "publishedAt": "2026-11-29T21:31:45+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": [
-        "Ending soon"
-      ]
     },
     {
       "title": "[CA, In Branch] Columbia Bank $500 Business Checking Bonus",
@@ -1203,38 +1290,6 @@
       ],
       "firstSeenBaseline": false,
       "badges": []
-    },
-    {
-      "title": "KeyBank Checking Account Bonus: $300 or $500 Offer – Ends 12/11/26",
-      "url": "https://www.hustlermoneyblog.com/keybank-checking-account-bonus/",
-      "publishedAt": "2026-11-17T16:39:49+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "keybank|checking|500|unknown",
-      "bank": "keybank",
-      "product": "checking",
-      "amount": 500,
-      "region": "unknown",
-      "offerKey": "keybank|checking|500|unknown",
-      "rewardIsUpperBound": true,
-      "firstSeen": "2026-10-18T02:59:25.708925+00:00",
-      "lastSeen": "2026-11-17T16:39:49+00:00",
-      "expiresAt": "2026-12-11",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/keybank-checking-account-bonus/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "KeyBank Checking Account Bonus: $300 or $500 Offer – Ends 12/11/26",
-          "publishedAt": "2026-11-17T16:39:49+00:00"
-        }
-      ],
-      "firstSeenBaseline": true,
-      "badges": [
-        "Ending soon"
-      ]
     },
     {
       "title": "Santander Bank Promotions: $300 or $500 Checking Bonus (Many States) – Ends 12/18/26",
