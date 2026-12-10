@@ -1,27 +1,92 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-10T03:21:18.477120+00:00",
+  "checkedAt": "2026-12-10T23:09:14.472794+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-10T03:21:18.477120+00:00",
+      "checkedAt": "2026-12-10T23:09:14.472794+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-10T03:21:18.477120+00:00",
+      "checkedAt": "2026-12-10T23:09:14.472794+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-10T03:21:18.477120+00:00",
+      "checkedAt": "2026-12-10T23:09:14.472794+00:00",
       "status": "ok"
     }
   ],
   "offers": [
+    {
+      "title": "Chase Bank Coupon Codes: $125, $300, $400, $500, $1000, $3000 Checking Bonuses (December 2026)",
+      "url": "https://www.hustlermoneyblog.com/chase-coupons/",
+      "publishedAt": "2026-12-10T18:08:23+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "chase|checking|125|unknown",
+      "bank": "chase",
+      "product": "checking",
+      "amount": 125,
+      "region": "unknown",
+      "offerKey": "chase|checking|125|unknown",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-10-11T22:04:05+00:00",
+      "lastSeen": "2026-12-10T18:08:23+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/chase-coupons/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "Chase Bank Coupon Codes: $125, $300, $400, $500, $1000, $3000 Checking Bonuses (December 2026)",
+          "publishedAt": "2026-12-10T18:08:23+00:00"
+        }
+      ],
+      "firstSeenBaseline": true,
+      "previousAmount": 400,
+      "change": "Decreased",
+      "changeLabel": "$400 → $125",
+      "badges": [
+        "Decreased"
+      ]
+    },
+    {
+      "title": "Chase Bank Promotions December 2026: $125, $300, $400, $500, $1000, $3000 Bonuses",
+      "url": "https://www.hustlermoneyblog.com/chase-bank-promotions/",
+      "publishedAt": "2026-12-10T17:59:47+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "chase|unknown|125|unknown|36cfb6e9cb95",
+      "bank": "chase",
+      "product": "unknown",
+      "amount": 125,
+      "region": "unknown",
+      "offerKey": "chase|unknown|125|unknown|36cfb6e9cb95",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-11-09T22:31:55.876721+00:00",
+      "lastSeen": "2026-12-10T17:59:47+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/chase-bank-promotions/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "Chase Bank Promotions December 2026: $125, $300, $400, $500, $1000, $3000 Bonuses",
+          "publishedAt": "2026-12-10T17:59:47+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": []
+    },
     {
       "title": "[SC, NC, GA, TN, VA] Sharonview Federal Credit Union $200 Referral Checking Bonus",
       "url": "https://www.doctorofcredit.com/sc-nc-ga-tn-va-sharonview-federal-credit-100-referral-checking-bonus/",
@@ -43,8 +108,8 @@
       "links": [
         {
           "url": "https://www.doctorofcredit.com/sc-nc-ga-tn-va-sharonview-federal-credit-100-referral-checking-bonus/",
-          "source": "Doctor of Credit",
           "sourceId": "doc",
+          "source": "Doctor of Credit",
           "title": "[SC, NC, GA, TN, VA] Sharonview Federal Credit Union $200 Referral Checking Bonus",
           "publishedAt": "2026-12-09T22:20:12+00:00"
         }
@@ -75,8 +140,8 @@
       "links": [
         {
           "url": "https://www.doctorofcredit.com/raisin-up-to-200-savings-bonus-referral-savebetter/",
-          "source": "Doctor of Credit",
           "sourceId": "doc",
+          "source": "Doctor of Credit",
           "title": "Raisin/Savebetter: Up To $2,000 Savings Bonus With Up To $250,000 Deposit",
           "publishedAt": "2026-12-09T18:00:43+00:00"
         }
@@ -107,8 +172,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/keybank-checking-account-bonus/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "KeyBank Checking Account Bonus: $300 or $500 Offer – Ends 12/11/26",
           "publishedAt": "2026-12-09T16:47:49+00:00"
         }
@@ -139,8 +204,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/commerce-bank-promotions/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "Commerce Bank Promotions: $1000 Checking, Referral Bonuses (CO, IL, KS, MN, MO, MS, NE, OK, TX) – Ends 1/5/27",
           "publishedAt": "2026-12-09T15:01:17+00:00"
         }
@@ -595,41 +660,6 @@
       "badges": []
     },
     {
-      "title": "Chase Total Checking Account $400 Bonus Coupon – Ends 1/27/27",
-      "url": "https://www.hustlermoneyblog.com/chase-total-checking-bonus/",
-      "publishedAt": "2026-12-01T18:25:04+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "chase|checking|400|unknown",
-      "bank": "chase",
-      "product": "checking",
-      "amount": 400,
-      "region": "unknown",
-      "offerKey": "chase|checking|400|unknown",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-10-11T22:04:05+00:00",
-      "lastSeen": "2026-12-01T18:25:04+00:00",
-      "expiresAt": "2027-01-27",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/chase-total-checking-bonus/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "Chase Total Checking Account $400 Bonus Coupon – Ends 1/27/27",
-          "publishedAt": "2026-12-01T18:25:04+00:00"
-        }
-      ],
-      "firstSeenBaseline": true,
-      "previousAmount": 900,
-      "change": "Decreased",
-      "changeLabel": "$900 → $400",
-      "badges": [
-        "Decreased"
-      ]
-    },
-    {
       "title": "Huntington Bank Promotions for December 2026: $400, $1,000 Checking Bonuses – Ends 2/11/27",
       "url": "https://www.hustlermoneyblog.com/huntington-bank-promotions/",
       "publishedAt": "2026-12-01T16:04:14+00:00",
@@ -684,36 +714,6 @@
           "source": "Hustler Money Blog",
           "title": "U.S. Bank Promotions for December 2026: $200, $450, $1200 Personal Checking & Business Bonuses",
           "publishedAt": "2026-12-01T14:00:30+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": []
-    },
-    {
-      "title": "Chase Bank Promotions December 2026: $125, $300, $400, $500, $1000, $3000 Bonuses",
-      "url": "https://www.hustlermoneyblog.com/chase-bank-promotions/",
-      "publishedAt": "2026-12-01T13:00:47+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "chase|unknown|125|unknown|36cfb6e9cb95",
-      "bank": "chase",
-      "product": "unknown",
-      "amount": 125,
-      "region": "unknown",
-      "offerKey": "chase|unknown|125|unknown|36cfb6e9cb95",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-11-09T22:31:55.876721+00:00",
-      "lastSeen": "2026-12-01T13:00:47+00:00",
-      "expiresAt": null,
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/chase-bank-promotions/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "Chase Bank Promotions December 2026: $125, $300, $400, $500, $1000, $3000 Bonuses",
-          "publishedAt": "2026-12-01T13:00:47+00:00"
         }
       ],
       "firstSeenBaseline": false,
@@ -3766,10 +3766,6 @@
     {
       "offerKey": "liberty bank for|savings|350|IL",
       "endedAt": "2026-11-02T02:38:44+00:00"
-    },
-    {
-      "offerKey": "us bank|checking|450|unknown",
-      "endedAt": "2026-09-11T20:45:04+00:00"
     },
     {
       "offerKey": "affinity federal credit union|checking|350|unknown",
