@@ -1,27 +1,89 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-11T15:25:27.491372+00:00",
+  "checkedAt": "2026-12-12T09:46:33.162906+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-11T15:25:27.491372+00:00",
+      "checkedAt": "2026-12-12T09:46:33.162906+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-11T15:25:27.491372+00:00",
+      "checkedAt": "2026-12-12T09:46:33.162906+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-11T15:25:27.491372+00:00",
+      "checkedAt": "2026-12-12T09:46:33.162906+00:00",
       "status": "ok"
     }
   ],
   "offers": [
+    {
+      "title": "U.S. Bank Promotions for December 2026: $200, $450, $1200 Personal Checking & Business Bonuses",
+      "url": "https://www.hustlermoneyblog.com/us-bank-promotions/",
+      "publishedAt": "2026-12-11T18:27:30+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "us bank|business|200|unknown",
+      "bank": "us bank",
+      "product": "business",
+      "amount": 200,
+      "region": "unknown",
+      "offerKey": "us bank|business|200|unknown",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-11-09T22:31:55.876721+00:00",
+      "lastSeen": "2026-12-11T18:27:30+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/us-bank-promotions/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "U.S. Bank Promotions for December 2026: $200, $450, $1200 Personal Checking & Business Bonuses",
+          "publishedAt": "2026-12-11T18:27:30+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": []
+    },
+    {
+      "title": "[KY only] Transcend Credit Union $250 Checking Bonus",
+      "url": "https://www.doctorofcredit.com/ky-only-transcend-credit-union-200-checking-bonus/",
+      "publishedAt": "2026-12-11T16:00:20+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "transcend credit union|checking|250|KY",
+      "bank": "transcend credit union",
+      "product": "checking",
+      "amount": 250,
+      "region": "KY",
+      "offerKey": "transcend credit union|checking|250|KY",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-12T09:46:33.162906+00:00",
+      "lastSeen": "2026-12-11T16:00:20+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/ky-only-transcend-credit-union-200-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[KY only] Transcend Credit Union $250 Checking Bonus",
+          "publishedAt": "2026-12-11T16:00:20+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
     {
       "title": "Chase Bank Coupon Codes: $125, $300, $400, $500, $1000, $3000 Checking Bonuses (December 2026)",
       "url": "https://www.hustlermoneyblog.com/chase-coupons/",
@@ -149,38 +211,6 @@
       "firstSeenBaseline": false,
       "badges": [
         "New"
-      ]
-    },
-    {
-      "title": "KeyBank Checking Account Bonus: $300 or $500 Offer – Ends 12/11/26",
-      "url": "https://www.hustlermoneyblog.com/keybank-checking-account-bonus/",
-      "publishedAt": "2026-12-09T16:47:49+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "keybank|checking|500|unknown",
-      "bank": "keybank",
-      "product": "checking",
-      "amount": 500,
-      "region": "unknown",
-      "offerKey": "keybank|checking|500|unknown",
-      "rewardIsUpperBound": true,
-      "firstSeen": "2026-10-18T02:59:25.708925+00:00",
-      "lastSeen": "2026-12-09T16:47:49+00:00",
-      "expiresAt": "2026-12-11",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/keybank-checking-account-bonus/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "KeyBank Checking Account Bonus: $300 or $500 Offer – Ends 12/11/26",
-          "publishedAt": "2026-12-09T16:47:49+00:00"
-        }
-      ],
-      "firstSeenBaseline": true,
-      "badges": [
-        "Ending soon"
       ]
     },
     {
@@ -320,38 +350,6 @@
       ],
       "firstSeenBaseline": true,
       "badges": []
-    },
-    {
-      "title": "Ally Bank $300 Checking Bonus (Ends 12/10)",
-      "url": "https://www.doctorofcredit.com/ally-bank-300-checking-bonus-get300/",
-      "publishedAt": "2026-12-08T17:00:31+00:00",
-      "source": "Doctor of Credit",
-      "sourceId": "doc",
-      "availability": "unknown",
-      "groupKey": "ally bank|checking|300|unknown",
-      "bank": "ally bank",
-      "product": "checking",
-      "amount": 300,
-      "region": "unknown",
-      "offerKey": "ally bank|checking|300|unknown",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-12-08T18:49:06.857304+00:00",
-      "lastSeen": "2026-12-08T17:00:31+00:00",
-      "expiresAt": null,
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.doctorofcredit.com/ally-bank-300-checking-bonus-get300/",
-          "sourceId": "doc",
-          "source": "Doctor of Credit",
-          "title": "Ally Bank $300 Checking Bonus (Ends 12/10)",
-          "publishedAt": "2026-12-08T17:00:31+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": [
-        "New"
-      ]
     },
     {
       "title": "Alliant Credit Union $200-$350 Checking Bonus",
@@ -690,36 +688,6 @@
       "badges": []
     },
     {
-      "title": "U.S. Bank Promotions for December 2026: $200, $450, $1200 Personal Checking & Business Bonuses",
-      "url": "https://www.hustlermoneyblog.com/us-bank-promotions/",
-      "publishedAt": "2026-12-01T14:00:30+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "us bank|business|200|unknown",
-      "bank": "us bank",
-      "product": "business",
-      "amount": 200,
-      "region": "unknown",
-      "offerKey": "us bank|business|200|unknown",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-11-09T22:31:55.876721+00:00",
-      "lastSeen": "2026-12-01T14:00:30+00:00",
-      "expiresAt": null,
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/us-bank-promotions/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "U.S. Bank Promotions for December 2026: $200, $450, $1200 Personal Checking & Business Bonuses",
-          "publishedAt": "2026-12-01T14:00:30+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": []
-    },
-    {
       "title": "Axos Bank Promotions for December 2026: $200, $600 Checking, Savings, Business Bonuses (Nationwide)",
       "url": "https://www.hustlermoneyblog.com/axos-bank-promotions/",
       "publishedAt": "2026-12-01T13:00:04+00:00",
@@ -898,38 +866,6 @@
       ],
       "firstSeenBaseline": false,
       "badges": []
-    },
-    {
-      "title": "KeyBank Promotions: $300, $500, $1000 Checking, Business Bonuses – Ends 12/11/26",
-      "url": "https://www.hustlermoneyblog.com/keybank-promotions/",
-      "publishedAt": "2026-11-25T16:06:12+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "keybank|business|300|unknown",
-      "bank": "keybank",
-      "product": "business",
-      "amount": 300,
-      "region": "unknown",
-      "offerKey": "keybank|business|300|unknown",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-10-30T22:29:34.474953+00:00",
-      "lastSeen": "2026-11-25T16:06:12+00:00",
-      "expiresAt": "2026-12-11",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/keybank-promotions/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "KeyBank Promotions: $300, $500, $1000 Checking, Business Bonuses – Ends 12/11/26",
-          "publishedAt": "2026-11-25T16:06:12+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": [
-        "Ending soon"
-      ]
     },
     {
       "title": "Fifth Third Bank Promotions: $450 Checking Bonuses – Ends 3/31/27",
@@ -3774,6 +3710,10 @@
     {
       "offerKey": "bank of america|business|2500|unknown",
       "endedAt": "2026-10-16T14:45:41+00:00"
+    },
+    {
+      "offerKey": "ally bank|checking|300|unknown",
+      "endedAt": "2026-12-08T17:00:31+00:00"
     }
   ],
   "availability": {
