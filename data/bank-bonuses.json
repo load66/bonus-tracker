@@ -1,27 +1,91 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-12T09:46:33.162906+00:00",
+  "checkedAt": "2026-12-13T04:42:18.591609+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-12T09:46:33.162906+00:00",
+      "checkedAt": "2026-12-13T04:42:18.591609+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-12T09:46:33.162906+00:00",
+      "checkedAt": "2026-12-13T04:42:18.591609+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-12T09:46:33.162906+00:00",
+      "checkedAt": "2026-12-13T04:42:18.591609+00:00",
       "status": "ok"
     }
   ],
   "offers": [
+    {
+      "title": "[AK, CO, CT, ID, IN, MA, ME, MI, NY, OH, OR, PA, UT, VT, or WA] Keybank $300/$500 Checking Bonus",
+      "url": "https://www.doctorofcredit.com/unknown-location-restrictions-keybank-200-checking-bonus/",
+      "publishedAt": "2026-12-12T20:41:35+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "keybank|checking|500|AK,CO,CT,ID,IN,MA,ME,MI,NY,OH,OR,PA,UT,VT,WA",
+      "bank": "keybank",
+      "product": "checking",
+      "amount": 500,
+      "region": "AK,CO,CT,ID,IN,MA,ME,MI,NY,OH,OR,PA,UT,VT,WA",
+      "offerKey": "keybank|checking|500|AK,CO,CT,ID,IN,MA,ME,MI,NY,OH,OR,PA,UT,VT,WA",
+      "rewardIsUpperBound": true,
+      "firstSeen": "2026-12-13T04:42:18.591609+00:00",
+      "lastSeen": "2026-12-12T20:41:35+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/unknown-location-restrictions-keybank-200-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[AK, CO, CT, ID, IN, MA, ME, MI, NY, OH, OR, PA, UT, VT, or WA] Keybank $300/$500 Checking Bonus",
+          "publishedAt": "2026-12-12T20:41:35+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "[NY] Cornerstone Community Federal Credit Union $250 Checking Bonus",
+      "url": "https://www.doctorofcredit.com/ny-cornerstone-community-federal-credit-union-250-checking-bonus/",
+      "publishedAt": "2026-12-12T19:48:45+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "cornerstone community federal credit union|checking|250|NY",
+      "bank": "cornerstone community federal credit union",
+      "product": "checking",
+      "amount": 250,
+      "region": "NY",
+      "offerKey": "cornerstone community federal credit union|checking|250|NY",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-13T04:42:18.591609+00:00",
+      "lastSeen": "2026-12-12T19:48:45+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/ny-cornerstone-community-federal-credit-union-250-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[NY] Cornerstone Community Federal Credit Union $250 Checking Bonus",
+          "publishedAt": "2026-12-12T19:48:45+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
     {
       "title": "U.S. Bank Promotions for December 2026: $200, $450, $1200 Personal Checking & Business Bonuses",
       "url": "https://www.hustlermoneyblog.com/us-bank-promotions/",
@@ -43,8 +107,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/us-bank-promotions/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "U.S. Bank Promotions for December 2026: $200, $450, $1200 Personal Checking & Business Bonuses",
           "publishedAt": "2026-12-11T18:27:30+00:00"
         }
@@ -73,8 +137,8 @@
       "links": [
         {
           "url": "https://www.doctorofcredit.com/ky-only-transcend-credit-union-200-checking-bonus/",
-          "source": "Doctor of Credit",
           "sourceId": "doc",
+          "source": "Doctor of Credit",
           "title": "[KY only] Transcend Credit Union $250 Checking Bonus",
           "publishedAt": "2026-12-11T16:00:20+00:00"
         }
