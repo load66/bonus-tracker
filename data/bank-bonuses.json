@@ -1,27 +1,158 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-13T21:57:35.777511+00:00",
+  "checkedAt": "2026-12-14T14:33:02.256769+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-13T21:57:35.777511+00:00",
+      "checkedAt": "2026-12-14T14:33:02.256769+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-13T21:57:35.777511+00:00",
+      "checkedAt": "2026-12-14T14:33:02.256769+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-13T21:57:35.777511+00:00",
+      "checkedAt": "2026-12-14T14:33:02.256769+00:00",
       "status": "ok"
     }
   ],
   "offers": [
+    {
+      "title": "[MA only] Cape Cod 5 Up To $350 Checking & $250 Savings Bonus",
+      "url": "https://www.doctorofcredit.com/ma-only-cape-cod-5-up-to-250-checking-bonus/",
+      "publishedAt": "2026-12-14T06:00:58+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "cape cod 5 up to|savings|350|MA",
+      "bank": "cape cod 5 up to",
+      "product": "savings",
+      "amount": 350,
+      "region": "MA",
+      "offerKey": "cape cod 5 up to|savings|350|MA",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-14T14:33:02.256769+00:00",
+      "lastSeen": "2026-12-14T06:00:58+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/ma-only-cape-cod-5-up-to-250-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[MA only] Cape Cod 5 Up To $350 Checking & $250 Savings Bonus",
+          "publishedAt": "2026-12-14T06:00:58+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "[WA only] Kitsap Credit Union $500 Checking Bonus",
+      "url": "https://www.doctorofcredit.com/wa-only-kitsap-credit-union-330-checking-bonus/",
+      "publishedAt": "2026-12-14T05:34:04+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "kitsap credit union|checking|500|WA",
+      "bank": "kitsap credit union",
+      "product": "checking",
+      "amount": 500,
+      "region": "WA",
+      "offerKey": "kitsap credit union|checking|500|WA",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-14T14:33:02.256769+00:00",
+      "lastSeen": "2026-12-14T05:34:04+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/wa-only-kitsap-credit-union-330-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[WA only] Kitsap Credit Union $500 Checking Bonus",
+          "publishedAt": "2026-12-14T05:34:04+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "Alliant Credit Union $100-$400 Checking Bonus",
+      "url": "https://www.doctorofcredit.com/rakuten-alliant-credit-union-100-10000-checking-bonus/",
+      "publishedAt": "2026-12-14T01:35:06+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "nationwide",
+      "groupKey": "alliant credit union|checking|100|unknown",
+      "bank": "alliant credit union",
+      "product": "checking",
+      "amount": 100,
+      "region": "unknown",
+      "offerKey": "alliant credit union|checking|100|unknown",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-11-18T07:43:09.156203+00:00",
+      "lastSeen": "2026-12-14T01:35:06+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/rakuten-alliant-credit-union-100-10000-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "Alliant Credit Union $100-$400 Checking Bonus",
+          "publishedAt": "2026-12-14T01:35:06+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "previousAmount": 200,
+      "change": "Decreased",
+      "changeLabel": "$200 → $100",
+      "badges": [
+        "Decreased"
+      ]
+    },
+    {
+      "title": "[FL, Palm Beach County only] Velocity Community Credit Union $400 Checking Bonus",
+      "url": "https://www.doctorofcredit.com/fl-only-velocity-community-credit-union-400-checking-bonus/",
+      "publishedAt": "2026-12-13T22:14:04+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "velocity community credit union|checking|400|FL",
+      "bank": "velocity community credit union",
+      "product": "checking",
+      "amount": 400,
+      "region": "FL",
+      "offerKey": "velocity community credit union|checking|400|FL",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-14T14:33:02.256769+00:00",
+      "lastSeen": "2026-12-13T22:14:04+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/fl-only-velocity-community-credit-union-400-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[FL, Palm Beach County only] Velocity Community Credit Union $400 Checking Bonus",
+          "publishedAt": "2026-12-13T22:14:04+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
     {
       "title": "[IA & NE] Arbor Bank $500 Business Checking Bonus",
       "url": "https://www.doctorofcredit.com/ia-ne-arbor-bank-500-business-checking-bonus/",
@@ -43,8 +174,8 @@
       "links": [
         {
           "url": "https://www.doctorofcredit.com/ia-ne-arbor-bank-500-business-checking-bonus/",
-          "source": "Doctor of Credit",
           "sourceId": "doc",
+          "source": "Doctor of Credit",
           "title": "[IA & NE] Arbor Bank $500 Business Checking Bonus",
           "publishedAt": "2026-12-13T17:00:45+00:00"
         }
@@ -75,8 +206,8 @@
       "links": [
         {
           "url": "https://www.doctorofcredit.com/ia-in-branch-only-availa-bank-250-checking-bonus/",
-          "source": "Doctor of Credit",
           "sourceId": "doc",
+          "source": "Doctor of Credit",
           "title": "[IA, In Branch Only] Availa Bank $250 Checking Bonus",
           "publishedAt": "2026-12-13T16:00:44+00:00"
         }
@@ -107,8 +238,8 @@
       "links": [
         {
           "url": "https://www.doctorofcredit.com/ca-compass-community-credit-union-500-business-checking-bonus/",
-          "source": "Doctor of Credit",
           "sourceId": "doc",
+          "source": "Doctor of Credit",
           "title": "[CA] Compass Community Credit Union $500 Business Checking Bonus",
           "publishedAt": "2026-12-13T15:00:42+00:00"
         }
@@ -509,36 +640,6 @@
         }
       ],
       "firstSeenBaseline": true,
-      "badges": []
-    },
-    {
-      "title": "Alliant Credit Union $200-$350 Checking Bonus",
-      "url": "https://www.doctorofcredit.com/rakuten-alliant-credit-union-100-10000-checking-bonus/",
-      "publishedAt": "2026-12-07T20:31:06+00:00",
-      "source": "Doctor of Credit",
-      "sourceId": "doc",
-      "availability": "nationwide",
-      "groupKey": "alliant credit union|checking|200|unknown",
-      "bank": "alliant credit union",
-      "product": "checking",
-      "amount": 200,
-      "region": "unknown",
-      "offerKey": "alliant credit union|checking|200|unknown",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-11-18T07:43:09.156203+00:00",
-      "lastSeen": "2026-12-07T20:31:06+00:00",
-      "expiresAt": null,
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.doctorofcredit.com/rakuten-alliant-credit-union-100-10000-checking-bonus/",
-          "sourceId": "doc",
-          "source": "Doctor of Credit",
-          "title": "Alliant Credit Union $200-$350 Checking Bonus",
-          "publishedAt": "2026-12-07T20:31:06+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
       "badges": []
     },
     {
