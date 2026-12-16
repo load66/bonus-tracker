@@ -1,27 +1,94 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-15T14:11:15.103513+00:00",
+  "checkedAt": "2026-12-16T08:42:44.782641+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-15T14:11:15.103513+00:00",
+      "checkedAt": "2026-12-16T08:42:44.782641+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-15T14:11:15.103513+00:00",
+      "checkedAt": "2026-12-16T08:42:44.782641+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-15T14:11:15.103513+00:00",
+      "checkedAt": "2026-12-16T08:42:44.782641+00:00",
       "status": "ok"
     }
   ],
   "offers": [
+    {
+      "title": "Chase Total Checking Account $400 Bonus Coupon – Ends 1/27/27",
+      "url": "https://www.hustlermoneyblog.com/chase-total-checking-bonus/",
+      "publishedAt": "2026-12-15T18:27:04+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "chase|checking|400|unknown",
+      "bank": "chase",
+      "product": "checking",
+      "amount": 400,
+      "region": "unknown",
+      "offerKey": "chase|checking|400|unknown",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-10-11T22:04:05+00:00",
+      "lastSeen": "2026-12-15T18:27:04+00:00",
+      "expiresAt": "2027-01-27",
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/chase-total-checking-bonus/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "Chase Total Checking Account $400 Bonus Coupon – Ends 1/27/27",
+          "publishedAt": "2026-12-15T18:27:04+00:00"
+        }
+      ],
+      "firstSeenBaseline": true,
+      "previousAmount": 125,
+      "change": "Increased",
+      "changeLabel": "$125 → $400",
+      "badges": [
+        "Increased"
+      ]
+    },
+    {
+      "title": "KeyBank Promotions: $300, $500 Checking, Business Bonuses – Ends 5/21/27",
+      "url": "https://www.hustlermoneyblog.com/keybank-promotions/",
+      "publishedAt": "2026-12-15T14:38:12+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "keybank|business|300|unknown",
+      "bank": "keybank",
+      "product": "business",
+      "amount": 300,
+      "region": "unknown",
+      "offerKey": "keybank|business|300|unknown",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-16T08:42:44.782641+00:00",
+      "lastSeen": "2026-12-15T14:38:12+00:00",
+      "expiresAt": "2027-05-21",
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/keybank-promotions/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "KeyBank Promotions: $300, $500 Checking, Business Bonuses – Ends 5/21/27",
+          "publishedAt": "2026-12-15T14:38:12+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
     {
       "title": "[In Branch Only] PenFed Credit Union $400 Checking Bonus",
       "url": "https://www.doctorofcredit.com/in-branch-only-penfed-credit-union-400-checking-bonus/",
@@ -43,8 +110,8 @@
       "links": [
         {
           "url": "https://www.doctorofcredit.com/in-branch-only-penfed-credit-union-400-checking-bonus/",
-          "source": "Doctor of Credit",
           "sourceId": "doc",
+          "source": "Doctor of Credit",
           "title": "[In Branch Only] PenFed Credit Union $400 Checking Bonus",
           "publishedAt": "2026-12-14T19:00:49+00:00"
         }
@@ -75,8 +142,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/hsbc-premier-checking-bonus/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "HSBC Premier Checking Bonus: Up to $3,000 Offer (Don’t Delay – Offer Ends Soon)",
           "publishedAt": "2026-12-14T18:25:51+00:00"
         }
@@ -105,8 +172,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/cornerstone-community-federal-credit-union-promotions/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "Cornerstone Community Federal Credit Union Promotions: $250 Checking Bonus (NY) – Ends 12/31/26",
           "publishedAt": "2026-12-14T16:58:29+00:00"
         },
@@ -440,41 +507,6 @@
       ]
     },
     {
-      "title": "Chase Bank Coupon Codes: $125, $300, $400, $500, $1000, $3000 Checking Bonuses (December 2026)",
-      "url": "https://www.hustlermoneyblog.com/chase-coupons/",
-      "publishedAt": "2026-12-10T18:08:23+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "chase|checking|125|unknown",
-      "bank": "chase",
-      "product": "checking",
-      "amount": 125,
-      "region": "unknown",
-      "offerKey": "chase|checking|125|unknown",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-10-11T22:04:05+00:00",
-      "lastSeen": "2026-12-10T18:08:23+00:00",
-      "expiresAt": null,
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/chase-coupons/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "Chase Bank Coupon Codes: $125, $300, $400, $500, $1000, $3000 Checking Bonuses (December 2026)",
-          "publishedAt": "2026-12-10T18:08:23+00:00"
-        }
-      ],
-      "firstSeenBaseline": true,
-      "previousAmount": 900,
-      "change": "Decreased",
-      "changeLabel": "$900 → $125",
-      "badges": [
-        "Decreased"
-      ]
-    },
-    {
       "title": "Chase Bank Promotions December 2026: $125, $300, $400, $500, $1000, $3000 Bonuses",
       "url": "https://www.hustlermoneyblog.com/chase-bank-promotions/",
       "publishedAt": "2026-12-10T17:59:47+00:00",
@@ -561,6 +593,38 @@
           "source": "Doctor of Credit",
           "title": "Raisin/Savebetter: Up To $2,000 Savings Bonus With Up To $250,000 Deposit",
           "publishedAt": "2026-12-09T18:00:43+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "KeyBank Checking Account Bonus: $300 or $500 Offer – Ends 5/21/27",
+      "url": "https://www.hustlermoneyblog.com/keybank-checking-account-bonus/",
+      "publishedAt": "2026-12-09T16:47:49+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "keybank|checking|500|unknown",
+      "bank": "keybank",
+      "product": "checking",
+      "amount": 500,
+      "region": "unknown",
+      "offerKey": "keybank|checking|500|unknown",
+      "rewardIsUpperBound": true,
+      "firstSeen": "2026-12-16T08:42:44.782641+00:00",
+      "lastSeen": "2026-12-09T16:47:49+00:00",
+      "expiresAt": "2027-05-21",
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/keybank-checking-account-bonus/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "KeyBank Checking Account Bonus: $300 or $500 Offer – Ends 5/21/27",
+          "publishedAt": "2026-12-09T16:47:49+00:00"
         }
       ],
       "firstSeenBaseline": false,
@@ -764,9 +828,7 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": [
-        "New"
-      ]
+      "badges": []
     },
     {
       "title": "HSBC Bank Promotions: Up to $3000 Checking Bonus – December 2026",
