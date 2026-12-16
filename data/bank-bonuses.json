@@ -1,27 +1,119 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-16T08:42:44.782641+00:00",
+  "checkedAt": "2026-12-16T21:15:00.381145+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-16T08:42:44.782641+00:00",
+      "checkedAt": "2026-12-16T21:15:00.381145+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-16T08:42:44.782641+00:00",
+      "checkedAt": "2026-12-16T21:15:00.381145+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-16T08:42:44.782641+00:00",
+      "checkedAt": "2026-12-16T21:15:00.381145+00:00",
       "status": "ok"
     }
   ],
   "offers": [
+    {
+      "title": "Huntington Bank Promotions for December 2026: $400, $1,000 Checking Bonuses – Ends 2/11/27",
+      "url": "https://www.hustlermoneyblog.com/huntington-bank-promotions/",
+      "publishedAt": "2026-12-16T18:24:14+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "huntington bank|checking|400|unknown",
+      "bank": "huntington bank",
+      "product": "checking",
+      "amount": 400,
+      "region": "unknown",
+      "offerKey": "huntington bank|checking|400|unknown",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-10-18T02:59:25.708925+00:00",
+      "lastSeen": "2026-12-16T18:24:14+00:00",
+      "expiresAt": "2027-02-11",
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/huntington-bank-promotions/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "Huntington Bank Promotions for December 2026: $400, $1,000 Checking Bonuses – Ends 2/11/27",
+          "publishedAt": "2026-12-16T18:24:14+00:00"
+        }
+      ],
+      "firstSeenBaseline": true,
+      "badges": []
+    },
+    {
+      "title": "Bank of America Checking Account Bonus Offer",
+      "url": "https://www.hustlermoneyblog.com/bank-of-america-checking-bonus/",
+      "publishedAt": "2026-12-16T17:31:36+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "bank of america|checking|?|unknown|85d1c1e0b519",
+      "bank": "bank of america",
+      "product": "checking",
+      "amount": null,
+      "region": "unknown",
+      "offerKey": "bank of america|checking|?|unknown|85d1c1e0b519",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-10-22T17:20:24.689243+00:00",
+      "lastSeen": "2026-12-16T17:31:36+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/bank-of-america-checking-bonus/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "Bank of America Checking Account Bonus Offer",
+          "publishedAt": "2026-12-16T17:31:36+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": []
+    },
+    {
+      "title": "KeyBank Checking Account Bonus: $300 or $500 Offer – Ends 5/21/27",
+      "url": "https://www.hustlermoneyblog.com/keybank-checking-account-bonus/",
+      "publishedAt": "2026-12-16T15:51:49+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "keybank|checking|500|unknown",
+      "bank": "keybank",
+      "product": "checking",
+      "amount": 500,
+      "region": "unknown",
+      "offerKey": "keybank|checking|500|unknown",
+      "rewardIsUpperBound": true,
+      "firstSeen": "2026-12-16T08:42:44.782641+00:00",
+      "lastSeen": "2026-12-16T15:51:49+00:00",
+      "expiresAt": "2027-05-21",
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/keybank-checking-account-bonus/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "KeyBank Checking Account Bonus: $300 or $500 Offer – Ends 5/21/27",
+          "publishedAt": "2026-12-16T15:51:49+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
     {
       "title": "Chase Total Checking Account $400 Bonus Coupon – Ends 1/27/27",
       "url": "https://www.hustlermoneyblog.com/chase-total-checking-bonus/",
@@ -43,8 +135,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/chase-total-checking-bonus/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "Chase Total Checking Account $400 Bonus Coupon – Ends 1/27/27",
           "publishedAt": "2026-12-15T18:27:04+00:00"
         }
@@ -78,8 +170,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/keybank-promotions/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "KeyBank Promotions: $300, $500 Checking, Business Bonuses – Ends 5/21/27",
           "publishedAt": "2026-12-15T14:38:12+00:00"
         }
@@ -601,38 +693,6 @@
       ]
     },
     {
-      "title": "KeyBank Checking Account Bonus: $300 or $500 Offer – Ends 5/21/27",
-      "url": "https://www.hustlermoneyblog.com/keybank-checking-account-bonus/",
-      "publishedAt": "2026-12-09T16:47:49+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "keybank|checking|500|unknown",
-      "bank": "keybank",
-      "product": "checking",
-      "amount": 500,
-      "region": "unknown",
-      "offerKey": "keybank|checking|500|unknown",
-      "rewardIsUpperBound": true,
-      "firstSeen": "2026-12-16T08:42:44.782641+00:00",
-      "lastSeen": "2026-12-09T16:47:49+00:00",
-      "expiresAt": "2027-05-21",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/keybank-checking-account-bonus/",
-          "source": "Hustler Money Blog",
-          "sourceId": "hmb",
-          "title": "KeyBank Checking Account Bonus: $300 or $500 Offer – Ends 5/21/27",
-          "publishedAt": "2026-12-09T16:47:49+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": [
-        "New"
-      ]
-    },
-    {
       "title": "Commerce Bank Promotions: $1000 Checking, Referral Bonuses (CO, IL, KS, MN, MO, MS, NE, OK, TX) – Ends 1/5/27",
       "url": "https://www.hustlermoneyblog.com/commerce-bank-promotions/",
       "publishedAt": "2026-12-09T15:01:17+00:00",
@@ -736,9 +796,7 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": [
-        "New"
-      ]
+      "badges": []
     },
     {
       "title": "Bank of America® Business Advantage Banking Cash Bonus Offer",
@@ -975,66 +1033,6 @@
           "source": "Hustler Money Blog",
           "title": "U.S. Bank Business Checking Bonus: $400 or $1200 Offer (Nationwide) – Ends 1/13/27",
           "publishedAt": "2026-12-03T18:22:11+00:00"
-        }
-      ],
-      "firstSeenBaseline": true,
-      "badges": []
-    },
-    {
-      "title": "Bank of America Checking Account Bonus Offer",
-      "url": "https://www.hustlermoneyblog.com/bank-of-america-checking-bonus/",
-      "publishedAt": "2026-12-03T16:53:36+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "bank of america|checking|?|unknown|85d1c1e0b519",
-      "bank": "bank of america",
-      "product": "checking",
-      "amount": null,
-      "region": "unknown",
-      "offerKey": "bank of america|checking|?|unknown|85d1c1e0b519",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-10-22T17:20:24.689243+00:00",
-      "lastSeen": "2026-12-03T16:53:36+00:00",
-      "expiresAt": null,
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/bank-of-america-checking-bonus/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "Bank of America Checking Account Bonus Offer",
-          "publishedAt": "2026-12-03T16:53:36+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": []
-    },
-    {
-      "title": "Huntington Bank Promotions for December 2026: $400, $1,000 Checking Bonuses – Ends 2/11/27",
-      "url": "https://www.hustlermoneyblog.com/huntington-bank-promotions/",
-      "publishedAt": "2026-12-01T16:04:14+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "huntington bank|checking|400|unknown",
-      "bank": "huntington bank",
-      "product": "checking",
-      "amount": 400,
-      "region": "unknown",
-      "offerKey": "huntington bank|checking|400|unknown",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-10-18T02:59:25.708925+00:00",
-      "lastSeen": "2026-12-01T16:04:14+00:00",
-      "expiresAt": "2027-02-11",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/huntington-bank-promotions/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "Huntington Bank Promotions for December 2026: $400, $1,000 Checking Bonuses – Ends 2/11/27",
-          "publishedAt": "2026-12-01T16:04:14+00:00"
         }
       ],
       "firstSeenBaseline": true,
