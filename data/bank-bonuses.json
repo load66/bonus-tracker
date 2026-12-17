@@ -1,23 +1,23 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-16T21:15:00.381145+00:00",
+  "checkedAt": "2026-12-17T06:10:09.875427+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-16T21:15:00.381145+00:00",
+      "checkedAt": "2026-12-17T06:10:09.875427+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-16T21:15:00.381145+00:00",
+      "checkedAt": "2026-12-17T06:10:09.875427+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-16T21:15:00.381145+00:00",
+      "checkedAt": "2026-12-17T06:10:09.875427+00:00",
       "status": "ok"
     }
   ],
@@ -43,8 +43,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/huntington-bank-promotions/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "Huntington Bank Promotions for December 2026: $400, $1,000 Checking Bonuses – Ends 2/11/27",
           "publishedAt": "2026-12-16T18:24:14+00:00"
         }
@@ -73,8 +73,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/bank-of-america-checking-bonus/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "Bank of America Checking Account Bonus Offer",
           "publishedAt": "2026-12-16T17:31:36+00:00"
         }
@@ -103,8 +103,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/keybank-checking-account-bonus/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "KeyBank Checking Account Bonus: $300 or $500 Offer – Ends 5/21/27",
           "publishedAt": "2026-12-16T15:51:49+00:00"
         }
@@ -279,7 +279,8 @@
       ],
       "firstSeenBaseline": false,
       "badges": [
-        "New"
+        "New",
+        "Ending soon"
       ]
     },
     {
@@ -886,7 +887,9 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": []
+      "badges": [
+        "Ending soon"
+      ]
     },
     {
       "title": "HSBC Bank Promotions: Up to $3000 Checking Bonus – December 2026",
@@ -1216,7 +1219,9 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": []
+      "badges": [
+        "Ending soon"
+      ]
     },
     {
       "title": "Fifth Third Bank Promotions: $450 Checking Bonuses – Ends 3/31/27",
@@ -1546,7 +1551,9 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": []
+      "badges": [
+        "Ending soon"
+      ]
     },
     {
       "title": "Rakuten: Earn $200 Cash Back with Alliant Credit Union Checking Account Sign-Up",
@@ -1638,7 +1645,9 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": []
+      "badges": [
+        "Ending soon"
+      ]
     },
     {
       "title": "[MD, D.C., VA] Lafayette Federal Credit Union $300 Checking Bonus",
@@ -1832,7 +1841,9 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": []
+      "badges": [
+        "Ending soon"
+      ]
     },
     {
       "title": "[Targeted] U.S. Bank Smartly Savings $500 Bonus",
@@ -2766,7 +2777,9 @@
         }
       ],
       "firstSeenBaseline": true,
-      "badges": []
+      "badges": [
+        "Ending soon"
+      ]
     },
     {
       "title": "Wings Credit Union $200 Checking Bonus, Direct Deposit Not Required",
@@ -2886,7 +2899,9 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": []
+      "badges": [
+        "Ending soon"
+      ]
     },
     {
       "title": "Connexus Credit Union Promotions: $300 Checking Bonus (Nationwide) – Ends 12/20/26",
@@ -3158,7 +3173,9 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": []
+      "badges": [
+        "Ending soon"
+      ]
     },
     {
       "title": "[MA Only] Liberty Bay Credit Union (lbcu.org) $100 Checking Bonus",
@@ -3915,7 +3932,9 @@
         }
       ],
       "firstSeenBaseline": true,
-      "badges": []
+      "badges": [
+        "Ending soon"
+      ]
     },
     {
       "title": "[CA, UT In Branch] Columbia Bank $250 Checking Bonus",
@@ -3982,7 +4001,9 @@
         }
       ],
       "firstSeenBaseline": true,
-      "badges": []
+      "badges": [
+        "Ending soon"
+      ]
     },
     {
       "title": "[AZ, CO, FL, IL, IN, KS, MO, OK, TX] Busey Bank $200-$500 Checking Bonus",
