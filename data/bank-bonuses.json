@@ -1,27 +1,87 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-17T13:30:22.246671+00:00",
+  "checkedAt": "2026-12-17T22:16:49.760208+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-17T13:30:22.246671+00:00",
+      "checkedAt": "2026-12-17T22:16:49.760208+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-17T13:30:22.246671+00:00",
+      "checkedAt": "2026-12-17T22:16:49.760208+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-17T13:30:22.246671+00:00",
+      "checkedAt": "2026-12-17T22:16:49.760208+00:00",
       "status": "ok"
     }
   ],
   "offers": [
+    {
+      "title": "U.S. Bank Business Checking Bonus: $400 or $1200 Offer (Nationwide) – Ends 1/13/27",
+      "url": "https://www.hustlermoneyblog.com/us-bank-business-checking-bonus/",
+      "publishedAt": "2026-12-17T18:23:11+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "nationwide",
+      "groupKey": "us bank|business|1200|nationwide",
+      "bank": "us bank",
+      "product": "business",
+      "amount": 1200,
+      "region": "nationwide",
+      "offerKey": "us bank|business|1200|nationwide",
+      "rewardIsUpperBound": true,
+      "firstSeen": "2026-10-18T02:59:25.708925+00:00",
+      "lastSeen": "2026-12-17T18:23:11+00:00",
+      "expiresAt": "2027-01-13",
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/us-bank-business-checking-bonus/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "U.S. Bank Business Checking Bonus: $400 or $1200 Offer (Nationwide) – Ends 1/13/27",
+          "publishedAt": "2026-12-17T18:23:11+00:00"
+        }
+      ],
+      "firstSeenBaseline": true,
+      "badges": []
+    },
+    {
+      "title": "Upgrade Premier Savings $200 Bonus + 3.55% APY",
+      "url": "https://www.hustlermoneyblog.com/upgrade-savings-referral-bonus/",
+      "publishedAt": "2026-12-17T18:05:11+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "upgrade premier|savings|200|unknown",
+      "bank": "upgrade premier",
+      "product": "savings",
+      "amount": 200,
+      "region": "unknown",
+      "offerKey": "upgrade premier|savings|200|unknown",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-10-12T16:56:11+00:00",
+      "lastSeen": "2026-12-17T18:05:11+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/upgrade-savings-referral-bonus/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "Upgrade Premier Savings $200 Bonus + 3.55% APY",
+          "publishedAt": "2026-12-17T18:05:11+00:00"
+        }
+      ],
+      "firstSeenBaseline": true,
+      "badges": []
+    },
     {
       "title": "Huntington Bank Promotions for December 2026: $400, $1,000 Checking Bonuses – Ends 2/11/27",
       "url": "https://www.hustlermoneyblog.com/huntington-bank-promotions/",
@@ -142,11 +202,11 @@
         }
       ],
       "firstSeenBaseline": true,
-      "previousAmount": 125,
-      "change": "Increased",
-      "changeLabel": "$125 → $400",
+      "previousAmount": 900,
+      "change": "Decreased",
+      "changeLabel": "$900 → $400",
       "badges": [
-        "Increased"
+        "Decreased"
       ]
     },
     {
@@ -1012,36 +1072,6 @@
       "badges": []
     },
     {
-      "title": "U.S. Bank Business Checking Bonus: $400 or $1200 Offer (Nationwide) – Ends 1/13/27",
-      "url": "https://www.hustlermoneyblog.com/us-bank-business-checking-bonus/",
-      "publishedAt": "2026-12-03T18:22:11+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "nationwide",
-      "groupKey": "us bank|business|1200|nationwide",
-      "bank": "us bank",
-      "product": "business",
-      "amount": 1200,
-      "region": "nationwide",
-      "offerKey": "us bank|business|1200|nationwide",
-      "rewardIsUpperBound": true,
-      "firstSeen": "2026-10-18T02:59:25.708925+00:00",
-      "lastSeen": "2026-12-03T18:22:11+00:00",
-      "expiresAt": "2027-01-13",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/us-bank-business-checking-bonus/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "U.S. Bank Business Checking Bonus: $400 or $1200 Offer (Nationwide) – Ends 1/13/27",
-          "publishedAt": "2026-12-03T18:22:11+00:00"
-        }
-      ],
-      "firstSeenBaseline": true,
-      "badges": []
-    },
-    {
       "title": "Axos Bank Promotions for December 2026: $200, $600 Checking, Savings, Business Bonuses (Nationwide)",
       "url": "https://www.hustlermoneyblog.com/axos-bank-promotions/",
       "publishedAt": "2026-12-01T13:00:04+00:00",
@@ -1069,36 +1099,6 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": []
-    },
-    {
-      "title": "Upgrade Premier Savings $200 Bonus + 3.30% APY",
-      "url": "https://www.hustlermoneyblog.com/upgrade-savings-referral-bonus/",
-      "publishedAt": "2026-11-30T17:34:11+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "upgrade premier|savings|200|unknown",
-      "bank": "upgrade premier",
-      "product": "savings",
-      "amount": 200,
-      "region": "unknown",
-      "offerKey": "upgrade premier|savings|200|unknown",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-10-12T16:56:11+00:00",
-      "lastSeen": "2026-11-30T17:34:11+00:00",
-      "expiresAt": null,
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/upgrade-savings-referral-bonus/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "Upgrade Premier Savings $200 Bonus + 3.30% APY",
-          "publishedAt": "2026-11-30T17:34:11+00:00"
-        }
-      ],
-      "firstSeenBaseline": true,
       "badges": []
     },
     {
