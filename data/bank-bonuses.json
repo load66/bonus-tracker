@@ -1,27 +1,71 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-18T13:02:43.439103+00:00",
+  "checkedAt": "2026-12-18T22:12:22.074002+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-18T13:02:43.439103+00:00",
+      "checkedAt": "2026-12-18T22:12:22.074002+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-18T13:02:43.439103+00:00",
+      "checkedAt": "2026-12-18T22:12:22.074002+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-18T13:02:43.439103+00:00",
+      "checkedAt": "2026-12-18T22:12:22.074002+00:00",
       "status": "ok"
     }
   ],
   "offers": [
+    {
+      "title": "U.S. Bank Smartly Checking Up to $450 Bonus – Ends 6/1/27",
+      "url": "https://www.hustlermoneyblog.com/us-bank-checking-bonus/",
+      "publishedAt": "2026-12-18T18:28:21+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "us bank|checking|450|unknown",
+      "bank": "us bank",
+      "product": "checking",
+      "amount": 450,
+      "region": "unknown",
+      "offerKey": "us bank|checking|450|unknown",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-09-11T20:45:04+00:00",
+      "lastSeen": "2026-12-18T18:28:21+00:00",
+      "expiresAt": "2027-06-01",
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/us-bank-checking-bonus/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "U.S. Bank Smartly Checking Up to $450 Bonus – Ends 6/1/27",
+          "publishedAt": "2026-12-18T18:28:21+00:00"
+        },
+        {
+          "url": "https://www.doctorofcredit.com/u-s-bank-450-100-checking-bonus/",
+          "sourceId": "doc",
+          "source": "Doctor of Credit",
+          "title": "U.S. Bank $450 Checking Bonus",
+          "publishedAt": "2026-11-12T14:00:28+00:00"
+        },
+        {
+          "url": "https://frequentmiler.com/earn-450-bonus-with-a-new-us-bank-checking-account/",
+          "sourceId": "fm",
+          "source": "Frequent Miler",
+          "title": "Earn $450 bonus with a new US Bank checking account",
+          "publishedAt": "2026-09-11T20:45:04+00:00"
+        }
+      ],
+      "firstSeenBaseline": true,
+      "badges": []
+    },
     {
       "title": "Chase High School Checking $125 Sign-Up Bonus Coupon – Ends 1/27/27",
       "url": "https://www.hustlermoneyblog.com/chase-high-school-checking-bonus/",
@@ -777,50 +821,6 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": []
-    },
-    {
-      "title": "U.S. Bank Smartly Checking Up to $450 Bonus – Ends 6/1/27",
-      "url": "https://www.hustlermoneyblog.com/us-bank-checking-bonus/",
-      "publishedAt": "2026-12-08T18:22:21+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "us bank|checking|450|unknown",
-      "bank": "us bank",
-      "product": "checking",
-      "amount": 450,
-      "region": "unknown",
-      "offerKey": "us bank|checking|450|unknown",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-09-11T20:45:04+00:00",
-      "lastSeen": "2026-12-08T18:22:21+00:00",
-      "expiresAt": "2027-06-01",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/us-bank-checking-bonus/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "U.S. Bank Smartly Checking Up to $450 Bonus – Ends 6/1/27",
-          "publishedAt": "2026-12-08T18:22:21+00:00"
-        },
-        {
-          "url": "https://www.doctorofcredit.com/u-s-bank-450-100-checking-bonus/",
-          "sourceId": "doc",
-          "source": "Doctor of Credit",
-          "title": "U.S. Bank $450 Checking Bonus",
-          "publishedAt": "2026-11-12T14:00:28+00:00"
-        },
-        {
-          "url": "https://frequentmiler.com/earn-450-bonus-with-a-new-us-bank-checking-account/",
-          "sourceId": "fm",
-          "source": "Frequent Miler",
-          "title": "Earn $450 bonus with a new US Bank checking account",
-          "publishedAt": "2026-09-11T20:45:04+00:00"
-        }
-      ],
-      "firstSeenBaseline": true,
       "badges": []
     },
     {
