@@ -1,27 +1,89 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-19T12:33:13.486397+00:00",
+  "checkedAt": "2026-12-19T21:29:51.340521+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-19T12:33:13.486397+00:00",
+      "checkedAt": "2026-12-19T21:29:51.340521+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-19T12:33:13.486397+00:00",
+      "checkedAt": "2026-12-19T21:29:51.340521+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-19T12:33:13.486397+00:00",
+      "checkedAt": "2026-12-19T21:29:51.340521+00:00",
       "status": "ok"
     }
   ],
   "offers": [
+    {
+      "title": "[IA, Des Moines Area] VisionBank $250 Checking & $200 Savings Bonus",
+      "url": "https://www.doctorofcredit.com/ia-des-moines-area-visionbank-250-checking-200-savings-bonus/",
+      "publishedAt": "2026-12-19T21:00:20+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "visionbank|savings|250|IA",
+      "bank": "visionbank",
+      "product": "savings",
+      "amount": 250,
+      "region": "IA",
+      "offerKey": "visionbank|savings|250|IA",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-19T21:29:51.340521+00:00",
+      "lastSeen": "2026-12-19T21:00:20+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/ia-des-moines-area-visionbank-250-checking-200-savings-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[IA, Des Moines Area] VisionBank $250 Checking & $200 Savings Bonus",
+          "publishedAt": "2026-12-19T21:00:20+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "Alliant Credit Union $100-$400 Checking Bonus",
+      "url": "https://www.doctorofcredit.com/rakuten-alliant-credit-union-100-10000-checking-bonus/",
+      "publishedAt": "2026-12-19T20:42:06+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "nationwide",
+      "groupKey": "alliant credit union|checking|100|unknown",
+      "bank": "alliant credit union",
+      "product": "checking",
+      "amount": 100,
+      "region": "unknown",
+      "offerKey": "alliant credit union|checking|100|unknown",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-11-18T07:43:09.156203+00:00",
+      "lastSeen": "2026-12-19T20:42:06+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/rakuten-alliant-credit-union-100-10000-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "Alliant Credit Union $100-$400 Checking Bonus",
+          "publishedAt": "2026-12-19T20:42:06+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": []
+    },
     {
       "title": "[Targeted] Bank of America $1,000 Savings Bonus",
       "url": "https://www.doctorofcredit.com/targeted-bank-of-america-750-savings-bonus/",
@@ -482,36 +544,6 @@
       "badges": [
         "New"
       ]
-    },
-    {
-      "title": "Alliant Credit Union $100-$400 Checking Bonus",
-      "url": "https://www.doctorofcredit.com/rakuten-alliant-credit-union-100-10000-checking-bonus/",
-      "publishedAt": "2026-12-14T01:35:06+00:00",
-      "source": "Doctor of Credit",
-      "sourceId": "doc",
-      "availability": "nationwide",
-      "groupKey": "alliant credit union|checking|100|unknown",
-      "bank": "alliant credit union",
-      "product": "checking",
-      "amount": 100,
-      "region": "unknown",
-      "offerKey": "alliant credit union|checking|100|unknown",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-11-18T07:43:09.156203+00:00",
-      "lastSeen": "2026-12-14T01:35:06+00:00",
-      "expiresAt": null,
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.doctorofcredit.com/rakuten-alliant-credit-union-100-10000-checking-bonus/",
-          "sourceId": "doc",
-          "source": "Doctor of Credit",
-          "title": "Alliant Credit Union $100-$400 Checking Bonus",
-          "publishedAt": "2026-12-14T01:35:06+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": []
     },
     {
       "title": "[FL, Palm Beach County only] Velocity Community Credit Union $400 Checking Bonus",
