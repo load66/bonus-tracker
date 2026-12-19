@@ -1,27 +1,59 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-18T22:12:22.074002+00:00",
+  "checkedAt": "2026-12-19T05:28:55.191310+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-18T22:12:22.074002+00:00",
+      "checkedAt": "2026-12-19T05:28:55.191310+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-18T22:12:22.074002+00:00",
+      "checkedAt": "2026-12-19T05:28:55.191310+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-18T22:12:22.074002+00:00",
+      "checkedAt": "2026-12-19T05:28:55.191310+00:00",
       "status": "ok"
     }
   ],
   "offers": [
+    {
+      "title": "[Targeted] Bank of America $1,000 Savings Bonus",
+      "url": "https://www.doctorofcredit.com/targeted-bank-of-america-750-savings-bonus/",
+      "publishedAt": "2026-12-18T21:12:28+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "nationwide",
+      "groupKey": "bank of america|savings|1000|unknown",
+      "bank": "bank of america",
+      "product": "savings",
+      "amount": 1000,
+      "region": "unknown",
+      "offerKey": "bank of america|savings|1000|unknown",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-19T05:28:55.191310+00:00",
+      "lastSeen": "2026-12-18T21:12:28+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/targeted-bank-of-america-750-savings-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[Targeted] Bank of America $1,000 Savings Bonus",
+          "publishedAt": "2026-12-18T21:12:28+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
     {
       "title": "U.S. Bank Smartly Checking Up to $450 Bonus – Ends 6/1/27",
       "url": "https://www.hustlermoneyblog.com/us-bank-checking-bonus/",
@@ -43,8 +75,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/us-bank-checking-bonus/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "U.S. Bank Smartly Checking Up to $450 Bonus – Ends 6/1/27",
           "publishedAt": "2026-12-18T18:28:21+00:00"
         },
@@ -1578,38 +1610,6 @@
       ],
       "firstSeenBaseline": false,
       "badges": []
-    },
-    {
-      "title": "Santander Bank Promotions: $300 or $500 Checking Bonus (Many States) – Ends 12/18/26",
-      "url": "https://www.hustlermoneyblog.com/santander-bank-promotions/",
-      "publishedAt": "2026-11-16T16:20:10+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "santander bank|checking|500|unknown",
-      "bank": "santander bank",
-      "product": "checking",
-      "amount": 500,
-      "region": "unknown",
-      "offerKey": "santander bank|checking|500|unknown",
-      "rewardIsUpperBound": true,
-      "firstSeen": "2026-11-16T17:02:10.973426+00:00",
-      "lastSeen": "2026-11-16T16:20:10+00:00",
-      "expiresAt": "2026-12-18",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/santander-bank-promotions/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "Santander Bank Promotions: $300 or $500 Checking Bonus (Many States) – Ends 12/18/26",
-          "publishedAt": "2026-11-16T16:20:10+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": [
-        "Ending soon"
-      ]
     },
     {
       "title": "Lafayette Federal Credit Union Promotions: $100, $150, $300 Checking Bonuses (DC, MD, VA) – Ends 12/31/26",
