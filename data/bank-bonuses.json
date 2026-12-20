@@ -1,27 +1,187 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-19T21:29:51.340521+00:00",
+  "checkedAt": "2026-12-20T05:20:46.950174+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-19T21:29:51.340521+00:00",
+      "checkedAt": "2026-12-20T05:20:46.950174+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-19T21:29:51.340521+00:00",
+      "checkedAt": "2026-12-20T05:20:46.950174+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-19T21:29:51.340521+00:00",
+      "checkedAt": "2026-12-20T05:20:46.950174+00:00",
       "status": "ok"
     }
   ],
   "offers": [
+    {
+      "title": "[OH] TrueCore Federal Credit Union $200-$400 Checking Bonus",
+      "url": "https://www.doctorofcredit.com/oh-truecore-federal-credit-union-200-400-checking-bonus/",
+      "publishedAt": "2026-12-20T00:00:27+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "truecore federal credit union|checking|200|OH",
+      "bank": "truecore federal credit union",
+      "product": "checking",
+      "amount": 200,
+      "region": "OH",
+      "offerKey": "truecore federal credit union|checking|200|OH",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-20T05:20:46.950174+00:00",
+      "lastSeen": "2026-12-20T00:00:27+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/oh-truecore-federal-credit-union-200-400-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[OH] TrueCore Federal Credit Union $200-$400 Checking Bonus",
+          "publishedAt": "2026-12-20T00:00:27+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "[IN, KY] Centra Credit Union $450 Checking Bonus",
+      "url": "https://www.doctorofcredit.com/in-ky-centra-credit-union-450-checking-bonus/",
+      "publishedAt": "2026-12-19T23:30:25+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "centra credit union|checking|450|IN,KY",
+      "bank": "centra credit union",
+      "product": "checking",
+      "amount": 450,
+      "region": "IN,KY",
+      "offerKey": "centra credit union|checking|450|IN,KY",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-20T05:20:46.950174+00:00",
+      "lastSeen": "2026-12-19T23:30:25+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/in-ky-centra-credit-union-450-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[IN, KY] Centra Credit Union $450 Checking Bonus",
+          "publishedAt": "2026-12-19T23:30:25+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "[WA Only] TAPCO Credit Union $150 Checking Bonus",
+      "url": "https://www.doctorofcredit.com/wa-only-tapco-credit-union-150-checking-bonus/",
+      "publishedAt": "2026-12-19T22:30:23+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "tapco credit union|checking|150|WA",
+      "bank": "tapco credit union",
+      "product": "checking",
+      "amount": 150,
+      "region": "WA",
+      "offerKey": "tapco credit union|checking|150|WA",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-20T05:20:46.950174+00:00",
+      "lastSeen": "2026-12-19T22:30:23+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/wa-only-tapco-credit-union-150-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[WA Only] TAPCO Credit Union $150 Checking Bonus",
+          "publishedAt": "2026-12-19T22:30:23+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "[WA, In Branch Only] Cashmere Valley Bank $400 Checking Bonus",
+      "url": "https://www.doctorofcredit.com/wa-in-branch-only-cashmere-valley-bank-400-checking-bonus/",
+      "publishedAt": "2026-12-19T22:00:22+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "cashmere valley bank|checking|400|WA",
+      "bank": "cashmere valley bank",
+      "product": "checking",
+      "amount": 400,
+      "region": "WA",
+      "offerKey": "cashmere valley bank|checking|400|WA",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-20T05:20:46.950174+00:00",
+      "lastSeen": "2026-12-19T22:00:22+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/wa-in-branch-only-cashmere-valley-bank-400-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[WA, In Branch Only] Cashmere Valley Bank $400 Checking Bonus",
+          "publishedAt": "2026-12-19T22:00:22+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "[NM, CA, AZ, TX, CO, Existing Customers Only] Sunward Up To $2,400 Savings Bonus",
+      "url": "https://www.doctorofcredit.com/nm-ca-az-tx-co-existing-customers-only-sunward-up-to-2400-savings-bonus/",
+      "publishedAt": "2026-12-19T21:30:21+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "sunward up to|savings|2400|AZ,CA,CO,NM,TX",
+      "bank": "sunward up to",
+      "product": "savings",
+      "amount": 2400,
+      "region": "AZ,CA,CO,NM,TX",
+      "offerKey": "sunward up to|savings|2400|AZ,CA,CO,NM,TX",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-20T05:20:46.950174+00:00",
+      "lastSeen": "2026-12-19T21:30:21+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/nm-ca-az-tx-co-existing-customers-only-sunward-up-to-2400-savings-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[NM, CA, AZ, TX, CO, Existing Customers Only] Sunward Up To $2,400 Savings Bonus",
+          "publishedAt": "2026-12-19T21:30:21+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
     {
       "title": "[IA, Des Moines Area] VisionBank $250 Checking & $200 Savings Bonus",
       "url": "https://www.doctorofcredit.com/ia-des-moines-area-visionbank-250-checking-200-savings-bonus/",
@@ -43,8 +203,8 @@
       "links": [
         {
           "url": "https://www.doctorofcredit.com/ia-des-moines-area-visionbank-250-checking-200-savings-bonus/",
-          "source": "Doctor of Credit",
           "sourceId": "doc",
+          "source": "Doctor of Credit",
           "title": "[IA, Des Moines Area] VisionBank $250 Checking & $200 Savings Bonus",
           "publishedAt": "2026-12-19T21:00:20+00:00"
         }
@@ -75,8 +235,8 @@
       "links": [
         {
           "url": "https://www.doctorofcredit.com/rakuten-alliant-credit-union-100-10000-checking-bonus/",
-          "source": "Doctor of Credit",
           "sourceId": "doc",
+          "source": "Doctor of Credit",
           "title": "Alliant Credit Union $100-$400 Checking Bonus",
           "publishedAt": "2026-12-19T20:42:06+00:00"
         }
