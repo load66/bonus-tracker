@@ -1,27 +1,219 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-20T12:39:19.689395+00:00",
+  "checkedAt": "2026-12-20T21:46:37.407330+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-20T12:39:19.689395+00:00",
+      "checkedAt": "2026-12-20T21:46:37.407330+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-20T12:39:19.689395+00:00",
+      "checkedAt": "2026-12-20T21:46:37.407330+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-20T12:39:19.689395+00:00",
+      "checkedAt": "2026-12-20T21:46:37.407330+00:00",
       "status": "ok"
     }
   ],
   "offers": [
+    {
+      "title": "[MA, NH] Fidelity Bank Up To $350 Checking Bonus + $250 Savings Bonus",
+      "url": "https://www.doctorofcredit.com/ma-fidelity-bank-up-to-250-checking-bonus/",
+      "publishedAt": "2026-12-20T19:00:19+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "fidelity bank up to|savings|350|MA,NH",
+      "bank": "fidelity bank up to",
+      "product": "savings",
+      "amount": 350,
+      "region": "MA,NH",
+      "offerKey": "fidelity bank up to|savings|350|MA,NH",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-20T21:46:37.407330+00:00",
+      "lastSeen": "2026-12-20T19:00:19+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/ma-fidelity-bank-up-to-250-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[MA, NH] Fidelity Bank Up To $350 Checking Bonus + $250 Savings Bonus",
+          "publishedAt": "2026-12-20T19:00:19+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "[CT & Select Counties In NY only] Newtown Savings Bank (NSB) $500 Business Checking Bonus",
+      "url": "https://www.doctorofcredit.com/ct-select-counties-in-ny-only-newtown-savings-bank-nsb-500-business-checking-bonus/",
+      "publishedAt": "2026-12-20T16:00:14+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "newtown|business|500|CT,NY",
+      "bank": "newtown",
+      "product": "business",
+      "amount": 500,
+      "region": "CT,NY",
+      "offerKey": "newtown|business|500|CT,NY",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-20T21:46:37.407330+00:00",
+      "lastSeen": "2026-12-20T16:00:14+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/ct-select-counties-in-ny-only-newtown-savings-bank-nsb-500-business-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[CT & Select Counties In NY only] Newtown Savings Bank (NSB) $500 Business Checking Bonus",
+          "publishedAt": "2026-12-20T16:00:14+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "[PA Only] United Community Federal Credit Union $250",
+      "url": "https://www.doctorofcredit.com/pa-only-united-community-federal-credit-union-250/",
+      "publishedAt": "2026-12-20T16:00:00+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "united community federal credit union|unknown|250|PA|c82a80d4f1f2",
+      "bank": "united community federal credit union",
+      "product": "unknown",
+      "amount": 250,
+      "region": "PA",
+      "offerKey": "united community federal credit union|unknown|250|PA|c82a80d4f1f2",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-20T21:46:37.407330+00:00",
+      "lastSeen": "2026-12-20T16:00:00+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/pa-only-united-community-federal-credit-union-250/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[PA Only] United Community Federal Credit Union $250",
+          "publishedAt": "2026-12-20T16:00:00+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "[CT, MA, NH, RI] BrightBridge Credit Union $250 Checking Bonus",
+      "url": "https://www.doctorofcredit.com/ct-ma-nh-ri-brightbridge-credit-union-250-checking-bonus/",
+      "publishedAt": "2026-12-20T15:00:59+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "brightbridge credit union|checking|250|CT,MA,NH,RI",
+      "bank": "brightbridge credit union",
+      "product": "checking",
+      "amount": 250,
+      "region": "CT,MA,NH,RI",
+      "offerKey": "brightbridge credit union|checking|250|CT,MA,NH,RI",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-20T21:46:37.407330+00:00",
+      "lastSeen": "2026-12-20T15:00:59+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/ct-ma-nh-ri-brightbridge-credit-union-250-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[CT, MA, NH, RI] BrightBridge Credit Union $250 Checking Bonus",
+          "publishedAt": "2026-12-20T15:00:59+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "[TX only] TDECU $400 Checking Bonus",
+      "url": "https://www.doctorofcredit.com/tx-only-tdecu-100-checking-bonus/",
+      "publishedAt": "2026-12-20T15:00:07+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "tdecu|checking|400|TX",
+      "bank": "tdecu",
+      "product": "checking",
+      "amount": 400,
+      "region": "TX",
+      "offerKey": "tdecu|checking|400|TX",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-20T21:46:37.407330+00:00",
+      "lastSeen": "2026-12-20T15:00:07+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/tx-only-tdecu-100-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[TX only] TDECU $400 Checking Bonus",
+          "publishedAt": "2026-12-20T15:00:07+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "[NY] Great Erie Federal Credit Union $200 Checking Bonus",
+      "url": "https://www.doctorofcredit.com/ny-great-erie-federal-credit-union-200-checking-bonus/",
+      "publishedAt": "2026-12-20T14:00:58+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "great erie federal credit union|checking|200|NY",
+      "bank": "great erie federal credit union",
+      "product": "checking",
+      "amount": 200,
+      "region": "NY",
+      "offerKey": "great erie federal credit union|checking|200|NY",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-20T21:46:37.407330+00:00",
+      "lastSeen": "2026-12-20T14:00:58+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/ny-great-erie-federal-credit-union-200-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[NY] Great Erie Federal Credit Union $200 Checking Bonus",
+          "publishedAt": "2026-12-20T14:00:58+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
     {
       "title": "[OH] TrueCore Federal Credit Union $200-$400 Checking Bonus",
       "url": "https://www.doctorofcredit.com/oh-truecore-federal-credit-union-200-400-checking-bonus/",
