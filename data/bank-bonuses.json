@@ -1,27 +1,91 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-20T21:46:37.407330+00:00",
+  "checkedAt": "2026-12-21T05:55:32.107865+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-20T21:46:37.407330+00:00",
+      "checkedAt": "2026-12-21T05:55:32.107865+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-20T21:46:37.407330+00:00",
+      "checkedAt": "2026-12-21T05:55:32.107865+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-20T21:46:37.407330+00:00",
+      "checkedAt": "2026-12-21T05:55:32.107865+00:00",
       "status": "ok"
     }
   ],
   "offers": [
+    {
+      "title": "[IA, NE] Cobalt Credit Union $1,200 Business Checking Bonus",
+      "url": "https://www.doctorofcredit.com/ia-ne-cobalt-credit-union-1200-checking-bonus/",
+      "publishedAt": "2026-12-20T23:00:24+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "cobalt credit union|business|1200|IA,NE",
+      "bank": "cobalt credit union",
+      "product": "business",
+      "amount": 1200,
+      "region": "IA,NE",
+      "offerKey": "cobalt credit union|business|1200|IA,NE",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-21T05:55:32.107865+00:00",
+      "lastSeen": "2026-12-20T23:00:24+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/ia-ne-cobalt-credit-union-1200-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[IA, NE] Cobalt Credit Union $1,200 Business Checking Bonus",
+          "publishedAt": "2026-12-20T23:00:24+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "[San Diego, CA] MyPoint Credit Union $500 Checking Bonus",
+      "url": "https://www.doctorofcredit.com/san-diego-ca-mypoint-credit-union-500-checking-bonus/",
+      "publishedAt": "2026-12-20T20:00:04+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "mypoint credit union|checking|500|CA",
+      "bank": "mypoint credit union",
+      "product": "checking",
+      "amount": 500,
+      "region": "CA",
+      "offerKey": "mypoint credit union|checking|500|CA",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-21T05:55:32.107865+00:00",
+      "lastSeen": "2026-12-20T20:00:04+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/san-diego-ca-mypoint-credit-union-500-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[San Diego, CA] MyPoint Credit Union $500 Checking Bonus",
+          "publishedAt": "2026-12-20T20:00:04+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
     {
       "title": "[MA, NH] Fidelity Bank Up To $350 Checking Bonus + $250 Savings Bonus",
       "url": "https://www.doctorofcredit.com/ma-fidelity-bank-up-to-250-checking-bonus/",
@@ -43,10 +107,106 @@
       "links": [
         {
           "url": "https://www.doctorofcredit.com/ma-fidelity-bank-up-to-250-checking-bonus/",
-          "source": "Doctor of Credit",
           "sourceId": "doc",
+          "source": "Doctor of Credit",
           "title": "[MA, NH] Fidelity Bank Up To $350 Checking Bonus + $250 Savings Bonus",
           "publishedAt": "2026-12-20T19:00:19+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "[IL & In Branch Only] Hometown National Bank $200 Checking & $100 Savings Bonus",
+      "url": "https://www.doctorofcredit.com/il-in-branch-only-hometown-national-bank-200-checking-100-savings-bonus/",
+      "publishedAt": "2026-12-20T19:00:03+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "hometown national bank|savings|200|IL",
+      "bank": "hometown national bank",
+      "product": "savings",
+      "amount": 200,
+      "region": "IL",
+      "offerKey": "hometown national bank|savings|200|IL",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-21T05:55:32.107865+00:00",
+      "lastSeen": "2026-12-20T19:00:03+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/il-in-branch-only-hometown-national-bank-200-checking-100-savings-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[IL & In Branch Only] Hometown National Bank $200 Checking & $100 Savings Bonus",
+          "publishedAt": "2026-12-20T19:00:03+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "[CO Only] Minnequa Works Credit Union $250 Business Checking Bonus",
+      "url": "https://www.doctorofcredit.com/co-only-minnequa-works-credit-union-250-business-checking-bonus/",
+      "publishedAt": "2026-12-20T18:00:02+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "minnequa works credit union|business|250|CO",
+      "bank": "minnequa works credit union",
+      "product": "business",
+      "amount": 250,
+      "region": "CO",
+      "offerKey": "minnequa works credit union|business|250|CO",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-21T05:55:32.107865+00:00",
+      "lastSeen": "2026-12-20T18:00:02+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/co-only-minnequa-works-credit-union-250-business-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[CO Only] Minnequa Works Credit Union $250 Business Checking Bonus",
+          "publishedAt": "2026-12-20T18:00:02+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "[CA, Cathedal City Only] Sun Community Federal Credit Union $250 Checking Bonus",
+      "url": "https://www.doctorofcredit.com/ca-cathedal-city-only-sun-community-federal-credit-union-250-checking-bonus/",
+      "publishedAt": "2026-12-20T17:00:01+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "sun community federal credit union|checking|250|CA",
+      "bank": "sun community federal credit union",
+      "product": "checking",
+      "amount": 250,
+      "region": "CA",
+      "offerKey": "sun community federal credit union|checking|250|CA",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-21T05:55:32.107865+00:00",
+      "lastSeen": "2026-12-20T17:00:01+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/ca-cathedal-city-only-sun-community-federal-credit-union-250-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[CA, Cathedal City Only] Sun Community Federal Credit Union $250 Checking Bonus",
+          "publishedAt": "2026-12-20T17:00:01+00:00"
         }
       ],
       "firstSeenBaseline": false,
@@ -75,8 +235,8 @@
       "links": [
         {
           "url": "https://www.doctorofcredit.com/ct-select-counties-in-ny-only-newtown-savings-bank-nsb-500-business-checking-bonus/",
-          "source": "Doctor of Credit",
           "sourceId": "doc",
+          "source": "Doctor of Credit",
           "title": "[CT & Select Counties In NY only] Newtown Savings Bank (NSB) $500 Business Checking Bonus",
           "publishedAt": "2026-12-20T16:00:14+00:00"
         }
@@ -107,8 +267,8 @@
       "links": [
         {
           "url": "https://www.doctorofcredit.com/pa-only-united-community-federal-credit-union-250/",
-          "source": "Doctor of Credit",
           "sourceId": "doc",
+          "source": "Doctor of Credit",
           "title": "[PA Only] United Community Federal Credit Union $250",
           "publishedAt": "2026-12-20T16:00:00+00:00"
         }
@@ -139,8 +299,8 @@
       "links": [
         {
           "url": "https://www.doctorofcredit.com/ct-ma-nh-ri-brightbridge-credit-union-250-checking-bonus/",
-          "source": "Doctor of Credit",
           "sourceId": "doc",
+          "source": "Doctor of Credit",
           "title": "[CT, MA, NH, RI] BrightBridge Credit Union $250 Checking Bonus",
           "publishedAt": "2026-12-20T15:00:59+00:00"
         }
@@ -171,8 +331,8 @@
       "links": [
         {
           "url": "https://www.doctorofcredit.com/tx-only-tdecu-100-checking-bonus/",
-          "source": "Doctor of Credit",
           "sourceId": "doc",
+          "source": "Doctor of Credit",
           "title": "[TX only] TDECU $400 Checking Bonus",
           "publishedAt": "2026-12-20T15:00:07+00:00"
         }
@@ -203,8 +363,8 @@
       "links": [
         {
           "url": "https://www.doctorofcredit.com/ny-great-erie-federal-credit-union-200-checking-bonus/",
-          "source": "Doctor of Credit",
           "sourceId": "doc",
+          "source": "Doctor of Credit",
           "title": "[NY] Great Erie Federal Credit Union $200 Checking Bonus",
           "publishedAt": "2026-12-20T14:00:58+00:00"
         }
@@ -829,7 +989,6 @@
       ],
       "firstSeenBaseline": false,
       "badges": [
-        "New",
         "Ending soon"
       ]
     },
@@ -1053,9 +1212,7 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": [
-        "New"
-      ]
+      "badges": []
     },
     {
       "title": "U.S. Bank Promotions for December 2026: $200, $450, $1200 Personal Checking & Business Bonuses",
@@ -3272,38 +3429,6 @@
           "source": "Hustler Money Blog",
           "title": "Alliant Credit Union Promotions: $100 Savings Bonuses (Nationwide) – Ends 12/31/26",
           "publishedAt": "2026-10-29T16:50:20+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": [
-        "Ending soon"
-      ]
-    },
-    {
-      "title": "Connexus Credit Union Promotions: $300 Checking Bonus (Nationwide) – Ends 12/20/26",
-      "url": "https://www.hustlermoneyblog.com/connexus-credit-union-promotions/",
-      "publishedAt": "2026-10-29T16:15:39+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "nationwide",
-      "groupKey": "connexus credit union|checking|300|nationwide",
-      "bank": "connexus credit union",
-      "product": "checking",
-      "amount": 300,
-      "region": "nationwide",
-      "offerKey": "connexus credit union|checking|300|nationwide",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-10-29T18:55:54.618022+00:00",
-      "lastSeen": "2026-10-29T16:15:39+00:00",
-      "expiresAt": "2026-12-20",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/connexus-credit-union-promotions/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "Connexus Credit Union Promotions: $300 Checking Bonus (Nationwide) – Ends 12/20/26",
-          "publishedAt": "2026-10-29T16:15:39+00:00"
         }
       ],
       "firstSeenBaseline": false,
