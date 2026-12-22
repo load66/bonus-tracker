@@ -191,7 +191,7 @@ if app_source.count('function rTracker(sorted)') != 1:
     fail('tracker renderer architecture has more than one active rTracker definition')
 if app_source.count('function rTrackerLegacy(sorted)') != 1:
     fail('legacy tracker renderer is not isolated as an explicit fallback')
-for token in ("typeof window.rTracker==='function'?window.rTracker:rTrackerLegacy",'captureProfileSectionState();const el=document.querySelector','data-section-key="lifecycle"','data-section-key="history"','function profileSectionStateKey','function captureProfileSectionState'):
+for token in ("typeof window.rTracker==='function'?window.rTracker:rTrackerLegacy",'if(!btNavigationRestoring){captureProfileSectionState();window.btCaptureRadarDisclosures?.();}','data-section-key="lifecycle"','data-section-key="history"','function profileSectionStateKey','function captureProfileSectionState'):
     if token not in app_source: fail(f'nested profile-section state architecture missing: {token}')
 for token in ('v3.4.29 Midnight professional dark theme','color-scheme:dark','--bg:#060A11','--card:#0D1420','.modal,.dd-box','.clean-plan-card','.dp-summary','.tabs'):
     if token not in dark_css: fail(f'professional dark theme coverage missing: {token}')

@@ -59,8 +59,8 @@ module.exports={sandbox,document,app,storage,errors};
 if(require.main===module)setTimeout(()=>{
   try{
     assert(loaded.length===scripts.length,'Not every index script loaded');
-    assert(sandbox.BT_APP_VERSION==='3.8.45',`Unexpected app version ${sandbox.BT_APP_VERSION}`);
-    assert(sandbox.btReleaseVersion==='3.8.45',`Unexpected mobile release version ${sandbox.btReleaseVersion}`);
+    assert(sandbox.BT_APP_VERSION==='3.8.46',`Unexpected app version ${sandbox.BT_APP_VERSION}`);
+    assert(sandbox.btReleaseVersion==='3.8.46',`Unexpected mobile release version ${sandbox.btReleaseVersion}`);
     const trackerRender=sandbox.BT360;
     const settingsMarkup=trackerRender.settings();
     assert(!/Historical review|History repair|requirements date matches|Review missing history/i.test(settingsMarkup),'Internal history diagnostics must not clutter Settings');
@@ -91,8 +91,8 @@ if(require.main===module)setTimeout(()=>{
     assert(!archiveMarkup.includes('Still waiting &lt;span'),'Archive heading exposes escaped HTML');
     assert(sandbox.tcV3FourLeafRulesVersion==='3.4.13',`Unexpected FourLeaf rule version ${sandbox.tcV3FourLeafRulesVersion}`);
     assert(sandbox.tcV3WellsConsumerRulesVersion==='3.5.2',`Unexpected Wells consumer rule version ${sandbox.tcV3WellsConsumerRulesVersion}`);
-    assert(sandbox.btChurnCloseDatePolicyVersion==='3.8.45',`Unexpected churn close-date policy version ${sandbox.btChurnCloseDatePolicyVersion}`);
-    assert(sandbox.BTCloseRules?.VERSION==='3.8.45',`Unexpected close-rule core version ${sandbox.BTCloseRules?.VERSION}`);
+    assert(sandbox.btChurnCloseDatePolicyVersion==='3.8.46',`Unexpected churn close-date policy version ${sandbox.btChurnCloseDatePolicyVersion}`);
+    assert(sandbox.BTCloseRules?.VERSION==='3.8.46',`Unexpected close-rule core version ${sandbox.BTCloseRules?.VERSION}`);
     assert(sandbox.BTEligibilityGate?.VERSION==='1.4.0',`Unexpected eligibility gate version ${sandbox.BTEligibilityGate?.VERSION}`);
     assert(sandbox.btLifecycleStatusVersion==='3.4.74-status1',`Unexpected lifecycle status version ${sandbox.btLifecycleStatusVersion}`);
     assert(sandbox.btSmartAttentionVersion==='3.4.74-action1',`Unexpected Action Center version ${sandbox.btSmartAttentionVersion}`);
@@ -176,7 +176,7 @@ if(require.main===module)setTimeout(()=>{
     assert(appSource.split('function rTracker(sorted)').length-1===1,'Active tracker renderer count is not exactly one');
     assert(appSource.split('function rTrackerLegacy(sorted)').length-1===1,'Legacy tracker fallback count is not exactly one');
     assert(appSource.includes("typeof window.rTracker==='function'?window.rTracker:rTrackerLegacy"),'R() does not explicitly select the active tracker renderer');
-    assert(appSource.includes('captureProfileSectionState();const el=document.querySelector'), 'R() does not snapshot nested section state before rebuilding HTML');
+    assert(appSource.includes('if(!btNavigationRestoring){captureProfileSectionState();window.btCaptureRadarDisclosures?.();}'), 'R() does not snapshot nested section state before rebuilding HTML');
     const stateRoundTrip=vm.runInContext(`(function(){
       setProfileSectionOpen('UI-STATE-1','lifecycle',true);
       const before=profileSectionIsOpen('UI-STATE-1','lifecycle')&&profileSectionOpenAttr('UI-STATE-1','lifecycle')===' open';

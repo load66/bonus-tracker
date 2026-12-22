@@ -30,9 +30,9 @@ const findings=s.recordReconciliationIssues(active,today),matches=(kind,id)=>fin
 assert(matches('duplicate-id','dup'));
 assert(matches('possible-duplicate','s1')&&matches('possible-duplicate','s2'));
 for(const id of ['p1','p2','p3','draft'])assert(!findings.some(x=>x.owners.some(e=>e.id===id)),id+' was flagged despite distinct scope or ordinary draft');
-assert(matches('invalid-date','dates')&&matches('future-date','dates')&&matches('missing-milestone','dates'));
+assert(matches('invalid-date','dates')&&matches('future-date','dates')&&matches('historical-gap','dates'));
 assert(matches('date-order','order'));
-assert(matches('missing-milestone','prior')&&findings.some(x=>x.cycle&&x.owners.some(e=>e.id==='prior')));
+assert(matches('historical-gap','prior')&&findings.some(x=>x.cycle&&x.owners.some(e=>e.id==='prior')));
 assert(matches('conflicting-rule','conflict1')&&matches('conflicting-rule','conflict2'));
 assert(!matches('conflicting-rule','old')&&!matches('conflicting-rule','new'));
 assert(!matches('conflicting-rule','eq1')&&!matches('conflicting-rule','eq2'));
