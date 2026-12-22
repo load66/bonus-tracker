@@ -46,6 +46,14 @@ assert(s.BT360.reviewRecordAccount('dates')===true);
 assert.equal(run('expanded'),'dates');assert.equal(run('tab'),'archive');
 s.BT360.setRecordReviewOpen(true);assert.match(s.BT360.recordReviewPanel(active),/aria-label="Record review" open/);
 assert.equal(s.BT360.recordReviewPanel([draft]),'');
+// Nonmaterial historical notes never create a zero-warning Tracker card.
+const oldOnly=base('historical-only','Synthetic Historical Only',{...rule(12),opened:'',closed:'2024-06-01',reqMet:'2024-04-01',bonusRecd:'2024-05-01'});
+const oldFindings=s.recordReconciliationIssues([oldOnly],today);
+assert(oldFindings.length&&oldFindings.every(x=>x.priority===2));
+assert.equal(s.BT360.recordReviewPanel([oldOnly]),'');
+assert.match(s.BT360.recordReviewPanel([oldOnly],true),/Optional historical notes/);
+assert.match(s.BT360.recordReviewPanel([oldOnly,dates]),/Record review[\s\S]*Optional historical notes/);
+
 s.BT360.setRecordReviewOpen(false);
 assert.equal(JSON.stringify(active),before);assert.equal(JSON.stringify([...storage]),stored,'Warning generation or navigation wrote storage');
 console.log('Record reconciliation passed: missing dates, ambiguous IDs, possible duplicate cycles, conservative policy comparisons, exact navigation and no writes.');
