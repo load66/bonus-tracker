@@ -2314,8 +2314,11 @@ async function exercise(name,engine,url){
     for(const width of [320,375,390,430]){
       await page.setViewportSize({width,height:844});
       check('verified link review no horizontal overflow at '+width,await linkReview.evaluate(node=>node.scrollWidth<=node.clientWidth+1));
-      if(width===390){await page.screenshot({path:path.join(output,name+'-verified-review-390.png')});check('typical verified review fits one mobile screenshot',await linkReview.evaluate(node=>node.scrollHeight<=node.clientHeight+2));}
+      if(width===390){await page.screenshot({path:path.join(output,name+'-verified-review-390.png')});const reviewLayout=await linkReview.evaluate(node=>({scroll:node.scrollHeight,client:node.clientHeight,grid:node.querySelector('.bt-vimport-grid').getBoundingClientRect().height,viewport:innerHeight}));console.log('Verified review layout',JSON.stringify(reviewLayout));check('typical verified review fits one mobile screenshot',reviewLayout.scroll<=reviewLayout.client+2);}
     }
+    await page.setViewportSize({width:390,height:700});
+    check('all twelve typical review categories are visible with mobile browser chrome',await linkReview.evaluate(node=>{const bottom=Math.min(node.getBoundingClientRect().bottom,innerHeight),grid=node.querySelector('.bt-vimport-grid').getBoundingClientRect();return grid.top>=0&&grid.bottom<=bottom+1}));
+    await page.screenshot({path:path.join(output,name+'-verified-review-390x700.png')});
     await page.setViewportSize({width:390,height:844});
     await linkReview.getByRole('button',{name:'Add Entry',exact:true}).click();
     const linkReceipt=page.locator('#bt-verified-receipt');

@@ -271,14 +271,14 @@
   function sourceDomain(url){try{return new URL(url).hostname}catch{return U}}
   const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function fullSummary(e){
-    return summaryRows(e).map(([k,v])=>k+': '+v).join('\n\n')+'\n\nConfirmed opening: '+e.opened+'\nPromotion source: '+(e.promoSourceUrl||U)+'\nFee schedule: '+(e.feeScheduleSourceUrl||U)+'\n\nStructured rules (exact saved data)\n'+JSON.stringify(e.financialRules,null,2)+'\n\nEligibility rules\n'+JSON.stringify(e.eligibilityRules,null,2)+'\n\nOriginal promotion terms\n'+(e.tcSourceRaw||U)+'\n\nOriginal fee schedule\n'+(e.feeScheduleRaw||U);
+    return summaryRows(e).map(([k,v])=>k+': '+v).join('\n\n')+'\n\nConfirmed opening: '+e.opened+'\nPromotion source: '+(e.promoSourceUrl||U)+'\nFee schedule: '+(e.feeScheduleSourceUrl||U)+'\n\nStructured rules (exact entry data)\n'+JSON.stringify(e.financialRules,null,2)+'\n\nEligibility rules\n'+JSON.stringify(e.eligibilityRules,null,2)+'\n\nOriginal promotion terms\n'+(e.tcSourceRaw||U)+'\n\nOriginal fee schedule\n'+(e.feeScheduleRaw||U);
   }
   function downloadSummary(e){
     const url=URL.createObjectURL(new Blob([fullSummary(e)],{type:'text/plain;charset=utf-8'}));
     const a=document.createElement('a');a.href=url;a.download='BonusTracker-verified-terms.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   function content(e,receipt){
-    return '<div class="bt-vimport-head"><b>'+escape(receipt?'Saved entry receipt':'Review verified bonus')+'</b><span>'+escape(e.bank)+' · '+escape(amount(e.bonus))+'</span><small>Opened '+escape(e.opened)+' · '+(receipt?'Read from saved record':'No changes until you add')+'</small></div>'+
+    return '<div class="bt-vimport-head"><b>'+escape(receipt?'Saved entry receipt':'Review verified bonus')+'</b><small>Opened '+escape(e.opened)+' · '+(receipt?'Read from saved record':'No changes until you add')+'</small></div>'+
       '<div class="bt-vimport-grid">'+summaryRows(e).map(([k,v])=>'<div><b>'+escape(k)+'</b><span>'+escape(v)+'</span></div>').join('')+'</div>'+
       '<details><summary>Full original terms &amp; sources</summary><pre>'+escape(fullSummary(e))+'</pre></details><p class="bt-vimport-note">Source-backed terms are not confirmation of personal eligibility or completed requirements.</p>';
   }
@@ -321,8 +321,8 @@
   window.btVerifiedImportOpenReceipt=showReceipt;
   window.btVerifiedImportDownload=()=>{if(modal?._verifiedLink)downloadSummary(modal)};
   window.btVerifiedImportReview=e=>'<div class="ov"><div class="md bt-vimport" role="dialog" aria-modal="true" aria-label="Review verified bonus">'+content(e,false)+
-    (duplicate(e)?'<p role="alert">This account opening already exists in current or historical records. No duplicate will be created.</p><button type="button" class="btn-s" onclick="closeModal()">Close</button>':
-    '<div class="bt-vimport-actions"><button type="button" onclick="btVerifiedImportDownload()">Download summary</button><button type="button" onclick="btVerifiedImportAdd(this,event)">Add Entry</button></div><button type="button" class="btn-s" onclick="closeModal()">Cancel</button>')+'</div></div>';
+    (duplicate(e)?'<p role="alert">A matching opening already exists, or saved records could not be read. No duplicate will be created. Use the regular JSON review if this is a distinct account.</p><button type="button" class="btn-s" onclick="closeModal()">Close</button>':
+    '<div class="bt-vimport-actions bt-vimport-review-actions"><button type="button" onclick="closeModal()">Cancel</button><button type="button" onclick="btVerifiedImportDownload()">Download summary</button><button type="button" onclick="btVerifiedImportAdd(this,event)">Add Entry</button></div>')+'</div></div>';
   window.btVerifiedImportAdd=(btn,event)=>{
     if(!modal?._verifiedLink||duplicate(modal)||!unchanged()){alert('Saved records changed, cannot be read, or this opening already exists. No import was made.');return;}
     pending=JSON.parse(JSON.stringify(modal));saveEntryFromButton(btn,event);
