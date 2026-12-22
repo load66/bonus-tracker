@@ -1,7 +1,7 @@
 /* BonusTracker v3.4.74 — strict verified JSON import with professional in-app review and conditional multi-rule churn. */
 (function(){
   'use strict';
-  const VER='3.8.47';
+  const VER='3.8.48';
   const LINK_LIMIT=24000;
   const LINK_VERSION='v1.';
   const fileLimit=2000000;
@@ -313,7 +313,7 @@
     dialog.addEventListener('close',()=>dialog.remove());document.body.appendChild(dialog);dialog.showModal();
   }
   window.btVerifiedImportSummary=summaryRows;
-  window.btVerifiedImportReadLink=raw=>validatePayload(strictLinkPayload(raw));
+  window.btVerifiedImportReadLink=raw=>{const entry=validatePayload(strictLinkPayload(raw));const issues=typeof lifecycleOpeningIssues==='function'?lifecycleOpeningIssues(entry):[];if(issues.length)throw Error('Opening review required: '+issues.join(' '));return entry};
   window.btVerifiedImportCheck=(d)=>!!pending&&sameTerms(d,pending)&&!duplicate(d)&&unchanged();
   window.btVerifiedImportReplacementCheck=(d)=>!pending||(sameTerms(d,pending)&&!duplicate(d)&&unchanged());
   window.btVerifiedImportSaved=saved;
@@ -335,7 +335,7 @@
     const load=async()=>{try{
       const raw=h.slice(HASH_KEY.length);
       if(raw.startsWith(LINK_VERSION)){
-        const p=strictLinkPayload(raw);
+        const p=strictLinkPayload(raw);window.btVerifiedImportReadLink(raw);
         stageEntryForReview(p,'verified-link','');
       }else{
         const p=decode(raw);

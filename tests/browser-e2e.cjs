@@ -146,6 +146,15 @@ async function exercise(name,engine,url){
     }
     await page.locator('.bt360-detail-footer').getByRole('button',{name:'Edit',exact:true}).click();
   };
+  const confirmReqStage=async()=>{
+    await page.locator('#req_confirmed').check();
+    if(await page.evaluate(()=>lifecycleRequirementIssues(entries.find(e=>e.id===reqPrompt.entryId),reqPrompt.date).length>0)){await page.locator('.bt-stage-exception').evaluate(el=>el.open=true);await page.locator('#requirements_exception_reason').fill('Synthetic bank confirmation; source/date review outstanding.');}
+  };
+  const confirmRcvStage=async(mode='final')=>{
+    await page.locator('#rcv_mode').selectOption(mode);await page.locator('#rcv_confirmed').check();
+    if(await page.evaluate(()=>lifecyclePaymentIssues(entries.find(e=>e.id===rcvPrompt.entryId),rcvPrompt.date).length>0)){await page.locator('.bt-stage-exception').evaluate(el=>el.open=true);await page.locator('#payment_exception_reason').fill('Synthetic bank confirmed actual payout; prior facts still need review.');}
+  };
+  const confirmOpening=async()=>{if(await page.locator('#opening_exception_reason').isVisible())await page.locator('#opening_exception_reason').fill('Synthetic actual opening; verify enrolled terms separately.')};
   const cancelEditor=async()=>{
     await button('Cancel').click();
     const discard=page.getByRole('button',{name:'Discard changes',exact:true});
@@ -162,6 +171,7 @@ async function exercise(name,engine,url){
     await page.locator('#cp_monthly_checked').check();
     await page.locator('#cp_closed_confirm').check();
     check('closure history stays available without crowding the modal',await page.evaluate(()=>renderArchiveHistoryReview(closeCycleForSave(entries[0],closePrompt)).includes('archive-history-review')));
+    check('actual closure prompt excludes retired early service fee and retains explicit checks',!(await page.locator('.close-modal').innerText()).includes('Early closure fee')&&await page.locator('#cp_monthly_checked').isVisible());
     check('closure screen does not claim cloud protection',(await page.locator('.close-modal').innerText()).includes('updates BonusTracker, not your bank'));
     for(const width of [320,390,430]){
       await page.setViewportSize({width,height:844});
@@ -174,6 +184,7 @@ async function exercise(name,engine,url){
     await page.getByLabel('Deposit method',{exact:true}).fill('Synthetic closure payroll');
     await page.getByLabel('Did it count?',{exact:true}).selectOption('worked');
     await page.getByLabel('Result date (optional)',{exact:true}).fill(await page.evaluate(()=>entries[0].bonusRecd));
+    if(await page.evaluate(()=>lifecycleCloseIssues(entries.find(e=>e.id===closePrompt.entryId),closePrompt.closeDate,closePrompt.monthlyFeeChecked).length>0)){await page.locator('.bt-stage-exception').evaluate(e=>e.open=true);await page.locator('#closure_exception_reason').fill('Synthetic bank closure confirmed despite unresolved checks.');}
     await button('Save closure').click();
     check('closure transaction preserves exact cycle and enrolled sources',await page.evaluate(()=>{
       const e=entries[0],saved=loadTermsArchive()[termsArchiveKey(e)].current;
@@ -471,7 +482,7 @@ async function exercise(name,engine,url){
     await page.getByRole('button',{name:'Step 2: Requirements',exact:true}).click();
     check('deadline wording is visible',await page.locator('input[oninput*="\'requiredDaysText\'"]').inputValue()===payload.entry.requiredDaysText);
     check('amount-first requirement description preserves 90-day deadline through review',await page.evaluate(()=>collectModalEntryData().reqDays===90));
-    await page.getByRole('button',{name:'Step 4: Review',exact:true}).click();await button('💾 Add account').click();
+    await page.getByRole('button',{name:'Step 4: Review',exact:true}).click();await confirmOpening();await button('💾 Add account').click();
     await wait(()=>JSON.parse(localStorage.getItem('bt_e_v4')).length===1);
     // v3.6.80: real click-through journey, fully isolated from stored account data.
     // A requirement-completed date is not an individual deposit or a paid bonus.
@@ -483,6 +494,10 @@ async function exercise(name,engine,url){
       };
       const primary={
         id:'SYN-JOURNEY-DD',bank:'Synthetic Journey DD Bank',accountType:'personal',
+        schemaVersion:2,promoSourceUrl:'https://synthetic.example/terms',feeScheduleSourceUrl:'https://synthetic.example/fees',termsVerifiedAt:'2026-10-01',
+        tcSourceRaw:'Synthetic Journey DD Bank checking offer. Receive $1,000 in qualifying direct deposits within 90 days of account opening to earn the $250 reward. Not eligible if you received a checking bonus within the past 12 months. Keep the account open until the bonus posts.',
+        churn:'1',churnable:true,churnability:'repeatable',churnBasis:'bonus',sourceEligibilityBasis:'bonus-received',churnPeriodValue:12,churnPeriodUnit:'months',
+        eligibilityEvidenceText:'Not eligible if you received a checking bonus within the past 12 months.',eligibilityEvidenceSource:'official-promotion-terms',eligibilityRules:[{id:'prior-bonus',basis:'bonus-received',periodValue:12,periodUnit:'months',scope:'consumer-checking',evidenceText:'Not eligible if you received a checking bonus within the past 12 months.',evidenceSource:'official-promotion-terms'}],
         bonus:250,opened:'2026-09-12',reqDays:90,
         requiredDaysText:'90 calendar days',
         completeBonusText:'Receive $1,000 in qualifying direct deposits.',
@@ -546,7 +561,7 @@ async function exercise(name,engine,url){
       await page.evaluate(()=>!entries[0].reqMet&&!entries[0].bonusRecd));
     await page.locator('.bt360-detail-footer .bt360-primary').click();
     await page.locator('#req_date').fill('2026-10-10');
-    await page.getByRole('button',{name:'Save date',exact:true}).click();
+    await confirmReqStage();await page.getByRole('button',{name:'Save date',exact:true}).click();
     if(await page.getByRole('button',{name:'Save Anyway',exact:true}).count())
       await page.getByRole('button',{name:'Save Anyway',exact:true}).click();
     check('journey records only the explicitly approved requirements-met date',
@@ -846,8 +861,9 @@ async function exercise(name,engine,url){
         })&&JSON.stringify(original)===saved&&localStorage.getItem(SK)===stored;
       }));
     check('no advanced, notes, previous reminders or source disclosures on the main screen',
-      await page.locator('.bt360-detail-card details').count()===0&&
+      await page.locator('.bt360-detail-card details:not(.bt-stage-review details)').count()===0&&
       !(await page.locator('.bt360-detail-card').innerText()).includes('Original terms:'));
+    check('lifecycle review details remain collapsed and isolated from legacy advanced drawers',await page.locator('.bt360-detail-card .bt-stage-review details[open]').count()===0);
     const overviewBefore=await page.evaluate(()=>JSON.stringify([localStorage.getItem('bt_e_v4'),localStorage.getItem('bt_tc_archive_v1')]));
     for(const width of [320,375,390,430]){
       await page.setViewportSize({width,height:844});
@@ -920,8 +936,11 @@ async function exercise(name,engine,url){
     check('future requirement date is rejected with preserved draft',await page.locator('#req-date-error').innerText().then(t=>t.includes('future'))&&await page.locator('#req_date').inputValue()==='2099-01-01');
     check('future completion date does not write records',await page.evaluate(before=>localStorage.getItem('bt_e_v4')===before,beforeInvalidRequirement));
     await page.locator('#req_date').fill('2026-04-01');
-    check('correcting the date clears the inline error',await page.locator('#req-date-error').count()===0&&await page.locator('#req_date').getAttribute('aria-invalid')===null);
+    check('correcting the date clears the inline error',await page.locator('#req-date-error').count()===0&&await page.locator('#req_date').getAttribute('aria-invalid')===null&&!((await page.locator('#requirements_stage_review').textContent()).includes('in the future')));
     // A failed tracker write must leave the date and earlier account history in place.
+    await confirmReqStage();
+    for(const width of [320,375,390,430]){await page.setViewportSize({width,height:844});check('requirement stage fits mobile '+width,await page.locator('.rcv-box').evaluate(e=>e.scrollWidth<=e.clientWidth+1));if(width===390)await page.screenshot({path:path.join(output,name+'-stage-requirements-390.png')});}
+    await page.setViewportSize({width:390,height:844});
     await page.evaluate(()=>{
       window.__reqTestCommit=window.BTPersistence.commit;
       window.BTPersistence.commit=function(storage,writes,...args){
@@ -968,10 +987,10 @@ async function exercise(name,engine,url){
     check('requirement clear retry succeeds without altering payout',(await record()).reqMet===''&&!(await record()).bonusRecd);
     await page.evaluate(()=>openReqMet(entries[0].id));
     await page.locator('#req_date').fill('2026-04-01');
-    await button('Save date').click();await button('OK').click();
+    await confirmReqStage();await button('Save date').click();await button('OK').click();
     check('requirement may be explicitly restored after clear',(await record()).reqMet==='2026-04-01');
 
-    await page.locator('.bt360-detail-footer').getByRole('button',{name:/^Record bonus payment/}).click();await page.locator('#rcv_date').fill('2026-04-15');await button('Save').click();await button('Review experience').click();
+    await page.locator('.bt360-detail-footer').getByRole('button',{name:/^Record bonus payment/}).click();await page.locator('#rcv_date').fill('2026-04-15');await confirmRcvStage();for(const width of [320,375,390,430]){await page.setViewportSize({width,height:844});check('payment stage fits mobile '+width,await page.locator('.rcv-box').evaluate(e=>e.scrollWidth<=e.clientWidth+1));if(width===390){await page.locator('.bt-toast').first().waitFor({state:'detached',timeout:10000});await page.screenshot({path:path.join(output,name+'-stage-payment-390.png')});}}await page.setViewportSize({width:390,height:844});await button('Save').click();await button('Review experience').click();
     check('payment success offers optional evidence review without assuming a method result',await page.evaluate(()=>dpEditor.evidenceStage==='bonus'&&!dpEditor.confirmedByUser));
     await button('Not now').click();
     // A payout clear must preserve tax data, account history and all companion keys after failure.
@@ -1004,10 +1023,11 @@ async function exercise(name,engine,url){
     check('payout clear retry succeeds and keeps requirement date',(await record()).bonusRecd===''&&(await record()).reqMet==='2026-04-01');
     await page.evaluate(()=>openRcv(entries[0].id));
     await page.locator('#rcv_date').fill('2026-04-15');
-    await button('Save').click();
+    await confirmRcvStage();await button('Save').click();
     await button('Review experience').click();
     await button('Not now').click();
-    check('bonus receipt updates close readiness',await page.evaluate(()=>btLifecycleStageForEntry(entries[0]).code)==='READY_TO_CLOSE');
+    const closeStageDiagnostic=await page.evaluate(()=>({stage:btLifecycleStageForEntry(entries[0]).code,prior:btLifecyclePriorIssues(entries[0]),payment:entries[0].lifecycleReview?.payment?.mode,monthly:btLifecycleMonthlyFeeNeedsReview(entries[0]),canonical:btEvaluateAccount(entries[0]).close.status}));console.log('Synthetic close stage review',JSON.stringify(closeStageDiagnostic));
+    check('bonus receipt updates close readiness',closeStageDiagnostic.stage==='READY_TO_CLOSE');
     await page.evaluate(()=>{entries[0].earlyCloseFee=null;R();});
     check('legacy missing termination fee does not block documented payout-only readiness',await page.evaluate(()=>btLifecycleStageForEntry(entries[0]).code)==='READY_TO_CLOSE');
     await page.evaluate(()=>{entries[0].earlyCloseFee=0;entries[0].earlyTerminationFeeText='No early closing fee unless the account is restricted.';R();});
@@ -1427,7 +1447,7 @@ async function exercise(name,engine,url){
       try{
         for(const code of codes){
           window.btLifecycleStageForEntry=()=>({code,label:code});
-          results[code]=BT360.primaryAction({id:'synthetic-stage',bank:'Fixture Bank',
+          results[code]=BT360.primaryAction({id:'synthetic-stage',bank:'Fixture Bank',opened:'2026-01-01',
             checklist:[{text:'First task',done:true},{text:'Second task',done:false}],reqMet:'',bonusRecd:''}).label;
         }
       }finally{window.btLifecycleStageForEntry=previous}
@@ -1438,8 +1458,8 @@ async function exercise(name,engine,url){
     const completedActions=await page.evaluate(()=>{
       const original=window.btLifecycleStageForEntry,results={};
       try{
-        const sample={id:'SYN-ALREADY-CONFIRMED',bank:'Synthetic Completed',
-          reqMet:'2026-10-20',bonusRecd:'',closed:'',checklist:[]};
+        const sample={id:'SYN-ALREADY-CONFIRMED',bank:'Synthetic Completed',opened:'2026-01-01',closeRestrictionType:'payout-only',closeRuleText:'Keep the account open until the bonus posts.',
+          reqMet:'2026-09-20',bonusRecd:'',closed:'',checklist:[]};
         for(const [key,stage] of Object.entries({
           payout:{code:'ACTION_NEEDED',label:'Action needed',kind:'payout'},
           recurring:{code:'ACTION_NEEDED',label:'Action needed',kind:'requirement'},
@@ -1449,7 +1469,7 @@ async function exercise(name,engine,url){
           results[key]={...BT360.primaryAction(sample),footer:BT360.detailFooter(sample)};
         }
         window.btLifecycleStageForEntry=()=>({code:'ACTION_NEEDED',label:'Action needed',kind:'close-review'});
-        results.paid=BT360.primaryAction({...sample,bonusRecd:'2026-10-22'});
+        results.paid=BT360.primaryAction({...sample,bonusRecd:'2026-09-22'});
       }finally{window.btLifecycleStageForEntry=original}
       return results;
     });
@@ -2349,6 +2369,24 @@ async function exercise(name,engine,url){
     await linkReview.getByRole('button',{name:'Close',exact:true}).click();
     await page.reload();await settleStartup();
     check('reload never replays scrubbed link',await page.evaluate(source=>location.hash===''&&entries.filter(e=>e.bank===source.bank).length===1&&JSON.stringify(entries.find(e=>e.bank===source.bank).financialRules)===JSON.stringify(source.financialRules),linkSource)&&await linkReview.count()===0);
+    // One complete structured lifecycle with real mobile controls: partial and final
+    // payments never overwrite the selected source reward or infer completion.
+    const stagedLifecycleBackup=await page.evaluate(()=>({entries:JSON.stringify(entries),keys:getBackupStorageKeys().map(k=>[k,localStorage.getItem(k)]),expanded,tab}));
+    await page.evaluate(bank=>openReqMet(entries.find(e=>e.bank===bank).id),linkSource.bank);
+    await page.locator('#req_date').fill('2026-04-30');const unconfirmedStage=await page.evaluate(()=>localStorage.getItem('bt_e_v4'));
+    await button('Save date').click();check('normal qualification cannot advance before actual attestation',await page.locator('#req-date-error').isVisible()&&await page.evaluate(raw=>localStorage.getItem('bt_e_v4')===raw,unconfirmedStage));
+    await confirmReqStage();await button('Save date').click();
+    if(await button('Review deposit result').count()){await button('Review deposit result').click();await button('Not now').click();}else await button('OK').click();
+    await page.evaluate(bank=>openRcv(entries.find(e=>e.bank===bank).id),linkSource.bank);
+    await page.locator('#rcv_date').fill('2026-05-15');await page.locator('#rcv_amount').fill('100');await confirmRcvStage('partial');
+    await page.screenshot({path:path.join(output,name+'-stage-partial-payment-390.png')});
+    await button('Save').click();await button('OK').click();
+    check('partial payment is counted as actual income but not final completion',await page.evaluate(bank=>{const e=entries.find(x=>x.bank===bank);return !e.bonusRecd&&e.bonus===250&&bonusPaidAmount(e)===100&&taxReceiptRows([e])[0].bonus===100},linkSource.bank));
+    await page.evaluate(bank=>openRcv(entries.find(e=>e.bank===bank).id),linkSource.bank);
+    await page.locator('#rcv_date').fill('2026-06-01');await page.locator('#rcv_amount').fill('150');await confirmRcvStage('final');
+    await button('Save').click();await button('Review experience').click();await button('Not now').click();
+    check('final confirmation preserves actual separate payment dates and selected reward',await page.evaluate(bank=>{const e=entries.find(x=>x.bank===bank);const rows=taxReceiptRows([e]);return e.bonusRecd==='2026-06-01'&&e.bonus===250&&rows.length===2&&rows.map(x=>x.bonus).sort((a,b)=>a-b).join(',')==='100,150'&&BTFinancialRules.validate(e).ok},linkSource.bank));
+    await page.evaluate(before=>{before.keys.forEach(([k,v])=>{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)});entries=JSON.parse(before.entries);expanded=before.expanded;tab=before.tab;cfm=null;R()},stagedLifecycleBackup);
     await page.evaluate(()=>{
       window.__replacementSavedEntries=JSON.parse(JSON.stringify(entries));window.__replacementSavedStorage=localStorage.getItem('bt_e_v4');
       entries=[{id:'CHA-P-01',bank:'Chase',accountType:'personal',opened:'2023-01-01',closed:'2025-01-01',bonusRecd:'2023-03-01',bonus:100,churn:'1',churnable:true,notes:'Old personal history',customTimers:[],checklist:[],history:[]},{id:'CHA-B-01',bank:'Chase Biz',accountType:'business',opened:'2023-01-01',closed:'2025-01-01',bonusRecd:'2023-03-01',bonus:500,churn:'1',churnable:true,notes:'Business unchanged',customTimers:[],checklist:[],history:[]},{id:'CIT-P-01',bank:'Citi',accountType:'personal',opened:'2023-01-01',closed:'2025-01-01',bonus:50,churn:'1',churnable:true,notes:'Other unchanged',customTimers:[],checklist:[],history:[]}];sv(SK,entries);R();
@@ -2357,7 +2395,7 @@ async function exercise(name,engine,url){
     const chaseSource=require('./fixtures/financial-rules.cjs').reviewFixture();chaseSource.bank='Chase';
     await importEntry({kind:'BonusTrackerEntry',schemaVersion:3,verification:{promoSourceUrl:chaseSource.promoSourceUrl,feeScheduleSourceUrl:chaseSource.feeScheduleSourceUrl,termsVerifiedAt:chaseSource.termsVerifiedAt},entry:chaseSource});
     check('Chase file review does not replace saved records',await page.evaluate(()=>localStorage.getItem('bt_e_v4')===window.__replacementBefore));
-    await page.getByRole('button',{name:'Step 4: Review',exact:true}).click();await button('💾 Add account').click();
+    await page.getByRole('button',{name:'Step 4: Review',exact:true}).click();await confirmOpening();await button('💾 Add account').click();
     await page.getByRole('heading',{name:'Replace an old entry?',exact:true}).waitFor();
     check('personal Chase import selects only old personal Chase',await page.evaluate(()=>replacementPickerPrompt.selectedId==='CHA-P-01'&&replacementPickerPrompt.candidates.length===1));
     const originalViewport=page.viewportSize();
@@ -2537,8 +2575,8 @@ async function exercise(name,engine,url){
     await page.getByRole('button',{name:'All banks',exact:false}).click();
     check('all banks resets scoped research',await page.evaluate(()=>dpTaskBankKey===''));
     await page.evaluate(()=>{tab='tracker';expanded=null;openRcv('E2E-TRUST');rcvPrompt.date=td();R()});
-    await page.locator('#rcv_dp').fill('Synthetic payroll');
-    await page.locator('button[onclick="rcvSubmit()"]').click();
+    await page.getByText('Optional payment details',{exact:true}).click();await page.locator('#rcv_dp').fill('Synthetic payroll');
+    await confirmRcvStage();await page.locator('button[onclick="rcvSubmit()"]').click();
     if(await page.getByRole('button',{name:'Save Anyway',exact:true}).count())await page.getByRole('button',{name:'Save Anyway',exact:true}).click();
     await page.getByRole('button',{name:'Review experience',exact:true}).click();
     check('bonus confirmation offers a separate method review',await page.evaluate(()=>dpEditor.evidenceStage==='bonus'&&entries[0].bonusRecd===td()&&!dpEditor.confirmedByUser));
@@ -2624,7 +2662,7 @@ async function exercise(name,engine,url){
     check('supported readiness has matching action and badge',await page.locator('[data-attention-id="SYN-SIMPLE-READY"]').innerText().then(t=>t.includes('Close account when ready')&&t.includes('Ready to close')));
     check('deposit has plain action, specific deadline and honest progress',await page.locator('[data-attention-id="SYN-SIMPLE-DEPOSIT"]').innerText().then(t=>t.includes('Get $500 in qualifying direct deposits each month')&&t.includes('Deposit deadline:')&&t.includes('2 days overdue')&&t.includes('2 of 3 steps checked')&&!t.includes('Recorded so far')));
     await page.getByRole('button',{name:'1 Bonus received',exact:true}).click();
-    check('bonus-received filter agrees with its projected count',await page.locator('.bt366-compact-account').count()===1&&await page.locator('.bt366-compact-account').innerText().then(t=>t.includes('Synthetic Review Bank')&&t.includes('Verify the closure fee before closing')));
+    check('bonus-received filter agrees with its projected count',await page.locator('.bt366-compact-account').count()===1&&await page.locator('.bt366-compact-account').innerText().then(t=>t.includes('Synthetic Review Bank')&&t.includes('Check when you can close')&&t.includes('Bonus received')&&!t.includes('Ready to close')));
     await page.getByRole('button',{name:'1 Ready to close',exact:true}).click();
     check('ready-to-close filter contains only the supported account',await page.locator('.bt366-compact-account').count()===1&&await page.locator('.bt366-compact-account').innerText().then(t=>t.includes('Synthetic Ready Bank')&&t.includes('Ready to close')&&t.includes('Close account when ready')));
     await page.evaluate(()=>{BT360.resetStage();R()});
@@ -2715,11 +2753,11 @@ async function exercise(name,engine,url){
       check('all three account actions fit on mobile',await page.locator('.bt3810-footer').evaluate(footer=>{const rect=footer.getBoundingClientRect();return footer.scrollWidth<=footer.clientWidth+1&&[...footer.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=44&&b.getBoundingClientRect().right<=rect.right)}));
       await receipt.click();
       await page.locator('#rcv_date').fill(await page.evaluate(()=>td()));
-      await page.locator('button[onclick="rcvSubmit()"]').click();
+      await confirmRcvStage();await page.locator('button[onclick="rcvSubmit()"]').click();
       await page.locator('.cbox').getByRole('button',{name:'Cancel',exact:true}).click();
-      check('actual bonus paid during waiting period advances to closure without inventing completion',
+      check('actual bonus paid during waiting period preserves payment and requires prior-stage review',
         await page.evaluate(()=>entries[0].bonusRecd===td()&&!entries[0].reqMet)&&
-        await page.getByRole('button',{name:/^Record closure for/}).isVisible()&&await receipt.count()===0);
+        await page.getByRole('button',{name:/^Review requirements for/}).isVisible()&&await page.getByRole('button',{name:'Already closed? Record actual closure'}).isVisible()&&await receipt.count()===0);
       check('unverified closing fee stays visible after recording payment',await page.getByRole('region',{name:'Closing costs'}).innerText().then(t=>t.includes('Early closure fee · Not verified')&&t.includes('Offer waiting period')));
 
       await page.evaluate(before=>{before.keys.forEach(([k,v])=>{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)});entries=JSON.parse(before.entries);expanded=before.expanded;tab=before.tab;R()},prior);

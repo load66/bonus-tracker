@@ -177,3 +177,7 @@ Keep explicit minimum account-open/good-standing periods in the source-backed fi
 ## Verified link boundary (v3.8.47)
 
 The versioned one-tap transport uses unchanged schema 3 and this contract. It validates before review/save, projects source-backed terms without a second financial engine, and reads actual persisted terms for the receipt. Full original sources and structured rules remain available for complex offers. No account event or financial eligibility decision is inferred by the transport.
+
+## Actual stage confirmations (v3.8.48)
+
+The importer still accepts the existing schema-3 offer terms, not runtime payment history. Actual partial/final payment evidence belongs to the tracked cycle, with exact recorded cents/date and explicit completion; it does not modify the selected financialRules bonus tier or generate a new rule. The qualification confirmation refers only to applicable selected-reward conditions. Exceptions preserve truthful actual dates with a reason and unresolved stage review; they do not establish missing dates or bank eligibility. Retention/closure continues using the canonical engine, without service-fee-only holding rules. Portable backup preserves payment components and correction history in the existing account and archive keys.

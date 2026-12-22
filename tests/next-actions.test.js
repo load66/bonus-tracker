@@ -114,7 +114,7 @@ setTimeout(()=>{
     assert.equal(JSON.stringify([...storage]),saved,'Day refresh must preserve stored data');
     sandbox.Date=NativeDate;
     // A failed requirement save must not strand a completed account or write partial profile history.
-    run("entries=[{id:'SYN-REQ-ROLLBACK',bank:'Synthetic Requirement Safety',accountType:'personal',opened:'2026-01-01',bonus:200,notes:'Preserve this',checklist:[],customTimers:[]}];sv(SK,entries);openReqMet('SYN-REQ-ROLLBACK');reqPrompt.date='2026-04-12'");
+    run("entries=[{id:'SYN-REQ-ROLLBACK',bank:'Synthetic Requirement Safety',accountType:'personal',opened:'2026-01-01',bonus:200,notes:'Preserve this',checklist:[],customTimers:[]}];sv(SK,entries);openReqMet('SYN-REQ-ROLLBACK');reqPrompt.date='2026-04-12';reqPrompt.confirmed=true;reqPrompt.exceptionReason='Synthetic actual completion before terms review'");
     const requirementBefore=run('JSON.stringify(entries)');
     const storageBefore=JSON.stringify([...storage].sort((a,b)=>a[0].localeCompare(b[0])));
     const originalCommit=sandbox.BTPersistence.commit,wasReady=sandbox.btStorageWritesReady;

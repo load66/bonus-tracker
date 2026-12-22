@@ -171,7 +171,8 @@ assert.doesNotMatch(sandbox.BT360.timerRows(paidRequirement),/data-source="saved
  assert.doesNotMatch(detail,/Oct 30, 2027/,'Future eligibility date belongs only in Archive');
  assert.doesNotMatch(detail,/Closing early/,'Unknown early-close fee must not appear as a warning in everyday details');
  assert.doesNotMatch(detail,/Documents &amp; activity|Previous cycle reminders|See saved requirements|Review rule|Saved terms|Activity|Advanced/);
- assert.match(sandbox.BT360.detailFooter(paid),/Record closure/);
+ assert.match(sandbox.BT360.detailFooter(paid),/Review closing checks/);
+ assert.match(detail,/Already closed\? Record actual closure/);
  const unverified={id:'SYN-UNVERIFIED-PAID',bank:'Unverified Synthetic Bank',opened:'2026-10-15',
   reqMet:'2026-10-20',bonusRecd:'2026-10-28',customTimers:[],checklist:[]};
  const uncertain=sandbox.BT360.detailPanels(unverified);
@@ -179,7 +180,7 @@ assert.doesNotMatch(sandbox.BT360.timerRows(paidRequirement),/data-source="saved
  assert.doesNotMatch(uncertain,/Oct 30, 2027|Rule review needed|Eligibility rule missing/);
  assert.match(sandbox.BT360.detailFooter(unverified),/startCloseFlow\(&quot;SYN-UNVERIFIED-PAID&quot;,'actual'\)/,
   'An unknown future bonus rule cannot block recording an actual closure');
- assert.equal(sandbox.BT360.primaryAction(paid).label,'Record closure');
+ assert.equal(sandbox.BT360.primaryAction(paid).label,'Review closing checks');
  const closed={...paid,closed:'2026-11-10'};
  assert.match(sandbox.BT360.detailPanels(closed),/Nov 10, 2026/);
  assert.doesNotMatch(sandbox.BT360.detailPanels(closed),/bt3810-fees|bt3810-requirements/);
@@ -283,8 +284,8 @@ const estimatedList=sandbox.BT360.archive([estimatedPast]);
 assert.match(estimatedList,/<strong>0<\/strong><small>Review offer<\/small>/,'A completed recorded waiting period must be ready for current-offer review');
 
 /* v3.8.14: direct account details retain recorded-date countdowns. */
-assert.match(require('node:fs').readFileSync('app.js','utf8'),/const APP_VERSION='3\.8\.47';/,'The on-screen app version reflects this release');
-assert.match(require('node:fs').readFileSync('index.html','utf8'),/app\.js\?v=3\.8\.47-verifiedimport1/,'The version label is refreshed on clients');
+assert.match(require('node:fs').readFileSync('app.js','utf8'),/const APP_VERSION='3\.8\.48';/,'The on-screen app version reflects this release');
+assert.match(require('node:fs').readFileSync('index.html','utf8'),/app\.js\?v=3\.8\.48-stagegate1/,'The version label is refreshed on clients');
 const archiveFutureDate='2030-01-01';
 const recordedFuture=sandbox.BT360.archiveCountdown({eligible:archiveFutureDate,recorded:true});
 assert(recordedFuture&&recordedFuture.days>0&&recordedFuture.caption==='days left','A recorded future date must show its countdown');

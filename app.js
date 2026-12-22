@@ -1,7 +1,7 @@
 /* Version 3.5.2: retired Finance, preserved canonical BonusTracker. */
 const SK='bt_e_v4',TK='bt_t_v4',DD_KEY='bt_dd_methods',REQ_KEY='bt_bank_reqs',BK_KEY='bt_last_backup',PHONE_KEY='bt_phone_book_v1',DP_USER_KEY='bt_user_datapoints_v1',COMMUNITY_DP_KEY='bt_community_datapoints_v1',COMMUNITY_DP_SEED_KEY='bt_community_datapoints_seed_v2',PROFILE_EVT_KEY='bt_profile_events_v1';
 
-const APP_VERSION='3.8.47';
+const APP_VERSION='3.8.48';
 // Remove only obsolete Finance UI preferences; never clear Tracker or backups.
 try{localStorage.removeItem('bt_finance_hide_v2');localStorage.removeItem('bt_finance_tx_filter')}catch{}
 try{window.BT_APP_VERSION=APP_VERSION}catch{}
@@ -414,7 +414,8 @@ function archiveHistoryIssues(e){
   if(!String(e?.feeScheduleRaw||'').trim())issues.push('Original fee schedule not saved');
   if(!e?.promoSourceUrl)issues.push('Promotion source link not saved');
   if(!e?.feeScheduleSourceUrl)issues.push('Fee schedule source link not saved');
-  if(e?.closed&&Number(e.bonus)>0&&!e.bonusRecd)issues.push('Bonus payment date not recorded');
+  if(e?.closed&&Number(e.bonus)>0&&!e.bonusRecd)issues.push('Bonus payment completion not recorded');
+  if(!bonusPaymentLedgerValid(e))issues.push('Actual payment history needs review');
   return issues;
 }
 function renderArchiveHistoryReview(e,{compact=false}={}){
@@ -428,7 +429,7 @@ function archiveCloudStatusMarkup(){
 }
 function closeCycleForSave(e,p){
   // A factual closure must never rewrite a previously recorded bonus or payment.
-  if(p?.simpleCloseConfirmed)return {...e,closed:p.closeDate,monthlyFeeChecked:!!p.monthlyFeeChecked,feeChecked:true};
+  if(p?.simpleCloseConfirmed)return {...e,closed:p.closeDate,monthlyFeeChecked:!!p.monthlyFeeChecked};
   const next={...e,opened:p.opened===undefined?(e.opened||''):p.opened,closed:p.closeDate,bonus:Number(p.actualBonus||0),monthlyFeeChecked:!!p.monthlyFeeChecked,feeChecked:true};
   if(Number(p.actualBonus||0)>0){next.bonusRecd=p.bonusDate||e.bonusRecd||'';next.reqMet=p.reqDate||e.reqMet||'';}
   if(p.enrollmentAtOpening&&next.opened&&!e.couponEnrollmentDate&&!e.offerEnrollmentDate){next.couponEnrollmentDate=next.opened;next.offerEnrollmentDate=next.opened;}
@@ -867,7 +868,7 @@ function renderAnalyzerHistory(e){
   return h
 }
 function historyEventTitle(type){
-  const map={actual_close:'Account closed',still_open:'Marked still open',bonus_received:'Bonus received',bonus_received_cleared:'Bonus received cleared',req_met:'Requirements completed',req_met_cleared:'Requirement completion cleared',entry_saved:'Entry saved',analyzer_applied:'Analyzer review applied',checklist_completed:'Checklist completed',checklist_reopened:'Checklist reopened',checklist_added:'Checklist item added',timer_completed:'Timer completed',timer_reopened:'Timer reopened',timer_added:'Timer added',timer_updated:'Timer updated'};
+  const map={actual_close:'Account closed',still_open:'Marked still open',bonus_received:'Bonus received',bonus_payment_partial:'Partial payment received',bonus_payment_voided:'Payment receipt voided',stage_exception:'Lifecycle exception',bonus_received_cleared:'Bonus received cleared',req_met:'Requirements completed',req_met_cleared:'Requirement completion cleared',entry_saved:'Entry saved',analyzer_applied:'Analyzer review applied',checklist_completed:'Checklist completed',checklist_reopened:'Checklist reopened',checklist_added:'Checklist item added',timer_completed:'Timer completed',timer_reopened:'Timer reopened',timer_added:'Timer added',timer_updated:'Timer updated'};
   return map[type]||'Tracker update'
 }
 function appendEntryHistory(x,type,detail){
@@ -889,7 +890,7 @@ function timelineRowsForEntry(e){
   add(e?.opened,'account_opened','Account opened','Bonus cycle started');
   if(e?.fundedDate||e?.fundedAt)add(e.fundedDate||e.fundedAt,'funding_completed','Funding completed','Funding milestone recorded');
   add(e?.reqMet,'req_met','Requirements completed','Qualification requirements recorded as complete');
-  add(e?.bonusRecd,'bonus_received','Bonus received',(e?.bonus?fM(e.bonus)+' posted':'Bonus payment recorded'));
+  add(e?.bonusRecd,'bonus_received','Bonus received',(bonusPaidAmount(e)?fM(bonusPaidAmount(e))+' posted':'Bonus payment recorded'));
   add(e?.closed,'actual_close','Account closed',isNonRepeatableEntry(e)?'Cycle archived · non-repeatable offer':'Cooldown eligibility clock started');
   const stamp=v=>{
     if(!v)return 0;
@@ -1311,7 +1312,7 @@ function syncProfileEventsFromEntry(e){
   if(!e||!e.id||!e.bank)return;
   setProfileEvent(e.bank,e.id,'opened',e.opened,'Account opened');
   setProfileEvent(e.bank,e.id,'reqMet',e.reqMet,'Requirements met');
-  setProfileEvent(e.bank,e.id,'bonusReceived',e.bonusRecd,(e.bonus||0)?('Bonus received · '+fM(e.bonus)):'Bonus received');
+  setProfileEvent(e.bank,e.id,'bonusReceived',e.bonusRecd,(bonusPaidAmount(e)||0)?('Bonus received · '+fM(bonusPaidAmount(e))):'Bonus received');
   setProfileEvent(e.bank,e.id,'closed',e.closed,'Account closed')
 }
 
@@ -1961,6 +1962,34 @@ function sortE(a){
   return[...a].sort((x,y)=>{const px=sPri(status(x)),py=sPri(status(y));if(px!==py)return px-py;return(daysLeft(x)??999999)-(daysLeft(y)??999999)})
 }
 
+function bonusPaymentLedger(e,includeVoided=false){
+  if(!Array.isArray(e?.bonusPayments))return [];
+  return e.bonusPayments.filter(p=>p&&typeof p.id==='string'&&archiveDateValid(p.date)&&Number.isSafeInteger(p.amountCents)&&p.amountCents>0&&(includeVoided||!p.voidedAt));
+}
+function bonusPaymentLedgerValid(e){
+  if(e?.bonusPayments===undefined)return true;
+  if(!Array.isArray(e.bonusPayments)||e.bonusPayments.length>200)return false;
+  const rows=bonusPaymentLedger(e,true),active=rows.filter(x=>!x.voidedAt),ids=new Set(rows.map(x=>x.id));
+  const final=active.filter(x=>x.final);
+  return Number.isSafeInteger(active.reduce((sum,x)=>sum+x.amountCents,0))&&rows.length===e.bonusPayments.length&&ids.size===rows.length&&rows.every(x=>x.id&&typeof x.final==='boolean'&&typeof (x.component??'')==='string'&&(!x.voidedAt||typeof x.voidedAt==='string'&&Number.isFinite(Date.parse(x.voidedAt))))&&final.length<=1&&String(e.bonusRecd||'')===String(final[0]?.date||'')&&(!final[0]||active.every(x=>x.date<=final[0].date));
+}
+function bonusPaidCents(e){
+  const rows=bonusPaymentLedger(e);
+  return Array.isArray(e?.bonusPayments)?rows.reduce((sum,r)=>sum+r.amountCents,0):e?.bonusRecd?Math.round(Number(e.bonus||0)*100):0;
+}
+function bonusPaidAmount(e){return bonusPaidCents(e)/100}
+function bonusPaymentRowsForCycle(e){
+  if(Array.isArray(e?.bonusPayments))return bonusPaymentLedger(e).map(p=>({...e,bonus:p.amountCents/100,bonusRecd:p.date,_taxPaymentId:p.id}));
+  return taxReady(e)?[e]:[];
+}
+function bonusPaymentPanel(e){
+  const rows=bonusPaymentLedger(e);
+  if(!rows.length&&!e.bonusRecd)return '';
+  return '<section class="bt3810-card bt-stage-review" aria-label="Actual bonus payments"><h3>Actual payments · '+esc(fM(bonusPaidAmount(e)))+'</h3>'+
+    (rows.length?rows:[{id:'',date:e.bonusRecd,amountCents:bonusPaidCents(e),final:true}]).map(p=>'<div class="bt-stage-payment"><span>'+esc(fD(p.date))+(p.component?' · '+esc(p.component):'')+(p.final?' · Final confirmed':'')+'</span><b>'+esc(fM(p.amountCents/100))+'</b><button type="button" class="bt360-link" onclick="openRcv('+esc(JSON.stringify(e.id))+',null,'+esc(JSON.stringify(p.id))+')">Review</button></div>').join('')+
+    (!e.bonusRecd?'<p>Reward completion has not been confirmed; keep the account in its current stage.</p>':'')+
+    '<button type="button" class="bt360-link" onclick="openRcv('+esc(JSON.stringify(e.id))+',null,'+esc(JSON.stringify('new'))+')">Record another payment</button></section>';
+}
 function taxReady(e){
   return !!(e&&e.bonusRecd&&(e.bonus||0)>0)
 }
@@ -1977,11 +2006,13 @@ function taxReceiptRows(rows=entries){
     const seen=new Set(),result=[];
     const cycles=savedAccountCycles(owner);
     cycles.forEach((cycle,cycleIndex)=>{
-      if(!cycle||typeof cycle!=='object'||!taxReady(cycle))return;
-      const row={...cycle,bonus:Number(cycle.bonus),bank:cycle.bank||owner.bank||'',accountType:cycle.accountType||owner.accountType||'',_taxParentId:owner.id||'',_taxPriorCycle:cycleIndex>0};
-      const key=JSON.stringify([row.entryId||row.id||owner.id||index,normalizeBankFamily(row.bank),entryBankType(row),row.opened||'',row.bonusRecd,Number(row.bonus)]);
-      if(seen.has(key))return;
-      seen.add(key);result.push(row);
+      if(!cycle||typeof cycle!=='object')return;
+      for(const paid of bonusPaymentRowsForCycle(cycle)){
+        const row={...paid,bonus:Number(paid.bonus),bank:cycle.bank||owner.bank||'',accountType:cycle.accountType||owner.accountType||'',_taxParentId:owner.id||'',_taxPriorCycle:cycleIndex>0};
+        const key=JSON.stringify([row.entryId||row.id||owner.id||index,normalizeBankFamily(row.bank),entryBankType(row),row.opened||'',...(row._taxPaymentId?['component',row._taxPaymentId]:['single',row.bonusRecd,Number(row.bonus)])]);
+        if(seen.has(key))continue;
+        seen.add(key);result.push(row);
+      }
     });
     return result;
   });
@@ -2002,8 +2033,9 @@ function taxArchiveReconciliation(e){
   if(!e.opened)issues.push('Opening date not recorded');
   if(!e.closed)issues.push('No closure recorded');
   if(!candidates.some(x=>String(x.tcSourceRaw||x.analysis?.rawText||'').trim()))issues.push('Original terms not recorded');
-  for(const field of ['opened','closed','bonusRecd'])if(e[field]&&candidates.some(x=>x[field]&&x[field]!==e[field]))issues.push('Saved versions disagree on '+({opened:'opening',closed:'closing',bonusRecd:'payout'}[field])+' date');
-  if(candidates.some(x=>x.bonusRecd&&x.bonusRecd===e.bonusRecd&&Number(x.bonus)>0&&Number(x.bonus)!==Number(e.bonus)))issues.push('Saved versions disagree on received bonus amount');
+  for(const field of (e._taxPaymentId?['opened','closed']:['opened','closed','bonusRecd']))if(e[field]&&candidates.some(x=>x[field]&&x[field]!==e[field]))issues.push('Saved versions disagree on '+({opened:'opening',closed:'closing',bonusRecd:'payout'}[field])+' date');
+  if(e._taxPaymentId){if(!candidates.some(x=>bonusPaymentLedger(x).some(p=>p.id===e._taxPaymentId&&p.date===e.bonusRecd&&p.amountCents===Math.round(e.bonus*100))))issues.push('Exact payment component not linked in Archive');}
+  else if(candidates.some(x=>x.bonusRecd&&x.bonusRecd===e.bonusRecd&&Number(x.bonus)>0&&Number(x.bonus)!==Number(e.bonus)))issues.push('Saved versions disagree on received bonus amount');
   return {linked:candidates.length>0,issues};
 }
 
@@ -4056,7 +4088,7 @@ function reviewCycleExperience(entryId,stage){
  // deposit qualified. Start a fresh report; edit saved reports explicitly.
  dpEditor={type:'user',mode:'new',id:'',
  bank:e.bank,accountType:identity.type==='B'?'business':'personal',entryId:e.id,cycleOpened:e.opened||'',
- product:'',bonusAmount:e.bonus||0,bonusReceivedDate:e.bonusRecd||'',requirementConfirmedDate:e.reqMet||'',method:'',
+ product:'',bonusAmount:bonusPaidAmount(e)||e.bonus||0,bonusReceivedDate:e.bonusRecd||'',requirementConfirmedDate:e.reqMet||'',method:'',
  note:'',eventDate:'',outcome:'',depositAmount:'',
  confirmedByUser:false,evidenceStage:stage,originalFingerprint:''};R();
 }
@@ -4323,7 +4355,9 @@ function recordReconciliationIssues(rows=entries,today=td()){
       // positive evidence that an opening date is relevant.
       const missing=[],historical=[];
       if(!cycle.opened&&(cycle.closed||cycle.reqMet||cycle.bonusRecd))(cycle.closed?historical:missing).push('Opening date');
-      if(cycle.closed&&Number(cycle.bonus)>0&&!cycle.bonusRecd)missing.push('Bonus payment date (only if paid)');
+      if(cycle.closed&&Number(cycle.bonus)>0&&!cycle.bonusRecd&&!cycle.lifecycleReview?.closure)missing.push('Bonus payment date (only if paid)');
+      for(const [stage,review] of Object.entries(cycle.lifecycleReview||{})){if(review?.mode==='exception'&&(stage!=='opening'||lifecycleOpeningIssues(cycle).length))issue(1,'lifecycle-exception','Lifecycle follow-up',stage+' — '+(review.issues?.[0]||'Review actual source facts')+'.');}
+      if(!bonusPaymentLedgerValid(cycle))issue(0,'payment-ledger','Payment history needs review','The saved receipt history is inconsistent. Verify records before estimating taxes.');
       if(cycle.bonusRecd&&!cycle.reqMet)(cycle.closed?historical:missing).push('Requirements completion date (if applicable)');
       if(cycle.bonusRecd&&!(Number(cycle.bonus)>0))missing.push('Received bonus amount');
       if(missing.length)issue(1,'missing-milestone','Missing recorded information',missing.join(' · ')+'. Check bank records; do not guess.');
@@ -4630,8 +4664,9 @@ function bonusPipelineMetrics(rows,year){
   const out={collected:completedYrTotal(year),awaiting:0,inProgress:0,actionNeeded:0,openCount:0,cooldownCount:0,eligibleCount:0,readyCloseCount:0,actionCount:0,awaitingCount:0};
   (rows||[]).forEach(e=>{
     if(!e||!e.bank)return;
-    const st=lifecycleViewForEntry(e),bonus=Number(e.bonus||0);
-    if(!e.closed)out.openCount++;
+    const st=lifecycleViewForEntry(e),bonus=Math.max(0,Number(e.bonus||0)-(e.bonusRecd?0:bonusPaidAmount(e)));
+    if(!e.closed&&archiveDateValid(e.opened))out.openCount++;
+    if(!e.closed&&!archiveDateValid(e.opened)&&!e.reqMet&&!e.bonusRecd){out.actionCount++;return;}
     if(st.code==='COOLDOWN')out.cooldownCount++;
     if(st.code==='ELIGIBLE')out.eligibleCount++;
     if(st.code==='READY_TO_CLOSE')out.readyCloseCount++;
@@ -5581,6 +5616,7 @@ function renderTaxEstimator(yrE,audience){
  return h;
 }
 function rTax(){
+  const invalidPayments=entries.flatMap(savedAccountCycles).filter(e=>!bonusPaymentLedgerValid(e)).length;
  taxRenderedDay=td();
  const previousSetup=document.querySelector('.bt-tax-setup');
  if(previousSetup){taxQuickOpen=document.querySelector('.bt-tax-quick-settings')?.open||false;taxAdvancedOpen=document.querySelector('.bt-tax-advanced')?.open||false;taxSetupOpen=previousSetup.open;taxImportOpen=document.querySelector('.bt-tax-import')?.open||false;taxOptionsOpen=document.querySelector('.bt-tax-options')?.open||false;}
@@ -5606,6 +5642,7 @@ function rTax(){
   h+='<p class="bt360-footnote">'+(reconciliation.linked?'Linked to the same cycle in Archive. ':'Archive link needs review. ')+esc(reconciliation.issues.join(' · '))+'</p>';
   h+='<details class="research-help"><summary>Saved terms for this cycle</summary>'+renderTermsCycle(e)+'</details></div></details>';
  });
+ if(invalidPayments)h+='<p role="alert" class="close-warnings compact">Some saved payment histories need review. Tax totals may be incomplete until their actual receipts are verified.</p>';
  return h+'<p class="bt360-footnote">Bank-account rewards are often taxable interest; reporting varies. Check 1099-INT/1099-MISC and your actual records. A form threshold is not a tax exemption.</p>';
 }
 function dpSelect(key,label,options){return '<label class="research-filter">'+esc(label)+'<select aria-label="'+esc(label)+'" onchange="setDPFilter(\''+key+'\',this.value)">'+options.map(([v,t])=>'<option value="'+v+'"'+(dpFilters[key]===v?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>'}
@@ -5763,14 +5800,15 @@ function closeDepositResult(e,p){
  return {record:normalizeUserDatapoint({id:p.reportId||(p.reportId=dpId()),bank:e.bank,entryId:e.id,cycleOpened:e.opened||'',accountType:['personal','business'].includes(e.accountType)?e.accountType:identity.typeExplicit?(identity.type==='B'?'business':'personal'):'',method,outcome,eventDate:date,link,confirmedByUser:confirmed,confirmedAt:confirmed?td():'',createdAt:td(),updatedAt:td(),evidenceStage:'closure'})};
 }
 function closeCostsMarkup(e,p){
-  return '<div id="close-costs-preview">'+(window.BT360?.closureCosts?.(e,p.closeDate)||'')+'</div>';
+  return '<div id="close-costs-preview">'+(window.BT360?.closureCosts?.(e,p.closeDate,true)||'')+'</div>';
 }
 function updateCloseDatePreview(value){
   if(!closePrompt)return;
-  closePrompt.closeDate=value;
+  closePrompt.closeDate=value;closePrompt.simpleCloseConfirmed=false;const confirmed=document.getElementById('cp_closed_confirm');if(confirmed)confirmed.checked=false;
   const e=entries.find(entry=>entry.id===closePrompt.entryId);
   const preview=document.getElementById('close-costs-preview');
-  if(preview)preview.innerHTML=window.BT360?.closureCosts?.(e,value)||'';
+  if(preview)preview.innerHTML=window.BT360?.closureCosts?.(e,value,true)||'';
+  refreshStageReview('closure');
 }
 function rClose(){
   if(!closePrompt)return'';
@@ -5797,22 +5835,16 @@ function rClose(){
     if(p.error)h+='<p role="alert" class="close-warnings compact">'+esc(p.error)+'</p>';
     h+='<div class="close-review-actions"><button class="c-c" onclick="closeBack()">Back</button><button class="c-g" onclick="finishClose()">Save Closed</button></div>';
   }else if(p.step==='date'){
-    if(e?.bonusRecd){
-      const hold=window.BTFinancialRules?.closeHoldInfo(e);
-      const rule=window.btEvaluateAccount?.(e)?.close;
-      const risks=[];
-      if(hold&&p.closeDate<hold.reviewOn)risks.push('The saved offer has a hold through '+fD(hold.holdUntil)+'. Confirm with the bank whether closing could affect the bonus.');
-      else if(!hold&&daysUntilSafe(e)>0)risks.push('The saved offer may still have a waiting period. Confirm the bonus will not be taken back.');
-      if(rule?.status!=='ready')risks.push('Bonus retention or keep-open restrictions need review.');
+    if(e){
       h+='<h3>Record account closed</h3><div class="sub">Only use this after the bank confirms the account is closed. This updates BonusTracker, not your bank.</div>';
       h+='<label for="cp_date">Date the bank closed it</label><input type="date" id="cp_date" value="'+esc(p.closeDate||'')+'" oninput="updateCloseDatePreview(this.value)">';
       if(entryNeedsNegativeBalanceClosureAnswer(e)){
         h+='<label for="cp_negative_balance">Was there a negative balance at closing?</label><select id="cp_negative_balance" onchange="if(closePrompt)closePrompt.closedWithNegativeBalance=this.value===\'yes\'?true:this.value===\'no\'?false:null"><option value=""'+(typeof p.closedWithNegativeBalance!=='boolean'?' selected':'')+'>Choose</option><option value="no"'+(p.closedWithNegativeBalance===false?' selected':'')+'>No</option><option value="yes"'+(p.closedWithNegativeBalance===true?' selected':'')+'>Yes</option></select>';
       }
       h+=closeCostsMarkup(e,p);
-      if(risks.length)h+='<div class="close-warnings compact" role="note"><b>Check before closing</b>'+risks.slice(0,2).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>';
-      h+='<label class="bt-simple-check"><input type="checkbox" id="cp_monthly_checked" '+(p.monthlyFeeChecked?'checked ':'')+'onchange="if(closePrompt)closePrompt.monthlyFeeChecked=this.checked"><span>I checked fees and pending transactions</span></label>';
+      h+='<label class="bt-simple-check"><input type="checkbox" id="cp_monthly_checked" '+(p.monthlyFeeChecked?'checked ':'')+'onchange="if(closePrompt){closePrompt.monthlyFeeChecked=this.checked;refreshStageReview(\'closure\')}"><span>I checked monthly/companion fees and pending transactions</span></label>';
       h+='<label class="bt-simple-check"><input type="checkbox" id="cp_closed_confirm" '+(p.simpleCloseConfirmed?'checked ':'')+'onchange="if(closePrompt){closePrompt.simpleCloseConfirmed=this.checked;closePrompt.error=\'\'}"><span>The bank confirmed this account is closed</span></label>';
+      h+=lifecycleExceptionField(p,'closure',lifecycleCloseIssues(e,p.closeDate,p.monthlyFeeChecked));
       h+=renderCloseDepositResult(p);
       if(p.error)h+='<p role="alert" class="close-warnings compact">'+esc(p.error)+'</p>';
       h+='<div class="close-review-actions"><button class="c-c" onclick="cancelClose()">Cancel</button><button class="c-g" onclick="saveSimpleClose()">Save closure</button></div>';
@@ -5857,14 +5889,17 @@ function rRcv(){
   const p=rcvPrompt;
   if(!p)return'';
   let h='<div class="cbg" onclick="skipRcv()"><div class="rcv-box" role="dialog" aria-modal="true" aria-labelledby="rcv-title" onclick="event.stopPropagation()">';
-  h+='<h3 id="rcv-title">🎉 Bonus Received</h3><div class="sub">This marks '+esc(p.bank)+' as received. Requirement met and closing stay tracked as separate lifecycle steps.</div>';
-  h+='<label>Actual bonus amount ($)</label><input class="dd-input" type="number" min="0" step="0.01" id="rcv_amount" oninput="if(rcvPrompt)rcvPrompt.bonus=Number(this.value)" value="'+esc(String(p.bonus||0))+'" onclick="event.stopPropagation()">';
+  h+='<h3 id="rcv-title">Record bonus payment</h3><div class="sub">Record an actual posted amount for '+esc(p.bank)+'. Partial payments do not complete the reward.</div>';
+  h+='<label>Actual bonus amount ($)</label><input class="dd-input" type="number" min="0" step="0.01" id="rcv_amount" oninput="stageDraftChanged(\'payment\',\'bonus\',Number(this.value))" value="'+esc(String(p.bonus||0))+'" onclick="event.stopPropagation()">';
   if(p.fromCandidate)h+='<p class="sub">Possible payout only. Review before confirming. The Tax tab will display the confirmed amount and date for review.</p>';
-  h+='<label>Bonus Received Date</label><input class="dd-input" type="date" id="rcv_date" oninput="if(rcvPrompt)rcvPrompt.date=this.value" value="'+(p.date||'')+'" onclick="event.stopPropagation()">';
-  h+='<label>Requirement Met Date</label><input class="dd-input" type="date" id="rcv_req_date" oninput="if(rcvPrompt)rcvPrompt.reqDate=this.value" value="'+(p.reqDate||'')+'" onclick="event.stopPropagation()">';
-  h+='<label>Triggering DD / Method</label><input class="dd-input" id="rcv_dp" oninput="if(rcvPrompt)rcvPrompt.dp=this.value" value="'+esc(p.dp||'')+'" placeholder="e.g. Employer DD, ACH push, debit transactions" onclick="event.stopPropagation()">';
+  h+='<label>Bonus Received Date</label><input class="dd-input" type="date" id="rcv_date" max="'+td()+'" oninput="stageDraftChanged(\'payment\',\'date\',this.value)" value="'+(p.date||'')+'" onclick="event.stopPropagation()">';
+  h+='<label>Requirement Met Date</label><input class="dd-input" type="date" id="rcv_req_date" readonly value="'+(p.reqDate||'')+'" onclick="event.stopPropagation()">';
+  h+='<label for="rcv_mode">Payment status</label><select id="rcv_mode" onchange="stageDraftChanged(\'payment\',\'paymentMode\',this.value)"><option value=""'+(!p.paymentMode?' selected':'')+'>Choose</option><option value="partial"'+(p.paymentMode==='partial'?' selected':'')+'>Partial payment — more expected</option><option value="final"'+(p.paymentMode==='final'?' selected':'')+'>All reward components paid</option></select>';
+  h+='<label class="bt-simple-check"><input type="checkbox" id="rcv_confirmed" '+(p.confirmed?'checked ':'')+'onchange="rcvPrompt.confirmed=this.checked"><span>I confirm this actual amount and posting date. Final means every reward component was paid.</span></label>';
+  h+=lifecycleExceptionField(p,'payment',[...lifecyclePaymentIssues(entries.find(e=>e.id===p.entryId),p.date),...(p.paymentMismatch?['Actual total differs from selected reward.']:[])]);
+  h+='<details class="bt-stage-terms"><summary>Optional payment details</summary><label for="rcv_component">Reward component</label><input class="dd-input" id="rcv_component" maxlength="120" value="'+esc(p.component||'')+'" oninput="rcvPrompt.component=this.value" placeholder="e.g. checking or companion reward"><label for="rcv_dp">Triggering DD / Method</label><input class="dd-input" id="rcv_dp" oninput="if(rcvPrompt)rcvPrompt.dp=this.value" value="'+esc(p.dp||'')+'" placeholder="e.g. Employer DD, ACH push, debit transactions" onclick="event.stopPropagation()"></details>';
   if(p.error)h+='<p class="bt3655-field-error" role="alert" id="rcv-clear-error" tabindex="-1">'+esc(p.error)+'</p>';
-  h+='<div class="crow"><button class="c-c" onclick="skipRcv()">Cancel</button>'+(p.hasExisting?'<button class="c-r" onclick="confirmClearRcv()">Clear</button>':'')+'<button class="c-g" onclick="rcvSubmit()">Save</button></div>';
+  h+='<div class="crow"><button class="c-c" onclick="skipRcv()">Cancel</button>'+(p.paymentId?'<button class="c-r" onclick="confirmVoidPayment()">Void</button>':p.hasExisting?'<button class="c-r" onclick="confirmClearRcv()">Clear</button>':'')+'<button class="c-g" onclick="rcvSubmit()">Save</button></div>';
   h+='</div></div>';
   return h
 }
@@ -6003,7 +6038,12 @@ function rReqMet(){
   if(!p)return'';
   let h='<div class="cbg" onclick="skipReq()"><div class="rcv-box" role="dialog" aria-modal="true" aria-labelledby="req-title" onclick="event.stopPropagation()">';
   h+='<h3 id="req-title">Requirement completed</h3><div class="sub" id="req-help">When did you finish every requirement for '+esc(p.bank)+'? This will not mark the bonus as paid.</div>';
-  h+='<label for="req_date">Completion date</label><input class="dd-input" type="date" id="req_date" max="'+td()+'" aria-describedby="req-help'+(p.error?' req-date-error':'')+'"'+(p.error?' aria-invalid="true"':'')+' oninput="if(reqPrompt){reqPrompt.date=this.value;reqPrompt.error=\'\';reqPrompt.warningReviewed=false;this.removeAttribute?.(\'aria-invalid\');this.setAttribute?.(\'aria-describedby\',\'req-help\');document.getElementById(\'req-date-error\')?.remove?.()}" value="'+esc(p.date||'')+'" onclick="event.stopPropagation()">';
+  h+='<label for="req_date">Completion date</label><input class="dd-input" type="date" id="req_date" max="'+td()+'" aria-describedby="req-help'+(p.error?' req-date-error':'')+'"'+(p.error?' aria-invalid="true"':'')+' oninput="if(reqPrompt){reqPrompt.date=this.value;reqPrompt.confirmed=false;const confirm=document.getElementById(\'req_confirmed\');if(confirm)confirm.checked=false;reqPrompt.error=\'\';reqPrompt.warningReviewed=false;this.removeAttribute?.(\'aria-invalid\');this.setAttribute?.(\'aria-describedby\',\'req-help\');document.getElementById(\'req-date-error\')?.remove?.();refreshStageReview(\'requirements\')}" value="'+esc(p.date||'')+'" onclick="event.stopPropagation()">';
+  const entry=entries.find(e=>e.id===p.entryId);
+  const rules=entry?.financialRules?.requirements||[];
+  h+='<details class="bt-stage-terms"><summary>Applicable reward requirements</summary><p>Confirm only the selected reward and applicable alternatives, including qualifying sources/counts, recurring periods, balance/standing and companion conditions.</p><ul>'+rules.map(r=>{const due=btRequirementDeadlineContext(entry,r);return '<li>'+esc(r.text)+(due.confirmed?' · '+esc('Recorded deadline '+fD(due.date)):'')+'</li>'}).join('')+'</ul>'+(!rules.length?'<p>'+esc(entry?.completeBonusText||'Saved offer requirements need verification.')+'</p>':'')+'</details>';
+  h+='<label class="bt-simple-check"><input type="checkbox" id="req_confirmed" '+(p.confirmed?'checked ':'')+'onchange="reqPrompt.confirmed=this.checked"><span>I confirm this actual completion date and that all applicable bonus requirements were met.</span></label>';
+  h+=lifecycleExceptionField(p,'requirements',lifecycleRequirementIssues(entry,p.date));
   if(p.error)h+='<p class="bt3655-field-error" role="alert" id="req-date-error">'+esc(p.error)+'</p>';
   h+='<div class="crow"><button type="button" class="c-c" onclick="skipReq()">Cancel</button>'+(p.hasExisting?'<button type="button" class="c-r" onclick="confirmClearReqMet()">Clear</button>':'')+'<button type="button" class="c-g" onclick="reqSubmit()">Save date</button></div>';
   h+='</div></div>';
@@ -6257,6 +6297,14 @@ function saveEntry(){
   if(modal._verifiedLink&&window.btVerifiedImportCheck?.(d)===false){alert('Reviewed terms changed during save projection. No entry was saved; use the regular JSON review.');return false;}
   const financial=window.BTFinancialRules?.validate(d);
   if(d.schemaVersion===3&&!d.financialRules||financial&&!financial.ok)return modalError('general','Financial rules need verification before saving. '+(financial?.issues.map(x=>x.message).join(' ')||'Structured rules are missing.'))
+  const original=modal._edit?entries.find(e=>e.id===modal.id):null;
+  if(d.opened&&(!archiveDateValid(d.opened)||d.opened>td()))return modalError('general','Use an actual opening date, today or earlier, or leave this as an unopened draft.');
+  if(!modal._entryFileImport&&['reqMet','bonusRecd','closed'].some(k=>String(d[k]||'')!==String(original?.[k]||'')))return modalError('general','Record or correct requirements, payments and closure separately through their actual-event reviews.');
+  if(d.opened&&(!original||original.opened!==d.opened)){
+    const issues=lifecycleOpeningIssues(d),reason=String(modal._openingExceptionReason||'').trim().slice(0,1000);
+    if(issues.length&&!reason)return modalError('general','Verify the offer and enrollment, or enter why you are recording the actual opening before those checks are resolved.');
+    if(issues.length||reason){d.lifecycleReview={...(original?.lifecycleReview||{})};lifecycleRecordReview(d,'opening',d.opened,reason,issues);}
+  }
   if(!modal._edit){
     d.churnDecisionConfirmedAt=d.churnDecisionConfirmedAt||td();
     d.churnDecisionSource=d.churnDecisionSource||'recorded-rule';
@@ -6352,6 +6400,7 @@ function normalizeNewCycleData(d,existing){
   next.analyzerHistory=normalizeAnalyzerHistoryList(d.analyzerHistory&&d.analyzerHistory.length?d.analyzerHistory:existing.analyzerHistory);
   next.history=normalizeEntryHistoryList(d.history&&d.history.length?d.history:existing.history);
   next.previousCycles=Array.isArray(existing.previousCycles)?existing.previousCycles.slice():[];
+  delete next.bonusPayments;if(d.lifecycleReview)next.lifecycleReview=deepCopy(d.lifecycleReview);else delete next.lifecycleReview;
   return normalizeLifecycleEntry(next);
 }
 function chooseMatch(id){
@@ -6562,7 +6611,7 @@ function startCloseFlow(id,preferredMode='actual'){
     bank:e.bank,
     bonus:e.bonus||0,
     step:'date',
-    closeDate:td(),
+    closeDate:'',
     bonusDate:e.bonusRecd||'',
     reqDate:e.reqMet||'',
     gotFull:true,
@@ -6629,16 +6678,17 @@ function saveSimpleClose(){
   const p=closePrompt;
   if(!p||p.step!=='date')return;
   const e=entries.find(x=>x.id===p.entryId);
-  if(!e||!e.bonusRecd)return;
+  if(!e)return;
   closeCollectDateFields();
   if(!archiveDateValid(p.closeDate)||p.closeDate>td()||(e.opened&&p.closeDate<e.opened)){
     p.error='Enter the actual closing date, between opening and today.';R();return;
   }
-  if(entryNeedsNegativeBalanceClosureAnswer(e)&&typeof p.closedWithNegativeBalance!=='boolean'){
-    p.error='Select whether the account closed with a negative balance.';R();return;
-  }
   if(!p.simpleCloseConfirmed){p.error='Confirm that the bank actually closed this account.';R();return;}
-  p.error='';
+  const issues=lifecycleCloseIssues(e,p.closeDate,p.monthlyFeeChecked);
+  if(entryNeedsNegativeBalanceClosureAnswer(e)&&typeof p.closedWithNegativeBalance!=='boolean')issues.push('Negative-balance closure condition still needs review.');
+  const reason=lifecycleExceptionReason(p,'closure');
+  if(issues.length&&!reason){p.error='Resolve the closing checks, or record the actual bank closure with an exception reason.';R();return;}
+  p.exceptionReason=reason;p.stageCloseIssues=issues;p.error='';
   finishClose();
 }
 function closeBack(){
@@ -6656,11 +6706,13 @@ function finishClose(){
   if(!p)return;
   const e=entries.find(x=>x.id===p.entryId);
   if(!e)return;
+  if(!lifecycleReviewValid(e)||!bonusPaymentLedgerValid(e)){alert('Saved history needs verification before recording closure.');return false;}
   if(!archiveDateValid(p.closeDate)||p.closeDate>td()){alert('Use a valid actual close date, today or earlier.');return}
+  if(p.simpleCloseConfirmed){const issues=lifecycleCloseIssues(e,p.closeDate,p.monthlyFeeChecked);if(entryNeedsNegativeBalanceClosureAnswer(e)&&typeof p.closedWithNegativeBalance!=='boolean')issues.push('Negative-balance closure condition still needs review.');if(issues.length&&!String(p.exceptionReason||'').trim()){p.error='Resolve the closing checks or enter the actual closure exception reason.';R();return false;}p.stageCloseIssues=issues;}
   const projected=closeCycleForSave(e,p);
   if(projected.opened&&!archiveDateValid(projected.opened)){alert('Use the actual opening date or leave it blank if unknown.');return}
   if(projected.opened&&dB(projected.opened,p.closeDate)<0){alert('Close date cannot be before the opened date.');return}
-  if(projected.bonus>0&&!projected.bonusRecd){alert('Confirm the bonus received date or correct the actual bonus amount.');return}
+  if(!p.simpleCloseConfirmed&&projected.bonus>0&&!projected.bonusRecd){alert('Confirm the bonus received date or correct the actual bonus amount.');return}
   const report=closeDepositResult(e,p);
   if(report.error){p.error=report.error;R();return false;}
   const beforeEntries=deepCopy(entries),beforeStorage=window.BTPersistence.capture(localStorage,getBackupStorageKeys());
@@ -6670,7 +6722,7 @@ function finishClose(){
   entries=entries.map(x=>{
     if(x.id===p.entryId){
       x={...x,...projected};
-      if(entryNeedsNegativeBalanceClosureAnswer(x))x.closedWithNegativeBalance=!!p.closedWithNegativeBalance;
+      if(entryNeedsNegativeBalanceClosureAnswer(x))x.closedWithNegativeBalance=typeof p.closedWithNegativeBalance==='boolean'?p.closedWithNegativeBalance:null;
       if(!p.simpleCloseConfirmed)x.bonus=Number(p.actualBonus||0);
       if(!p.simpleCloseConfirmed&&Number(p.actualBonus||0)>0){
         x.bonusRecd=p.bonusDate||x.bonusRecd||'';
@@ -6678,8 +6730,9 @@ function finishClose(){
       }
       if(!p.simpleCloseConfirmed&&p.dp)x.dataPoint=p.dp;
       x.monthlyFeeChecked=!!p.monthlyFeeChecked;
-      x.feeChecked=true;
-      appendEntryHistory(x,'actual_close','Closed '+fD(p.closeDate)+(x.bonusRecd?' · bonus received '+fD(x.bonusRecd):'')+(entryNeedsNegativeBalanceClosureAnswer(x)?(' · negative balance: '+(x.closedWithNegativeBalance?'yes':'no')):'')+'.');
+      if(!p.simpleCloseConfirmed)x.feeChecked=true;
+      if(p.simpleCloseConfirmed)lifecycleRecordReview(x,'closure',p.closeDate,p.exceptionReason,p.stageCloseIssues||[]);
+      appendEntryHistory(x,'actual_close','Closed '+fD(p.closeDate)+(x.bonusRecd?' · bonus received '+fD(x.bonusRecd):'')+(entryNeedsNegativeBalanceClosureAnswer(x)?(' · negative balance: '+(typeof x.closedWithNegativeBalance==='boolean'?(x.closedWithNegativeBalance?'yes':'no'):'unknown')):'')+'.');
       return normalizeLifecycleEntry(x)
     }
     return x
@@ -6692,8 +6745,6 @@ function finishClose(){
   closePrompt=null;
   expanded=e2?e2.id:null;
   if(e2&&isNonRepeatableEntry(e2)){
-    normalizeNonRepeatableEntry(e2);
-    sv(SK,entries);
     cfm={title:'Closed & Archived',msg:e2.bank+' closed on '+fD(p.closeDate)+'.\n\nArchive status: Non-repeatable offer.\nNo churn countdown or reopen date was created.\n\nUndo is available for 60 seconds at the bottom of the app.',green:true,confirmLabel:'OK',action:()=>{cfm=null;R()}};
   }else{
     const recordedNextCycle=e2&&churnEligibilityValidation(e2).ok?churnReadyDate(e2):'';
@@ -6701,7 +6752,7 @@ function finishClose(){
     cfm={title:'Closed Saved',msg:(e2?e2.bank:'This bank')+' closed on '+fD(p.closeDate)+'.\n\nNext bonus review: '+nextCycleLabel+'.\nStatus: '+(e2?status(e2):'Waiting to Churn')+'.\n\nUndo is available for 60 seconds at the bottom of the app.',green:true,confirmLabel:'OK',action:()=>{cfm=null;R()}};
   }
   const issues=archiveHistoryIssues(e2);
-  if(p.simpleCloseConfirmed)cfm.msg=(e2?.bank||'Account')+' closed on '+fD(p.closeDate)+'.'+(e2&&churnEligibilityValidation(e2).ok&&churnReadyDate(e2)?'\nNext bonus review: '+fD(churnReadyDate(e2))+'.':'\nNext bonus review: Add eligibility rule.')+'\nYou can undo this change for 60 seconds.';
+  if(p.simpleCloseConfirmed)cfm.msg=(e2?.bank||'Account')+' closed on '+fD(p.closeDate)+'.'+(p.exceptionReason?' Review the unresolved closure facts.':'')+(e2&&churnEligibilityValidation(e2).ok&&churnReadyDate(e2)?'\nNext bonus review: '+fD(churnReadyDate(e2))+'.':'\nNext bonus review: Add eligibility rule.')+'\nYou can undo this change for 60 seconds.';
   else cfm.msg+='\n\nHistory: '+(issues.length?'Incomplete — '+issues.join('; ')+'.':'Core records saved locally.')+'\nSave a new backup file to iCloud Drive to keep this update.';
   if(report.record){
     saveUserDatapoints([report.record,...loadUserDatapoints().filter(x=>x.id!==report.record.id)]);
@@ -6743,6 +6794,7 @@ function finishStillOpen(){
     if(x.id===p.entryId){
       x.closed='';
       x.closedWithNegativeBalance=null;
+      if(x.lifecycleReview){const review={...x.lifecycleReview};delete review.closure;x.lifecycleReview=review;}
       x.feeChecked=false;
           appendEntryHistory(x,'still_open','Removed closed date '+(oldClosed?fD(oldClosed):'')+'.');
       return normalizeLifecycleEntry(x)
@@ -6911,60 +6963,94 @@ function toggleDDChip(m){if(!ddPrompt)return;const i=ddPrompt.sel.indexOf(m);if(
 function submitDD(){if(!ddPrompt)return;const c=document.getElementById('dd_custom');const all=[...ddPrompt.sel];if(c&&c.value)c.value.split(',').forEach(x=>{const t=x.trim();if(t)all.push(t)});all.forEach(m=>addDD(ddPrompt.bank,m,ddPrompt.bonus,td()));ddPrompt=null;R()}
 function skipDD(){ddPrompt=null;R()}
 function confirmMarkReceived(id){const e=entries.find(x=>x.id===id);if(!e)return;cfm={title:e.bonusRecd?'Update Bonus Received?':'Mark Bonus Received?',msg:(e.bonusRecd?'Update the bonus received date for ':'Mark the bonus as received for ')+e.bank+'?\n\nYou can review received date, requirement met date, and the triggering method before saving.',green:true,action:()=>{cfm=null;openRcv(id)}};R()}
-function openRcv(id,candidate=null){const e=entries.find(x=>x.id===id);if(!e)return;const observed=candidate&&Number(candidate.amount)>0&&Number.isFinite(candidate.posted);rcvPrompt={entryId:id,bank:e.bank,date:observed?new Date(candidate.posted*1000).toISOString().slice(0,10):e.bonusRecd||td(),reqDate:e.reqMet||'',dp:e.dataPoint||'',bonus:observed?Number(candidate.amount):e.bonus||0,fromCandidate:!!observed,hasExisting:!!e.bonusRecd};R()}
+function openRcv(id,candidate=null,paymentId=''){
+  const e=entries.find(x=>x.id===id);if(!e)return;
+  const rows=bonusPaymentLedger(e),observed=candidate&&Number(candidate.amount)>0&&Number.isFinite(candidate.posted);
+  const selected=paymentId&&paymentId!=='new'?rows.find(x=>x.id===paymentId):paymentId!=='new'&&e.bonusRecd?rows.find(x=>x.final):null;
+  if(paymentId&&paymentId!=='new'&&!selected)return;
+  const originalLegacy=!rows.length&&e.bonusRecd&&paymentId!=='new';
+  rcvPrompt={entryId:id,bank:e.bank,date:selected?.date||(observed?new Date(candidate.posted*1000).toISOString().slice(0,10):originalLegacy?e.bonusRecd:''),
+    reqDate:e.reqMet||'',dp:e.dataPoint||'',bonus:selected?selected.amountCents/100:observed?Number(candidate.amount):originalLegacy?e.bonus:(rows.length?0:e.bonus||0),
+    fromCandidate:!!observed,hasExisting:!!e.bonusRecd,paymentId:selected?.id||'',additional:paymentId==='new',
+    paymentMode:selected?(selected.final?'final':'partial'):originalLegacy?'final':'',component:selected?.component||'',confirmed:false,exceptionReason:''};R();
+}
 window.btReviewBonusCandidate=(id,candidate)=>openRcv(id,candidate);
+function confirmVoidPayment(){
+  const p=rcvPrompt,e=entries.find(x=>x.id===p?.entryId),row=bonusPaymentLedger(e).find(x=>x.id===p?.paymentId);
+  if(!row)return;
+  rcvPrompt=null;cfm={title:'Void incorrect payment?',msg:'This marks the selected '+fM(row.amountCents/100)+' receipt dated '+fD(row.date)+' as incorrect, not deleted. Tax totals and final-payment confirmation will be updated. Actual history is preserved.',confirmLabel:'Void receipt',onCancel:()=>{rcvPrompt=p},action:()=>{
+    cfm=null;const current=entries.find(x=>x.id===p.entryId),same=bonusPaymentLedger(current).find(x=>x.id===row.id);
+    if(!same||JSON.stringify(same)!==JSON.stringify(row)){rcvPrompt=p;alert('The payment changed; reopen its review.');R();return}
+    const before=deepCopy(entries);let saved=null;try{
+      saved=window.BTPersistence.capture(localStorage,getBackupStorageKeys());
+      entries=entries.map(item=>{if(item.id!==p.entryId)return item;item.bonusPayments=bonusPaymentLedger(item,true).map(x=>x.id===row.id?{...x,final:false,voidedAt:new Date().toISOString()}:x);item.bonusRecd='';item.bonusPayments=item.bonusPayments.map(x=>({...x,final:false}));if(item.lifecycleReview){const review={...item.lifecycleReview};delete review.payment;item.lifecycleReview=review;}appendEntryHistory(item,'bonus_payment_voided',fM(row.amountCents/100)+' receipt on '+fD(row.date)+' marked incorrect. Final reward needs explicit reconfirmation.');return normalizeLifecycleEntry(item)});
+      const changed=entries.find(x=>x.id===p.entryId);syncProfileEventsFromEntry(changed);refreshSavedReqFromEntry(changed);
+      entries=sortE(entries);if(sv(SK,entries)!==true)throw Error('Payment void not verified');
+      cfm={title:'Receipt voided',msg:'The incorrect payment is retained in history and no longer counted in tax totals. Confirm final payment again when applicable.',green:true,confirmLabel:'OK',action:()=>{cfm=null;R()}};
+    }catch(err){let restored=!!saved;if(saved)try{window.BTPersistence.rollback(localStorage,saved)}catch{restored=false}entries=before;rcvPrompt=p;alert(restored?'Payment void was not saved. Previous records restored.':'Payment void could not be verified. Export a backup before retrying.');}R();
+  }};R();
+}
 function rcvNext(){}
 function rcvSubmit(){
-  const p=rcvPrompt;
-  if(!p)return;
-  const d=document.getElementById('rcv_date');
-  const r=document.getElementById('rcv_req_date');
-  const dp=document.getElementById('rcv_dp');
-  if(d)p.date=d.value;
-  if(r)p.reqDate=r.value;
-  if(dp)p.dp=dp.value;
-  const amt=document.getElementById('rcv_amount');if(amt)p.bonus=Number(amt.value);
-  if(!Number.isFinite(p.bonus)||p.bonus<=0){alert('Review and confirm the actual bonus amount.');return}
-  if(!p.date){alert('Received date required');return}
+  const p=rcvPrompt;if(!p)return false;
+  const d=document.getElementById('rcv_date'),dp=document.getElementById('rcv_dp'),amt=document.getElementById('rcv_amount'),mode=document.getElementById('rcv_mode'),confirm=document.getElementById('rcv_confirmed'),component=document.getElementById('rcv_component');
+  if(d)p.date=d.value;if(dp)p.dp=dp.value;if(amt)p.bonus=Number(amt.value);if(mode)p.paymentMode=mode.value;if(confirm)p.confirmed=confirm.checked;if(component)p.component=component.value;
+  const fail=message=>{p.error=message;R();return false};
+  const cents=Math.round(Number(p.bonus)*100);
+  if(!Number.isSafeInteger(cents)||cents<=0||Math.abs(Number(p.bonus)-cents/100)>0.000001)return fail('Enter the actual positive amount in dollars and cents.');
+  if(!archiveDateValid(p.date)||p.date>td())return fail('Enter the actual payment posting date, today or earlier.');
+  if(!p.confirmed||!['partial','final'].includes(p.paymentMode))return fail('Confirm the actual payment amount and date, then choose partial or final payment.');
   const e=entries.find(x=>x.id===p.entryId);
-  const warnings=bonusReceiveWarnings(e,p.date);
-  if(p.reqDate&&p.date&&dB(p.reqDate,p.date)<0)warnings.push('Requirement met date is after the bonus received date.');
-  if(e?.opened&&p.reqDate&&dB(e.opened,p.reqDate)<0)warnings.push('Requirement met date is before the opened date.');
-  if(warnings.length&&!p.warningReviewed){
-    rcvPrompt=null;
-    cfm={title:'Review Bonus Received',msg:'Review these notes before saving:\n\n- '+Array.from(new Set(warnings)).join('\n- '),green:true,confirmLabel:'Save Anyway',action:()=>{cfm=null;rcvPrompt=p;p.warningReviewed=true;rcvSubmit()}};
-    R();
-    return
+  if(!e)return fail('Account not found. Reopen the payment review.');
+  if(!bonusPaymentLedgerValid(e)||!lifecycleReviewValid(e))return fail('The saved payment history or stage review needs verification before changing it.');
+  const issues=lifecyclePaymentIssues(e,p.date);
+  const reason=lifecycleExceptionReason(p,'payment');
+  if(issues.length&&!reason)return fail('Resolve prior checks, or give an explicit actual-payment exception reason. A payment does not establish the requirements completion date.');
+  let ledger=bonusPaymentLedger(e,true).map(x=>({...x}));
+  const selectedReward=Number(e.financialRules?.bonus?.amount??e.bonus);
+  const useLedger=Array.isArray(e.bonusPayments)||p.paymentMode==='partial'||p.additional||!!p.paymentId||(!!e.financialRules&&Number(p.bonus)!==selectedReward);
+  if(useLedger){
+    if(!ledger.length&&e.bonusRecd&&p.additional)ledger.push({id:'legacy-'+e.bonusRecd,date:e.bonusRecd,amountCents:Math.round(Number(e.bonus)*100),component:'Previously recorded payment',final:false});
+    const existing=p.paymentId&&ledger.find(x=>x.id===p.paymentId&&!x.voidedAt);
+    if(p.paymentId&&!existing)return fail('This payment changed. Reopen it before editing.');
+    const label=String(p.component||'').trim().slice(0,120);
+    if(ledger.some(x=>!x.voidedAt&&x.id!==p.paymentId&&x.date===p.date&&x.amountCents===cents&&(!label||!x.component||String(x.component).trim().toLowerCase()===label.toLowerCase())))return fail('This amount and date are already recorded. Review that payment, or name a distinct reward component.');
+    if(!existing&&ledger.length>=200)return fail('Payment history is full; review saved payments before adding another.');
+    const row={id:existing?.id||'pay-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),date:p.date,amountCents:cents,component:label,final:p.paymentMode==='final'};
+    if(p.paymentMode==='final'||p.additional)ledger=ledger.map(x=>({...x,final:false}));
+    ledger=ledger.filter(x=>x.id!==row.id).concat(row);
+    if(ledger.filter(x=>x.final&&!x.voidedAt).length>1)return fail('Only one explicitly final payment may be recorded.');
+    const final=ledger.find(x=>x.final&&!x.voidedAt);if(final&&ledger.some(x=>!x.voidedAt&&x.date>final.date))return fail('Final payment date cannot precede a later saved payment.');
   }
-  p.warningReviewed=false;
-  const beforeEntries=deepCopy(entries),beforeStorage=window.BTPersistence.capture(localStorage,getBackupStorageKeys());
+  const total=useLedger?ledger.filter(x=>!x.voidedAt).reduce((a,x)=>a+x.amountCents,0):cents;
+  if(!Number.isSafeInteger(total))return fail('Actual payment total exceeds the supported exact-cent range.');
+  p.paymentMismatch=!!(e.financialRules&&p.paymentMode==='final'&&Number.isFinite(selectedReward)&&total!==Math.round(selectedReward*100));
+  if(p.paymentMismatch){issues.push('Actual total differs from the selected source reward. Verify the tier or bank-confirmed final amount.');if(!reason)return fail('Explain why the actual final total differs from the selected reward before recording it as an exception.');}
+  const beforeEntries=deepCopy(entries);let beforeStorage=null;
   try{
-  entries=entries.map(e=>{
-    if(e.id===p.entryId){
-      e.bonusRecd=p.date;
-      e.bonus=p.bonus;
-      e.reqMet=p.reqDate||e.reqMet||'';
-      if(p.dp)e.dataPoint=p.dp;
-      appendEntryHistory(e,'bonus_received','Bonus received '+fD(p.date)+(p.reqDate?' · requirement met '+fD(p.reqDate):'')+'.');
-      return normalizeLifecycleEntry(e)
-    }
-    return e
-  });
-  const e2=entries.find(e=>e.id===p.entryId);
-  if(e2&&p.dp&&Number(e2.bonus||0)>0)addDD(e2.bank,p.dp,Number(e2.bonus||0),p.date,{entryId:e2.id,accountType:e2.accountType,note:'Auto-saved from bonus received flow'});
-  if(e2){syncProfileEventsFromEntry(e2);refreshSavedReqFromEntry(e2)}
-  entries=sortE(entries);sv(SK,entries);
-  rcvPrompt=null;
-  cfm={title:'Bonus Received Saved',msg:(e2?e2.bank:'This bank')+' received date saved for '+fD(p.date)+'.',green:true,confirmLabel:'Review experience',action:()=>{cfm=null;reviewCycleExperience(p.entryId,'bonus')}};
-  cfm.msg+='\n\nCycle history saved on this device. Save a new backup file to iCloud Drive to keep this update.';
+    beforeStorage=window.BTPersistence.capture(localStorage,getBackupStorageKeys());
+    entries=entries.map(item=>{
+      if(item.id!==p.entryId)return item;
+      if(useLedger){item.bonusPayments=ledger;item.bonusRecd=ledger.find(x=>x.final&&!x.voidedAt)?.date||'';if(item.financialRules)item.bonus=selectedReward;}
+      else{item.bonusRecd=p.date;item.bonus=Number(p.bonus);}
+      if(p.dp)item.dataPoint=p.dp;
+      lifecycleRecordReview(item,'payment',p.date,reason,issues);
+      appendEntryHistory(item,p.paymentMode==='final'?'bonus_received':'bonus_payment_partial',fM(cents/100)+' posted '+fD(p.date)+(p.paymentMode==='final'?' · all reward components confirmed.':' · more reward components expected.'));
+      return normalizeLifecycleEntry(item);
+    });
+    const e2=entries.find(item=>item.id===p.entryId);
+    if(e2&&p.dp&&p.paymentMode==='final')addDD(e2.bank,p.dp,bonusPaidAmount(e2),p.date,{entryId:e2.id,accountType:e2.accountType,note:'Auto-saved from confirmed bonus payment'});
+    if(e2){syncProfileEventsFromEntry(e2);refreshSavedReqFromEntry(e2)}
+    entries=sortE(entries);if(sv(SK,entries)!==true)throw Error('Payment persistence not verified');
+    rcvPrompt=null;
+    cfm={title:p.paymentMode==='partial'?'Partial payment saved':'Bonus Received Saved',msg:(e2?e2.bank:'This bank')+' payment saved for '+fD(p.date)+'. '+(p.paymentMode==='partial'?'More payments expected; the final reward remains unconfirmed.':reason?'Actual payment recorded; resolve the saved review before normal closure.':'All reward components confirmed.')+'\n\nCycle history saved on this device. Save a new backup file to iCloud Drive.',green:true,confirmLabel:p.paymentMode==='final'?'Review experience':'OK',action:()=>{cfm=null;if(p.paymentMode==='final')reviewCycleExperience(p.entryId,'bonus');else R()}};
+    R();return true;
   }catch(error){
-    let restored=true;
-    try{window.BTPersistence.rollback(localStorage,beforeStorage)}catch{restored=false}
+    let restored=!!beforeStorage;
+    if(beforeStorage)try{window.BTPersistence.rollback(localStorage,beforeStorage)}catch{restored=false}
     entries=beforeEntries;rcvPrompt=p;cfm=null;window.btCloudBackupChanged?.();
-    alert(restored?'Bonus payment was not saved. Previous records were restored. Keep this review open and retry.':'Bonus payment could not be verified. Keep this page open and export a backup before retrying.');
-    R();return false;
+    return fail(restored?'Bonus payment was not saved. Previous records were restored. Keep this review open and retry.':'Bonus payment could not be verified. Keep this page open and export a backup before retrying.');
   }
-  R();return true;
 }
 // Keep milestone clearing transactional across account, archived terms and companion history.
 function atomicClearMilestone(p,field){
@@ -6979,6 +7065,8 @@ function atomicClearMilestone(p,field){
     entries=entries.map(item=>{
       if(item.id!==p.entryId)return item;
       item[field]='';
+      if(field==='bonusRecd'&&Array.isArray(item.bonusPayments))item.bonusPayments=item.bonusPayments.map(x=>({...x,final:false}));
+      if(item.lifecycleReview){const reviews={...item.lifecycleReview};delete reviews[field==='reqMet'?'requirements':'payment'];item.lifecycleReview=reviews;}
       appendEntryHistory(item,field==='reqMet'?'req_met_cleared':'bonus_received_cleared',
         field==='reqMet'?'Cleared requirement met date.':'Cleared bonus received date.');
       return normalizeLifecycleEntry(item);
@@ -7004,7 +7092,7 @@ function confirmClearRcv(){
   if(!p)return;
   const id=p.entryId, bank=p.bank;
   rcvPrompt=null;
-  cfm={title:'Clear Bonus Received?',msg:'Clear the bonus received date for '+bank+'?\n\nThis can change status, tax tracking, and close timing. Requirement Met date will stay unless you clear it separately.',confirmLabel:'Clear',onCancel:()=>{rcvPrompt=p},action:()=>{cfm=null;rcvPrompt={...p,entryId:id,bank,hasExisting:true,error:''};clearRcv()}};
+  cfm={title:'Clear Bonus Received?',msg:'Clear the bonus received date for '+bank+'?\n\nThis changes the final payment confirmation and close timing. Saved partial payment records remain in tax history; a legacy single receipt date is cleared. Requirement Met stays unless cleared separately.',confirmLabel:'Clear',onCancel:()=>{rcvPrompt=p},action:()=>{cfm=null;rcvPrompt={...p,entryId:id,bank,hasExisting:true,error:''};clearRcv()}};
   R()
 }
 function clearRcv(){
@@ -7021,6 +7109,116 @@ function clearRcv(){
   R();return true;
 }
 function skipRcv(){rcvPrompt=null;R()}
+// Stage review is deliberately read-only until a confirmed actual event is saved.
+function stageDraftChanged(stage,key,value){
+  const p=stage==='payment'?rcvPrompt:reqPrompt;
+  if(!p)return;p[key]=value;p.confirmed=false;p.paymentMismatch=false;
+  const node=document.getElementById(stage==='payment'?'rcv_confirmed':'req_confirmed');if(node)node.checked=false;
+  refreshStageReview(stage);
+}
+function lifecycleOpeningIssues(e){
+  const issues=[];
+  if(!archiveDateValid(e?.opened)||e.opened>td())issues.push('Actual account opening date is missing or invalid.');
+  const financial=window.BTFinancialRules?.validate(e);
+  const eligibility=window.BTEligibilityGate?.validate?.(e);
+  const legacyVerified=e?.schemaVersion===2&&eligibility?.ok&&e.promoSourceUrl&&e.feeScheduleSourceUrl&&e.termsVerifiedAt&&String(e.tcSourceRaw||'').trim().length>=120;
+  if(!financial?.ok||(financial.mode!=='structured'&&!legacyVerified))issues.push('Verify the exact enrolled offer and fee terms.');
+  else if(!eligibility?.ok)issues.push('Verify the offer eligibility rules.');
+  const enrollment=e?.financialRules?.payout?.window?.basis==='enrollment'||(e?.financialRules?.requirements||[]).some(r=>r.timing?.basis==='enrollment')||
+    (e?.eligibilityRules||[]).some(r=>r.basis==='offer-enrollment'&&!r.anchorDate&&r.anchorFallback!=='account-opened');
+  if(enrollment){
+    const dates=[e.offerEnrollmentDate,e.couponEnrollmentDate].filter(Boolean);
+    if(!dates.length||new Set(dates).size!==1||dates.some(x=>!archiveDateValid(x)||x>td()))issues.push('Record the actual offer enrollment date.');
+  }
+  return issues;
+}
+function lifecycleRequirementIssues(e,date){
+  const issues=lifecycleOpeningIssues(e);
+  if(date)issues.push(...reqMetWarnings(e,date));
+  // Overall completion is not an actual date for each individual requirement.
+  // Earlier independently completed steps (or unchosen alternatives) cannot be
+  // labelled late by comparing them with this final date. Exact per-rule
+  // deadlines are displayed in the confirmation; recorded checks are not
+  // converted into invented completion dates.
+  return [...new Set(issues)];
+}
+function lifecyclePriorIssues(e){
+  if(!e)return ['Account record unavailable.'];
+  const issues=[];
+  if(!archiveDateValid(e.opened)||e.opened>td())issues.push('Actual opening date needs review.');
+  if(!archiveDateValid(e.reqMet)||e.reqMet>td())issues.push('Actual requirements completion date still needs review.');
+  if(e.lifecycleReview?.opening?.mode==='exception'&&lifecycleOpeningIssues(e).length)issues.push('Review the unresolved opening/offer facts.');
+  if(e.lifecycleReview?.requirements?.mode==='exception')issues.push('Review the unresolved requirements confirmation.');
+  if(e.reqMet&&e.bonusRecd&&e.reqMet>e.bonusRecd)issues.push('Requirement completion is after payment.');
+  return issues;
+}
+window.btLifecyclePriorIssues=lifecyclePriorIssues;
+function lifecyclePaymentIssues(e,date){
+  return [...new Set([...lifecycleOpeningIssues(e),...lifecyclePriorIssues(e),...(date?bonusReceiveWarnings(e,date):[]),...(archiveDateValid(e?.reqMet)&&archiveDateValid(date)&&date<e.reqMet?['Payment was posted before recorded requirement completion.']:[])])];
+}
+function lifecycleMonthlyFeeNeedsReview(e){
+  if(e?.monthlyFeeChecked)return false;
+  const structured=window.BTFinancialRules?.summarize(e);
+  if(structured?.mode==='structured')return structured.feeRisk===true;
+  if(e?.monthlyFeeNoMonthlyServiceFee||/^(no|none)$/i.test(String(e?.monthlyFeeYNText||'').trim()))return false;
+  return /(?:yes|monthly|maintenance|service)\b|\$[1-9]/i.test(String(e?.monthlyFeeYNText||'')+' '+String(e?.avoidMonthlyFeeText||''));
+}
+window.btLifecycleMonthlyFeeNeedsReview=lifecycleMonthlyFeeNeedsReview;
+function lifecycleCloseIssues(e,date,checked){
+  const projected={...e,monthlyFeeChecked:!!checked};
+  const issues=[...lifecyclePriorIssues(e)];
+  if(!e?.bonusRecd)issues.push('Bonus payment is not confirmed complete.');
+  if(e?.lifecycleReview?.payment?.mode==='exception')issues.push('Review the unresolved payment confirmation.');
+  const ready=window.btEvaluateAccount?.(projected)?.close;
+  if(ready?.status!=='ready')issues.push('Bonus retention, payout or hold conditions are not cleared.');
+  issues.push(...closeRiskWarnings(projected,date));
+  if(lifecycleMonthlyFeeNeedsReview(projected))issues.push('Check monthly/companion fees and pending activity before closing.');
+  return [...new Set(issues)];
+}
+function lifecycleReviewValid(e){
+  const value=e?.lifecycleReview;
+  return value===undefined||!!value&&typeof value==='object'&&!Array.isArray(value)&&Object.entries(value).every(([k,x])=>['opening','requirements','payment','closure'].includes(k)&&x&&typeof x==='object'&&archiveDateValid(x.date)&&['confirmed','exception'].includes(x.mode)&&typeof x.reason==='string'&&Array.isArray(x.issues)&&x.issues.every(i=>typeof i==='string'));
+}
+function lifecycleRecordReview(e,stage,date,reason,issues=[]){
+  const value=String(reason||'').trim().slice(0,1000);
+  e.lifecycleReview={...(e.lifecycleReview||{}),[stage]:{date,mode:value?'exception':'confirmed',reason:value,issues:value?[...issues]:[]}};
+  if(value)appendEntryHistory(e,'stage_exception',stage+' recorded as actual event on '+fD(date)+'; review needed: '+value+' · '+issues.join('; '));
+}
+function stageReviewWarnings(issues){
+  return issues.length?'<div class="close-warnings compact" role="note"><b>Review before advancing</b>'+issues.map(x=>'<span>• '+esc(x)+'</span>').join('')+'</div>':'';
+}
+function refreshStageReview(stage){
+  const prompt=stage==='requirements'?reqPrompt:stage==='payment'?rcvPrompt:closePrompt;
+  const host=document.getElementById(stage+'_stage_review');
+  if(!prompt||!host)return;
+  const entry=entries.find(e=>e.id===prompt.entryId);
+  const issues=stage==='requirements'?lifecycleRequirementIssues(entry,prompt.date):stage==='payment'?[...lifecyclePaymentIssues(entry,prompt.date),...(prompt.paymentMismatch?['Actual total differs from selected reward.']:[])]:lifecycleCloseIssues(entry,prompt.closeDate,prompt.monthlyFeeChecked);
+  const prior=!!host.firstElementChild;
+  host.innerHTML=stageReviewWarnings(issues);
+  const details=host.nextElementSibling;
+  if(details?.classList?.contains('bt-stage-exception')){
+    if(issues.length)details.open=true;
+    else if(prior&&!prompt.exceptionReason)details.open=false;
+  }
+}
+function lifecycleExceptionField(prompt,stage,issues){
+  const control=stage==='requirements'?'reqPrompt':stage==='payment'?'rcvPrompt':'closePrompt';
+  return '<div id="'+stage+'_stage_review">'+stageReviewWarnings(issues)+'</div>'+
+    '<details class="bt-stage-exception"'+(issues.length||prompt.exceptionReason?' open':'')+'><summary>Already happened / details unresolved</summary><label>Why are you recording this actual event before the checks are resolved?</label><textarea rows="2" maxlength="1000" id="'+stage+'_exception_reason" oninput="'+control+'.exceptionReason=this.value" placeholder="Actual bank confirmation or reason for missing details">'+esc(prompt.exceptionReason||'')+'</textarea><small>Actual dates are saved; the unresolved checks remain visible.</small></details>';
+}
+function lifecycleExceptionReason(p,stage){const control=document.getElementById(stage+'_exception_reason');return String(control?control.value:p.exceptionReason||'').trim().slice(0,1000)}
+function lifecycleReviewPanel(e){
+  const groups=[];
+  if(!lifecycleReviewValid(e))return '<section class="bt3810-card bt-stage-review" role="alert"><h3>Review needed</h3><p>Saved stage review history could not be verified. Preserve the record and review the backup.</p></section>';
+  if(e.opened&&(!e.closed&&!e.reqMet&&!e.bonusRecd||e.lifecycleReview?.opening?.mode==='exception')){const issues=lifecycleOpeningIssues(e);if(issues.length)groups.push({name:'Opening / offer review',issues,reason:e.lifecycleReview?.opening?.reason});}
+  for(const [stage,label] of [['requirements','Requirements'],['payment','Payment'],['closure','Closure']]){
+    const x=e.lifecycleReview?.[stage];if(x?.mode==='exception')groups.push({name:label+' review',issues:x.issues||[],reason:x.reason});
+  }
+  if(e.bonusRecd&&!e.closed&&!e.reqMet&&!groups.some(x=>x.name==='Requirements review'))groups.push({name:'Requirements review',issues:['Actual completion date not recorded.']});
+  if(!bonusPaymentLedgerValid(e))groups.push({name:'Payment record review',issues:['Saved payment history cannot be verified.']});
+  if(!groups.length)return '';
+  return '<section class="bt3810-card bt-stage-review" aria-label="Lifecycle follow-up"><h3>Review needed</h3>'+groups.map(g=>'<p><b>'+esc(g.name)+'</b> · '+esc(g.issues[0]||'Confirm actual details.')+'</p><details><summary>Review details</summary><ul>'+g.issues.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+(g.reason?'<p>'+esc(g.reason)+'</p>':'')+'</details>').join('')+(!e.closed?'<button type="button" class="bt360-link" onclick="startCloseFlow('+esc(JSON.stringify(e.id))+')">Already closed? Record actual closure</button>':'')+'</section>';
+}
 function reqMetInputError(value){
   const raw=String(value||'').trim();
   if(!raw)return 'Enter the actual date all requirements were completed.';
@@ -7045,16 +7243,25 @@ function reqMetWarnings(e,date){
   if(!date)w.push('Requirement met date is blank.');
   if(date&&isFutureDate(date))w.push('Requirement met date is in the future.');
   if(e?.opened&&date&&dB(e.opened,date)<0)w.push('Requirement met date is before the opened date.');
-  for(const r of e?.financialRules?.requirements||[]){const period=window.BTFinancialRules?.waitingRequirementPeriod?.(e,r);if(period?.until&&date&&date<period.until)w.push('The saved '+period.days+'-day account-standing period ends '+fD(period.until)+'. Confirm the bank allowed completion before that date.');}
-  for(const period of window.BTFinancialRules?.bonusBalancePeriods(e,td())||[]){
-    if(date&&(!period.end||date<=period.end))w.push(period.end?'The saved balance period runs through '+fD(period.end)+'. Verify completion with the bank.':'Record the qualifying funding date to calculate the balance period.');
+  const periods=window.BTFinancialRules?.bonusBalancePeriods(e,td())||[];
+  for(const r of e?.financialRules?.requirements||[]){
+    // The current schema records source wording, not a typed selected branch
+    // for an either/or requirement. Never impose unchosen minimum periods.
+    const text=String(r.text||'')+' '+(String(r.evidence?.quote||'').length<=320?String(r.evidence?.quote||''):'');
+    // A choice of qualifying account or source does not remove a shared hold.
+    const alternative=/\b(?:either|one of the following|any one of|alternative option)\b[^.]{0,300}\b(?:maintain|keep|hold|receive|make|deposit|enroll|open|complete)\b[^.]{0,300}\bor\s+(?:you may\s+)?(?:maintain|keep|hold|receive|make|deposit|enroll|open|complete)\b/i.test(text);
+    if(alternative)continue;
+    const wait=window.BTFinancialRules?.waitingRequirementPeriod?.(e,r);
+    if(wait?.until&&date&&date<wait.until)w.push('The saved '+wait.days+'-day account-standing period ends '+fD(wait.until)+'. Confirm the bank allowed completion before that date.');
+    const period=window.BTFinancialRules?.balanceMeasurementWindow?.(e,r)||periods.find(p=>p.requirementId===r.id);
+    if(period&&date&&(!period.end||date<=period.end))w.push(period.end?'The saved balance period runs through '+fD(period.end)+'. Verify completion with the bank.':'Record the qualifying funding date to calculate the balance period.');
   }
   if(e?.bonusRecd&&date&&dB(date,e.bonusRecd)<0)w.push('Requirement met date is after the bonus received date.');
   if(e?.closed&&date&&dB(date,e.closed)<0)w.push('Requirement met date is after the closed date.');
   return w
 }
 function confirmMarkReqMet(id){const e=entries.find(x=>x.id===id);if(!e)return;cfm={title:e.reqMet?'Update Requirement Met?':'Mark Requirement Met?',msg:(e.reqMet?'Update the requirement met date for ':'Mark requirements complete for ')+e.bank+'?\n\nThis stops requirement/funding timers from controlling the main card status, but bonus received stays separate.',green:true,action:()=>{cfm=null;openReqMet(id)}};R()}
-function openReqMet(id){const e=entries.find(x=>x.id===id);if(!e)return;reqPrompt={entryId:id,bank:e.bank,date:e.reqMet||'',hasExisting:!!e.reqMet};R()}
+function openReqMet(id){const e=entries.find(x=>x.id===id);if(!e)return;reqPrompt={entryId:id,bank:e.bank,date:e.reqMet||'',hasExisting:!!e.reqMet,confirmed:false,exceptionReason:''};R()}
 function reqSubmit(){
   const p=reqPrompt;
   if(!p)return false;
@@ -7065,19 +7272,19 @@ function reqSubmit(){
   p.error='';
   const e=entries.find(x=>x.id===p.entryId);
   if(!e)return showReqMetInputError('This account was not found. Close the review and reopen the account.');
+  if(!lifecycleReviewValid(e))return showReqMetInputError('Saved stage review history needs verification before editing it.');
   // Editing an already-confirmed date must not create duplicate history or
   // re-save an unchanged bank record. Give a visible, actionable response.
-  if(e.reqMet===p.date){
+  if(e.reqMet===p.date&&e.lifecycleReview?.requirements?.mode!=='exception'){
     reqPrompt=null;
     cfm={title:'Already saved',msg:'Requirements were already marked complete on '+fD(p.date)+'. You can record the bonus when it reaches your account.',green:true,confirmLabel:'OK',action:()=>{cfm=null;R()}};
     R();return true;
   }
-  const warnings=reqMetWarnings(e,p.date);
-  if(warnings.length&&!p.warningReviewed){
-    reqPrompt=null;
-    cfm={title:'Review Requirement Met',msg:'Review these notes before saving:\n\n- '+warnings.join('\n- '),green:true,confirmLabel:'Save Anyway',action:()=>{cfm=null;reqPrompt=p;p.warningReviewed=true;reqSubmit()}};
-    R();return false;
-  }
+  const checked=document.getElementById('req_confirmed');if(checked)p.confirmed=checked.checked;
+  const issues=lifecycleRequirementIssues(e,p.date);
+  const reason=lifecycleExceptionReason(p,'requirements');
+  if(!p.confirmed)return showReqMetInputError('Confirm the actual completion date and applicable requirements before saving.');
+  if(issues.length&&!reason)return showReqMetInputError('Review the missing facts and enter an actual-event exception reason if the bank already confirmed completion.');
   const beforeEntries=deepCopy(entries);
   let beforeStorage=null;
   try{
@@ -7085,6 +7292,7 @@ function reqSubmit(){
     entries=entries.map(item=>{
       if(item.id!==p.entryId)return item;
       item.reqMet=p.date;
+      lifecycleRecordReview(item,'requirements',p.date,reason,issues);
       appendEntryHistory(item,'req_met','Requirement met '+fD(p.date)+'.');
       return normalizeLifecycleEntry(item);
     });
@@ -7094,7 +7302,7 @@ function reqSubmit(){
     if(sv(SK,entries)!==true)throw Error('Requirement persistence not verified');
     p.warningReviewed=false;
     reqPrompt=null;
-    cfm={title:'Requirements saved',msg:'Requirements completed on '+fD(p.date)+'. Your bonus is not marked as paid. Next: record the payment when it arrives.',green:true,confirmLabel:hasDirectDepositRequirement(e2)?'Review deposit result':'OK',action:()=>{cfm=null;if(hasDirectDepositRequirement(e2))reviewCycleExperience(p.entryId,'requirement');else R()}};
+    cfm={title:'Requirements saved',msg:'Requirements completed on '+fD(p.date)+'. Your bonus is not marked as paid. '+(reason?'Follow-up: resolve the saved review before normal progression.':'Next: record the payment when it arrives.')+'',green:true,confirmLabel:hasDirectDepositRequirement(e2)?'Review deposit result':'OK',action:()=>{cfm=null;if(hasDirectDepositRequirement(e2))reviewCycleExperience(p.entryId,'requirement');else R()}};
     R();return true;
   }catch(error){
     let restored=!!beforeStorage;
@@ -7518,9 +7726,10 @@ function validateBackupStorageShapes(snapshot){
     else if(opaque.has(key))valid=Array.isArray(value)||backupObject(value);
     else if(key===PHONE_KEY)valid=Array.isArray(value)&&value.every(row=>backupObject(row)||(Array.isArray(row)&&row.length>0&&typeof row[0]==='string'));
     else if(key===BK_KEY||key===COMMUNITY_DP_SEED_KEY)valid=typeof value==='string';
+    if(valid&&key===SK)valid=value.every(row=>savedAccountCycles(row).every(c=>bonusPaymentLedgerValid(c)&&lifecycleReviewValid(c)));
     if(valid&&key===REQ_KEY)valid=Object.values(value).every(backupObject);
     if(valid&&key===OFFER_HIST_KEY)valid=Object.values(value).every(rows=>Array.isArray(rows)&&rows.every(backupObject));
-    if(valid&&key===TC_ARCHIVE_KEY)valid=Object.values(value).every(bucket=>backupObject(bucket)&&(bucket.current==null||backupObject(bucket.current))&&(bucket.versions===undefined||Array.isArray(bucket.versions)&&bucket.versions.every(backupObject)));
+    if(valid&&key===TC_ARCHIVE_KEY)valid=Object.values(value).every(bucket=>backupObject(bucket)&&(bucket.current==null||backupObject(bucket.current)&&bonusPaymentLedgerValid(bucket.current)&&lifecycleReviewValid(bucket.current))&&(bucket.versions===undefined||Array.isArray(bucket.versions)&&bucket.versions.every(row=>backupObject(row)&&bonusPaymentLedgerValid(row)&&lifecycleReviewValid(row))));
     if(valid&&key==='bt_tc_entry_sources_v3')valid=Object.values(value).every(backupObject);
     if(!valid)backupInvalid('Backup has invalid saved '+(({
       [SK]:'account records',[DD_KEY]:'direct-deposit methods',[DP_USER_KEY]:'personal datapoints',[COMMUNITY_DP_KEY]:'community datapoints',
@@ -7821,12 +8030,13 @@ function csvCell(value){
 }
 function csvRow(values){return values.map(csvCell).join(',')}
 function buildTaxCSV(yr){
+  if(entries.flatMap(savedAccountCycles).some(e=>!bonusPaymentLedgerValid(e)))throw Error('Tax export stopped: saved payment history needs review.');
   const yrE=taxEntriesForYear(yr),rows=[csvRow(['Bank','Bonus','Received','Opened','Closed','Data Point','Account ID','Record source'])];
-  yrE.forEach(e=>rows.push(csvRow([e.bank,e.bonus,fD(e.bonusRecd),fD(e.opened),e.closed?fD(e.closed):'',e.dataPoint||'',e.id||e._taxParentId||'',e._taxPriorCycle?'Prior cycle':'Current account'])));
+  yrE.forEach(e=>rows.push(csvRow([e.bank,e.bonus,fD(e.bonusRecd),fD(e.opened),e.closed?fD(e.closed):'',e.dataPoint||'',e.id||e._taxParentId||'',(e._taxPriorCycle?'Prior cycle':'Current account')+(e._taxPaymentId?' · payment component':'')])));
   rows.push('',csvRow(['Total',yrE.reduce((sum,e)=>sum+(e.bonus||0),0),'','','','','','']));
   return rows.join('\r\n')+'\r\n'
 }
-function exportCSV(yr){const csv=buildTaxCSV(yr),blob=new Blob([csv],{type:'text/csv;charset=utf-8'});downloadBlob(blob,'BonusTracker_'+yr+'.csv')}
+function exportCSV(yr){try{const csv=buildTaxCSV(yr),blob=new Blob([csv],{type:'text/csv;charset=utf-8'});downloadBlob(blob,'BonusTracker_'+yr+'.csv')}catch(error){alert(error.message||'Tax export stopped. Review actual receipts.');return false}}
 function promptExportYear(){const raw=window.prompt('Enter the year you want to export:', String(taxYear||new Date().getFullYear()));if(raw===null)return;const yr=parseInt(String(raw).trim(),10);if(!Number.isFinite(yr)||yr<1900||yr>2100){alert('Please enter a valid 4-digit year.');return}exportCSV(yr)}
 function loadFeed(){feedLoading=true;R();fetch('https://api.allorigins.win/get?url='+encodeURIComponent('https://www.doctorofcredit.com/category/bank-account-bonuses/feed/')).then(r=>r.json()).then(d=>{const p=new DOMParser(),x=p.parseFromString(d.contents,'text/xml'),items=x.querySelectorAll('item');feedItems=[];items.forEach((it,i)=>{if(i>=12)return;feedItems.push({title:it.querySelector('title')?.textContent||'',link:it.querySelector('link')?.textContent||'',date:it.querySelector('pubDate')?.textContent||''})});feedLoading=false;R()}).catch(()=>{feedItems=null;feedLoading=false;R()})}
 entries=sortE(entries); // First visible render is owned by BT360 at the end of the script bundle.

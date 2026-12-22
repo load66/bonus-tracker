@@ -186,6 +186,8 @@
       if(reached===null)return{code:dl!==null&&dl<=0?STAGES.ELIGIBLE:STAGES.COOLDOWN,raw,timer:null,kind:''};
       return{code:reached?STAGES.ELIGIBLE:STAGES.COOLDOWN,raw,timer:null,kind:''};
     }
+    if(!e.opened&&!e.reqMet&&!e.bonusRecd)return{code:STAGES.ACTION_NEEDED,raw,timer:null,kind:'review',reviewReason:'Confirm actual opening date'};
+    if(e.lifecycleReview?.requirements?.mode==='exception'||e.lifecycleReview?.payment?.mode==='exception')return{code:STAGES.ACTION_NEEDED,raw,timer:null,kind:'review',reviewReason:'Confirm unresolved lifecycle facts'};
     const financial=window.BTFinancialRules?.validate(e);
     if(financial&&!financial.ok)return{code:STAGES.ACTION_NEEDED,raw,timer:null,kind:'review',reviewReason:'Financial rules need review'};
     const timer=nextStageTimer(e),kind=timer?timerCategorySemantic(timer):'';

@@ -160,7 +160,7 @@ setTimeout(()=>{
     const receivedForm=sandbox.rRcv();
     const reqInput=receivedForm.match(/id="rcv_req_date"[^>]*value="([^"]*)"/);
     assert(reqInput&&reqInput[1]==='','Rendered bonus receipt form silently filled the unknown requirements date');
-    run('rcvPrompt.date="2026-10-10";rcvPrompt.reqDate="";rcvPrompt.bonus=200;rcvSubmit()');
+    run('rcvPrompt.date="2026-10-10";rcvPrompt.reqDate="";rcvPrompt.bonus=200;rcvPrompt.confirmed=true;rcvPrompt.paymentMode="final";rcvPrompt.exceptionReason="Bank confirmed actual payment; completion date unknown";rcvSubmit()');
     const received=liveEntries().find(e=>e.id==='EVT-P-01');
     assert(received&&received.bonusRecd==='2026-10-10'&&received.reqMet==='','Saving a received bonus fabricated requirements completion');
     run('closePrompt='+JSON.stringify({entryId:'EVT-P-01',bank:'Synthetic Event Bank',closeDate:'2026-10-12',actualBonus:200,bonusDate:'2026-10-10',reqDate:'',monthlyFeeChecked:false,dp:''})+';finishClose()');
@@ -186,12 +186,12 @@ setTimeout(()=>{
     const noPayoutHoldProof=decisionFor({earlyCloseFee:0,closeRestrictionType:'payout-only',earlyTerminationFeeText:'No early closing fee.',closeRuleText:''});
     assert(noPayoutHoldProof.close.status!=='ready','Payout-only claim without source wording is not verified');
     const noReqDate={bank:'Synthetic Paid Payout Only',opened:'2026-01-01',bonusRecd:'2026-05-01',reqMet:'',earlyCloseFee:0,closeRestrictionType:'payout-only',closeRuleBasis:'bonus',closeRuleText:'Keep the account open until the bonus posts.',earlyTerminationFeeText:'No early closing fee.',customTimers:[]};
-    assert(sandbox.btEvaluateAccount(noReqDate).close.status==='ready','Do not invent a requirements date for a payout-only rule');
-    assert(sandbox.closeReadiness(noReqDate).label!=='Do Not Close Yet','Payout-only closure rule cannot require a nonexistent fee confirmation');
+    assert(sandbox.btEvaluateAccount(noReqDate).close.status!=='ready'&&!noReqDate.reqMet,'Missing actual requirement completion needs review, not an invented date');
+    assert(sandbox.btLifecyclePriorIssues(noReqDate).some(x=>x.includes('requirements')),'Prior-stage review is separate from retired closing service fee confirmation');
     assert(sandbox.closeReadiness({...noReqDate,earlyTerminationFeeText:''}).label===sandbox.closeReadiness(noReqDate).label,
        'Deleting only the historical fee wording cannot change closure readiness');
     for(const wording of ['No early closing fee unless restricted.', 'No monthly fee when closing.', 'No early closing fee after ninety days.']){
-      const result=decisionFor({...noReqDate,earlyTerminationFeeText:wording});
+      const result=decisionFor({...noReqDate,reqMet:'2026-02-01',earlyTerminationFeeText:wording});
       assert(result.close.status==='ready','Fee-only wording cannot alter otherwise documented retention readiness: '+wording);
     }
     for(const bonusRecd of ['unknown','2026-02-30'])assert(decisionFor({...noReqDate,bonusRecd}).close.status!=='ready','Invalid payout date cleared closure');

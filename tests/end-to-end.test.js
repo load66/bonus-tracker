@@ -41,7 +41,7 @@ setTimeout(()=>{
     assert.equal(staged.status,'review');
     assert.equal(run('entries.length'),0,'Import review cannot create an account');
     assert.equal(run('modal.monthlyFeeChecked'),false,'Import requires a fresh fee review');
-    assert.equal(run('saveEntry()'),true);
+    run("modal._openingExceptionReason='Synthetic actual account opening; legacy enrolled terms need review'");assert.equal(run('saveEntry()'),true);
     assert.equal(run('entries.length'),1);
     const id=run('entries[0].id');assert.ok(id);
     sandbox.testId=id;
@@ -59,10 +59,10 @@ setTimeout(()=>{
     run(`(function(){${reqHandler}}).call({value:'2026-04-01'});R()`);
     assert.match(run('rReqMet()'),/value="2026-04-01"/,'Redraw must retain the unsaved date draft');
     assert.equal(run('entries[0].reqMet'),'','Typing must not save a milestone');
-    run('reqSubmit();cfm=null');
+    run("reqPrompt.confirmed=true;reqPrompt.exceptionReason='Synthetic bank confirmed actual completion before source review';reqSubmit();cfm=null");
     assert.equal(run('entries[0].reqMet'),'2026-04-01');
-    assert.equal(run('btLifecycleStageForEntry(entries[0]).code'),'AWAITING_BONUS');
-    run("openRcv(testId);rcvPrompt.date='2026-04-15';rcvPrompt.reqDate='2026-04-01';rcvSubmit();cfm=null");
+    assert.equal(run('btLifecycleStageForEntry(entries[0]).code'),'ACTION_NEEDED');
+    run("openRcv(testId);rcvPrompt.date='2026-04-15';rcvPrompt.reqDate='2026-04-01';rcvPrompt.paymentMode='final';rcvPrompt.confirmed=true;rcvPrompt.exceptionReason='Synthetic confirmed payment with legacy review outstanding';rcvSubmit();cfm=null");
     assert.equal(run('entries[0].bonusRecd'),'2026-04-15');
     assert.match(run('buildTaxCSV(2026)'),/Verification Bank/,'Tax must include a received bonus on an open account');
     assert.doesNotMatch(run('buildTaxCSV(2025)'),/Verification Bank/);
@@ -97,7 +97,7 @@ setTimeout(()=>{
     // Exercise the opposite eligibility branch through the real save/close path.
     sandbox.oneTime={kind:'BonusTrackerEntry',entry:{...entry,bank:'One Time Verification Bank',bonus:0,churn:'',churnable:false,churnability:'not-repeatable',churnBasis:'',sourceEligibilityBasis:'',churnPeriodValue:0,churnPeriodUnit:'',eligibilityEvidenceText:'This bonus is available once per lifetime.',customTimers:[]}};
     run("btStageEntryPayload(btParseEntryFileText(JSON.stringify(oneTime),'one-time.json'),'entry-file','one-time.json')");
-    assert.equal(run('saveEntry()'),true);
+    run("modal._openingExceptionReason='Synthetic actual account opening; legacy enrolled terms need review'");assert.equal(run('saveEntry()'),true);
     run("var oneTimeId=entries.find(e=>e.bank==='One Time Verification Bank').id;startCloseFlow(oneTimeId);closePrompt.closeDate=td();closeNext();closeNext();closeNext();finishClose();cfm=null");
     assert.equal(run("entries.find(e=>e.id===oneTimeId).archived"),true,'Non-repeatable account must archive');
     assert.equal(run("!!nextReopen(entries.find(e=>e.id===oneTimeId))"),false,'Non-repeatable account must not invent eligibility');
@@ -120,7 +120,7 @@ setTimeout(()=>{
     const richEntry={...entry,bank:'Rich JSON Verification Bank',opened:'2026-06-01',monthlyFeeYNText:'Yes',monthlyFeeAmountText:'$15',monthlyFeeFrequency:'monthly',monthlyFeeWaiverType:'balance',monthlyFeeWaiverAmountText:'$1,500',monthlyFeeWaiverText:'Maintain $1,500 daily balance OR receive qualifying deposits each month.',avoidMonthlyFeeText:'Required savings retains $100; its $5 fee is waived at $100.',completeBonusText:'Receive qualifying deposits in each of three monthly periods.',earlyTerminationFeeText:'A $25 early-close fee applies within 90 days.',promoCodeText:'TEST-ONLY',fundingAmountText:'Maintain $1,500 for 60 days.',eligibilityRules:[{id:'bonus-12m',basis:'bonus-received',periodValue:12,periodUnit:'months',scope:'consumer-checking',evidenceText:entry.eligibilityEvidenceText,evidenceSource:'official-promotion-terms'}],tcSourceRaw:'Rich JSON Verification Bank checking promotion. '+entry.eligibilityEvidenceText+' Complete qualifying deposits in each of three monthly periods within 90 calendar days. '+entry.closeRuleText,customTimers:[{text:'Deposit period 2',startDate:'2026-07-01',date:'2026-07-31',daysRequired:30,done:false}]};
     sandbox.richPayload={kind:'BonusTrackerEntry',schemaVersion:2,verification:{promoSourceUrl:'https://example-bank.test/promo',feeScheduleSourceUrl:'https://example-bank.test/fees',termsVerifiedAt:'2026-10-13'},entry:richEntry};
     run("btStageEntryPayload(btParseEntryFileText(JSON.stringify(richPayload),'rich-json.json'),'entry-file','rich-json.json')");
-    assert.equal(run('saveEntry()'),true);
+    run("modal._openingExceptionReason='Synthetic actual account opening; legacy enrolled terms need review'");assert.equal(run('saveEntry()'),true);
     const richSaved=JSON.parse(run("JSON.stringify(entries.find(e=>e.bank==='Rich JSON Verification Bank'))"));
     for(const key of ['monthlyFeeAmountText','monthlyFeeFrequency','monthlyFeeWaiverType','monthlyFeeWaiverAmountText','monthlyFeeWaiverText','avoidMonthlyFeeText','completeBonusText','earlyTerminationFeeText','promoCodeText','fundingAmountText','tcSourceRaw'])assert.equal(richSaved[key],richEntry[key],'Strict JSON round trip lost '+key);
     assert.equal(richSaved.eligibilityRules[0].scope,'consumer-checking');
