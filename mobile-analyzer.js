@@ -1,8 +1,8 @@
-/* Release marker v3.8.41 — direct bank details and cached eligibility projections. */
+/* Release marker v3.8.42 — direct bank details and cached eligibility projections. */
 /* Bonus Tracker v3.6.94 — mobile analyzer viewport and scroll guard. */
 (function(){
   'use strict';
-  const VER='3.8.41';
+  const VER='3.8.42';
   let lastOverlay=null;
   function syncVisualViewport(){
     const vv=window.visualViewport;

@@ -1938,6 +1938,26 @@ async function exercise(name,engine,url){
     await page.screenshot({path:path.join(output,name+'-v362-data-390.png')});
     await page.evaluate(()=>{window.bt366GroupData=undefined;R()});
     check('Data defaults to simple bank sections',await page.locator('button.dp-head').count()>0&&await page.locator('.dp-head .dp-account-type').count()===0);
+    check('bank summaries distinguish my confirmed and public reported evidence',await page.locator('.dp-bank-evidence-summary').first().innerText().then(t=>t.includes('My confirmed')&&t.includes('Community')&&t.includes('dated public')));
+    await page.waitForFunction(()=>!BTCommunityEvidence.busy);
+    const dpBeforePublic=await page.evaluate(()=>getBackupStorageKeys().map(k=>[k,localStorage.getItem(k)]));
+    await page.evaluate(async()=>{
+      const native=window.fetch,at='2026-10-11T16:00:00Z',doc='https://www.doctorofcredit.com/knowledge-base/list-methods-banks-count-direct-deposits/',reddit='https://www.reddit.com/r/churning/search/?q=Bank%20Bonus%20Weekly&restrict_sr=1&sort=new';
+      const snapshot={schemaVersion:1,checkedAt:at,sources:[{id:'doc',url:doc,status:'ok',checkedAt:at,lastSuccessfulAt:at},{id:'reddit',url:reddit,status:'restricted',checkedAt:at,lastSuccessfulAt:null}],reports:[{id:'doc-index-0123456789abcdef',bank:'Wells Fargo',method:'Synthetic Index Sender → Wells Fargo',outcome:'failed',link:doc+'#Wells_Fargo',checkedAt:'2026-10-11',firstSeenAt:'2026-10-11'}]};
+      window.fetch=(input,opts)=>String(input).includes('data/community-evidence.json')?Promise.resolve(new Response(JSON.stringify(snapshot),{status:200,headers:{'Content-Type':'application/json'}})):native(input,opts);
+      try{await BTCommunityEvidence.refresh();}finally{window.fetch=native}
+      R();
+    });
+    check('public source coverage shows actual publisher check and restricted Reddit access',await page.locator('.dp-public-status').innerText().then(t=>t.includes('Daily publisher index checked')&&t.includes('Reddit automated access restricted')));
+    check('public index report retains unknown event date and audience',await page.evaluate(()=>getCommunityDatapoints().some(x=>x.id==='doc-index-0123456789abcdef'&&x.eventDate===''&&x.accountType===''&&x.publicIndex)));
+    await page.evaluate(async()=>{
+      const native=window.fetch;
+      window.fetch=(input,opts)=>String(input).includes('data/community-evidence.json')?Promise.resolve(new Response('unavailable',{status:503})):native(input,opts);
+      try{await BTCommunityEvidence.refresh();}finally{window.fetch=native}
+      R();
+    });
+    check('public evidence outage retains prior snapshot and private records',await page.locator('.dp-public-status').innerText().then(t=>t.includes('Previously loaded and saved reports remain available'))&&await page.evaluate(before=>getCommunityDatapoints().some(x=>x.id==='doc-index-0123456789abcdef')&&JSON.stringify(getBackupStorageKeys().map(k=>[k,localStorage.getItem(k)]))===JSON.stringify(before),dpBeforePublic));
+
     if(!await page.locator('.research-filters').evaluate(x=>x.open))await page.locator('.research-filters > summary').click();
     await button('Show individual reports').click();
     check('individual reports show only method and outcome',await page.locator('.bt366-dp-item').count()>0&&await page.locator('.bt366-dp-item .dp-account-type').count()===0);
@@ -1952,6 +1972,10 @@ async function exercise(name,engine,url){
     await page.getByPlaceholder('Search bank, method, or note...').fill('Wells Fargo');
     await page.locator('button.dp-head').first().click();
     check('community report shows method outcome and source without metadata',await page.locator('.research-report').first().innerText().then(t=>t.includes('Counted')&&t.includes('View source')&&!t.includes('Source checked')&&!t.includes('Bonus paid'))&&await page.locator('.research-dates').count()===0);
+    const downloadedIndex=page.locator('.research-report').filter({hasText:'Synthetic Index Sender'});
+    check('auto-fetched publisher index notes are labeled unknown-date and cannot be edited/deleted',
+      await downloadedIndex.innerText().then(t=>t.includes('Publisher index')&&t.includes('outcome date unknown')&&t.includes('View source'))&&await downloadedIndex.locator('.research-report-manage').count()===0);
+
     check('datapoints no longer offers account deletion',await page.getByRole('button',{name:'Delete bank',exact:true}).count()===0);
     await page.getByText('More filters and saved notes',{exact:true}).click();
     await page.getByLabel('Result',{exact:true}).selectOption('worked');

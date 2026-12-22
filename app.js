@@ -1,7 +1,7 @@
 /* Version 3.5.2: retired Finance, preserved canonical BonusTracker. */
 const SK='bt_e_v4',TK='bt_t_v4',DD_KEY='bt_dd_methods',REQ_KEY='bt_bank_reqs',BK_KEY='bt_last_backup',PHONE_KEY='bt_phone_book_v1',DP_USER_KEY='bt_user_datapoints_v1',COMMUNITY_DP_KEY='bt_community_datapoints_v1',COMMUNITY_DP_SEED_KEY='bt_community_datapoints_seed_v2',PROFILE_EVT_KEY='bt_profile_events_v1';
 
-const APP_VERSION='3.8.41';
+const APP_VERSION='3.8.42';
 // Remove only obsolete Finance UI preferences; never clear Tracker or backups.
 try{localStorage.removeItem('bt_finance_hide_v2');localStorage.removeItem('bt_finance_tx_filter')}catch{}
 try{window.BT_APP_VERSION=APP_VERSION}catch{}
@@ -2674,8 +2674,13 @@ function loadCommunityDatapoints(){
 }
 function saveCommunityDatapoints(rows){sv(COMMUNITY_DP_KEY,(rows||[]).map(normalizeCommunityDatapoint).filter(x=>x.bank&&x.method));try{localStorage.setItem(COMMUNITY_DP_SEED_KEY,'doc_v2')}catch{}}
 function getCommunityDatapoints(){
- const saved=loadCommunityDatapoints().filter(x=>!untouchedCommunitySeed(x));
- return [...saved,...(window.BTCommunityCatalog?.reports||[]).map(normalizeCommunityDatapoint)];
+ const saved=loadCommunityDatapoints().filter(x=>!untouchedCommunitySeed(x)),curated=(window.BTCommunityCatalog?.reports||[]).map(normalizeCommunityDatapoint);
+ const publicRows=(window.BTCommunityEvidence?.reports||[]).map(normalizeCommunityDatapoint);
+ // Collapse only equivalent publisher-index summaries in this view. Dated
+ // firsthand reports and all manually recorded evidence remain independent.
+ const indexKey=x=>communitySig(x)+'|'+x.outcome+'|'+String(x.sourceName||'').toLowerCase();
+ const newer=new Set(publicRows.map(indexKey));
+ return [...saved,...curated.filter(x=>x.evidenceKind!=='source-index'||!newer.has(indexKey(x))),...publicRows];
 }
 function dpEvidenceDate(x){const date=dpValidDate(x.eventDate)||dpValidDate(x.reportedAt)||'';return date<=td()?date:''}
 function dpFreshness(x){const raw=dpValidDate(x.eventDate)||dpValidDate(x.reportedAt);if(raw>td())return 'Future date — review';const date=dpEvidenceDate(x);if(!date)return 'Date unknown';return dB(date,td())>90?'Older than 90 days':'Recent'}
@@ -2695,7 +2700,7 @@ function dpFilterRows(rows){return rows.filter(x=>{
  if(dpFilters.dated==='recent'){const d=dpReportDate(x),today=td();if(!d||d>today||(Date.parse(today+'T12:00:00Z')-Date.parse(d+'T12:00:00Z'))>90*86400000)return false;}
  return true;
 })}
-function resetDPFilters(){dpTaskBankKey='';dpFilters={view:'all',scope:'all',result:'all',type:'all',source:'all',dated:'all'};R()}
+function resetDPFilters(){dpTaskBankKey='';dpTaskEntryId='';dpFilters={view:'all',scope:'all',result:'all',type:'all',source:'all',dated:'all'};R()}
 function setDPFilter(key,value){if(Object.prototype.hasOwnProperty.call(dpFilters,key))dpFilters[key]=value;R()}
 function reportSearchMatch(x,q){return [x.method,x.note,x.result,x.product,x.sourceName,x.eventDate,x.reportedAt,x.accountType].join(' ').toLowerCase().includes(q)}
 function datapointBankKey(carrier){const id=typeof carrier==='string'?bankIdentity(carrier):entryBankIdentity(carrier);return id.family+'|'+id.type}
@@ -3789,7 +3794,7 @@ let showAnalyzer=false,analyzerText='',analyzerResult=null,analyzerIsBiz=false;
 let showInlineAZ=false,inlineResult=null;
 let phoneSearch='',showPhoneAdd=false;
 let storageSearch='';
-let dpSearch='',dpExpandedBankKey='',dpFiltersOpen=false,dpTaskBankKey='';
+let dpSearch='',dpExpandedBankKey='',dpFiltersOpen=false,dpTaskBankKey='',dpTaskEntryId='';
 let dpFilters={view:'all',scope:'all',result:'all',type:'all',source:'all',dated:'all'};
 let profileSearch='',activeProfileKey='';
 let inlineUiState={};
@@ -4055,12 +4060,12 @@ function reviewCycleExperience(entryId,stage){
 function openTaskDatapoints(entryId){
  const e=entries.find(x=>x.id===entryId);if(!e)return;
  const identity=entryBankIdentity(e);
- dpTaskBankKey=datapointBankKey(e);dpExpandedBankKey=dpTaskBankKey;dpSearch='';
+ dpTaskBankKey=datapointBankKey(e);dpTaskEntryId=e.id;dpExpandedBankKey=dpTaskBankKey;dpSearch='';
  dpFilters={view:'all',scope:'all',result:'all',type:'all',source:'all',dated:'all'};
  dpFiltersOpen=false;window.bt366GroupData=false;tab='tips';R();
  setTimeout(()=>{const sc=document.querySelector('.scroll');if(sc)sc.scrollTop=0},0);
 }
-function goToBankDatapoints(bankEnc){const bank=decodeURIComponent(bankEnc||'');if(!bank)return;dpTaskBankKey='';dpExpandedBankKey=datapointBankKey(bank);dpSearch='';tab='tips';R();setTimeout(()=>{const sc=document.querySelector('.scroll');if(sc)sc.scrollTop=0},0)}
+function goToBankDatapoints(bankEnc){const bank=decodeURIComponent(bankEnc||'');if(!bank)return;dpTaskBankKey='';dpTaskEntryId='';dpExpandedBankKey=datapointBankKey(bank);dpSearch='';tab='tips';R();setTimeout(()=>{const sc=document.querySelector('.scroll');if(sc)sc.scrollTop=0},0)}
 function renderProfileDetail(group){
   if(!group)return '<div class="empty"><div class="em">🏦</div><p>Bank profile not found.</p></div>';
   const totalAttempts=group.entries.length;
@@ -5339,14 +5344,34 @@ function dpSimpleOutcome(item,personal=false){
  return {worked:'Counted',failed:"Didn't count",mixed:'Mixed results',pending:'Pending'}[item.outcome]||'Not confirmed';
 }
 function renderSimpleReport(item,personal=false){
- const link=safeExternalUrl(item.link),curated=!personal&&(window.BTCommunityCatalog?.reports||[]).some(x=>x.id===item.id);
+ const link=safeExternalUrl(item.link),curated=!personal&&(item.publicIndex===true||(window.BTCommunityCatalog?.reports||[]).some(x=>x.id===item.id));
  let h='<article class="research-report'+(personal?' personal':'')+'"><div class="research-report-top"><h3>'+esc(item.method||'Deposit method not specified')+'</h3><span class="research-result '+esc(personal&&!item.confirmedByUser?'unknown':item.outcome||'unknown')+'">'+esc(dpSimpleOutcome(item,personal))+'</span></div>';
  if(dpValidDate(item.eventDate))h+='<time class="experience-help" datetime="'+esc(item.eventDate)+'">'+esc(fD(item.eventDate))+'</time>';
+ if(personal)h+='<span class="dp-provenance '+(item.confirmedByUser?'confirmed':'')+'">'+(item.confirmedByUser?'My confirmed experience':'My unconfirmed note')+'</span>';
+ else h+='<span class="dp-provenance">'+(item.evidenceKind==='source-index'?'Publisher index · outcome date unknown':'Community report · not bank-approved')+'</span>';
+ if(item.publicIndex){h+='<small class="dp-index-checked">Index checked '+esc(fD(item.checkedAt))+' · individual result not independently verified</small>';}
+ if((personal||item.evidenceKind)&&item.product)h+='<small class="dp-product-scope">'+esc(item.product)+' · '+esc(['personal','business'].includes(item.accountType)?dpAccountLabel(item.accountType):'Scope unverified')+'</small>';
+ if((personal&&item.note)||(!personal&&item.evidenceKind&&item.result))h+='<details class="dp-evidence-description"><summary>Evidence details</summary><p>'+esc(personal?item.note:item.result)+'</p></details>';
  if(link)h+='<a class="research-source" href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">View source ↗</a>';
  if(!curated)h+='<details class="dp-report-manage"><summary aria-label="Manage report">⋯</summary><div class="ph-actions"><button class="ph-mini" onclick="'+(personal?'openUserDPEditor':'openCommunityDPEditor')+'('+profileSectionAttr(JSON.stringify(item.id))+')">Edit</button><button class="ph-mini" onclick="'+(personal?'deleteUserDP':'deleteCommunityDP')+'('+profileSectionAttr(JSON.stringify(item.id))+')">Remove</button></div></details>';
  return h+'</article>';
 }
 function renderCommunityReport(item,group){return renderSimpleReport(item)}
+function dpBankSummary(g){
+ const confirmed=g.user.filter(x=>x.confirmedByUser&&['worked','failed','mixed'].includes(x.outcome)),yes=confirmed.filter(x=>x.outcome==='worked').length,no=confirmed.filter(x=>x.outcome==='failed').length;
+ const communityYes=g.community.filter(x=>x.outcome==='worked').length,communityNo=g.community.filter(x=>x.outcome==='failed').length,dated=g.community.map(dpEvidenceDate).filter(Boolean).sort().at(-1)||'';
+ const personalMixed=confirmed.length-yes-no,personalOpen=g.user.length-confirmed.length,communityOther=g.community.length-communityYes-communityNo,undated=g.community.filter(x=>!dpEvidenceDate(x)).length;
+ const latest=dated?'Latest dated public report: '+fD(dated)+(dB(dated,td())>90?' · older than 90 days':''):'No dated public result';
+ return '<span class="dp-bank-evidence-summary"><span class="dp-my-summary"><b>My confirmed</b> '+yes+' counted · '+no+' failed'+(personalMixed?' · '+personalMixed+' mixed':'')+(personalOpen?' · '+personalOpen+' unconfirmed/pending':'')+'</span><span><b>Community</b> '+communityYes+' reported counted · '+communityNo+' reported failed'+(communityOther?' · '+communityOther+' other':'')+'</span><small>'+esc(latest)+(undated?' · '+undated+' undated':'')+'</small></span>';
+}
+function renderPublicEvidenceStatus(){
+ const api=window.BTCommunityEvidence,snapshot=api?.snapshot;
+ const doc=snapshot?.sources.find(x=>x.id==='doc'),reddit=snapshot?.sources.find(x=>x.id==='reddit');
+ const check=doc?.lastSuccessfulAt?new Date(doc.lastSuccessfulAt).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}):'not yet available';
+ const label=doc?.status==='ok'?(api.stale()?'Older public index':'Daily publisher index checked'):doc?.status==='restricted'?'Publisher access restricted':doc?.status==='unavailable'?'Publisher check unavailable':'First publisher check pending';
+ const redditLabel=reddit?.status==='restricted'?'Reddit automated access restricted':reddit?.status==='needs-review'?'Reddit source needs manual review':'Reddit automated check pending/unavailable';
+ return '<section class="dp-public-status" aria-label="Public evidence update"><div><span class="dp-public-eyebrow">PUBLIC EVIDENCE · DAILY CHECK</span><b>'+esc(label)+'</b><small>Last successful index check: '+esc(check)+'</small></div><button type="button" class="ph-mini" onclick="BTCommunityEvidence.refresh()" '+(api?.busy?'disabled':'')+'>'+(api?.busy?'Checking…':'Refresh')+'</button><p>'+esc(redditLabel)+' · current and older reports are not bank confirmation. '+(api?.error?esc(api.error):'Checking the index does not reset report dates.')+'</p></section>';
+}
 function dpBankSections(groups){
  const banks=new Map();
  groups.forEach(g=>{
@@ -5355,19 +5380,29 @@ function dpBankSections(groups){
   const bank=banks.get(key);bank.community.push(...g.community);bank.user.push(...g.user);bank.entryCount+=g.entryCount;
   if(!bank.types.includes(g.accountType))bank.types.push(g.accountType);
  });
- banks.forEach(g=>{g.community.sort((a,b)=>dpEvidenceDate(b).localeCompare(dpEvidenceDate(a)));g.user.sort((a,b)=>Number(b.confirmedByUser)-Number(a.confirmedByUser)||dpEvidenceDate(b).localeCompare(dpEvidenceDate(a)))});
- return [...banks.values()].sort((a,b)=>a.bank.localeCompare(b.bank));
+ banks.forEach(g=>{g.community.sort((a,b)=>dpEvidenceDate(b).localeCompare(dpEvidenceDate(a)));g.user.sort((a,b)=>Number(b.confirmedByUser)-Number(a.confirmedByUser)||dpEvidenceDate(b).localeCompare(dpEvidenceDate(a)));if(g.types.length===1&&g.types[0]!=='unknown')g.accountType=g.types[0]});
+ return [...banks.values()].sort((a,b)=>Number(b.entryCount>0)-Number(a.entryCount>0)||b.user.filter(x=>x.confirmedByUser).length-a.user.filter(x=>x.confirmedByUser).length||a.bank.localeCompare(b.bank));
 }
 function rTips(){
+ window.BTCommunityEvidence?.ensure?.();
  const groups=buildDatapointGroups(),catalog=window.BTCommunityCatalog||{};
  if(window.bt366GroupData===undefined)window.bt366GroupData=true;
  dpFiltersOpen=document.querySelector('.research-filters')?.open??dpFiltersOpen;
  let h='<div class="research-shell dp-shell bt362-data-view">';
- if(dpTaskBankKey)h+='<button type="button" class="research-text-button" onclick="resetDPFilters()">All banks ‹</button><p class="research-caveat">Community reports do not guarantee a qualifying deposit. Follow your saved offer terms.</p>';
+ if(dpTaskBankKey){
+  const e=entries.find(x=>x.id===dpTaskEntryId),g=groups[0];
+  h+='<button type="button" class="research-text-button" onclick="resetDPFilters()">All banks ‹</button><p class="research-caveat">Community reports do not guarantee a qualifying deposit. Follow your saved offer terms.</p>';
+  if(e&&g){const match=window.BTBankBonusFeed?.offerReviewCandidates?.(entries)?.find(o=>o.entryIds.includes(e.id));
+   h+='<section class="dp-focused-summary"><b>'+esc(e.bank)+' · '+esc(dpAccountLabel(g.accountType))+'</b><small>'+esc(accountProductLabel(entryProductType(e)))+' · saved account context</small>'+dpBankSummary(g)+'<div class="dp-focus-links"><button type="button" class="ph-mini" onclick="BT360.openHeroBonus('+profileSectionAttr(JSON.stringify(e.id))+')">Saved account</button>'+(match?'<button type="button" class="ph-mini" onclick="btRadarOpenExact('+profileSectionAttr(JSON.stringify(match.sourceUrl))+','+profileSectionAttr(JSON.stringify(match.title))+')">Matching offer</button>':'')+'</div></section>';
+   const unscoped=getCommunityDatapoints().filter(x=>normalizeBankFamily(x.bank)===normalizeBankFamily(e.bank)&&!['personal','business'].includes(x.accountType));
+   if(unscoped.length)h+='<details class="research-help dp-unscoped"><summary>Public reports with unspecified account type · '+unscoped.length+'</summary><p>Separate context only. Not matched to your product or audience.</p>'+unscoped.map(x=>renderSimpleReport(x,false)).join('')+'</details>';
+  }
+ }
  if(dpTaskBankKey){const bank=groups[0]?.bank||'';if(bank)h+='<details class="research-help"><summary>Find newer reports</summary><a class="research-source" target="_blank" rel="noopener noreferrer" href="https://www.reddit.com/r/churning/search/?q='+encodeURIComponent(bank+' direct deposit')+'&amp;restrict_sr=1&amp;sort=new">Newest Reddit results ↗</a><a class="research-source" target="_blank" rel="noopener noreferrer" href="https://www.doctorofcredit.com/?s='+encodeURIComponent(bank+' direct deposit')+'">Search Doctor of Credit ↗</a><p>Live search results are external reports, not verified personal experiences.</p></details>';}
  h+='<input class="sinput dp-search" id="datapoints-search" aria-label="Search datapoints" placeholder="Search bank, method, or note..." value="'+esc(dpSearch)+'" oninput="updateViewSearch(\'datapoints\',this.value,this.selectionStart)">';
  h+='<div class="bt360-data-pills" role="group" aria-label="Datapoint outcomes">'+[['all','All reports'],['worked','Counted'],['failed','Didn\'t count']].map(([v,t])=>'<button type="button" aria-pressed="'+(dpFilters.result===v)+'" class="'+(dpFilters.result===v?'active':'')+'" onclick="setDPFilter(\'result\',\''+v+'\')">'+t+'</button>').join('')+'</div>';
 
+ h+=renderPublicEvidenceStatus();
  h+='<div class="research-coverage"><b>'+groups.reduce((n,g)=>n+g.community.length,0)+' reports &amp; summaries</b><span>'+groups.length+' bank'+(groups.length===1?'':'s')+' shown · Catalog checked '+esc(catalog.checkedAt?fD(catalog.checkedAt):'date unavailable')+'</span></div>';
  h+='<div class="bt362-data-actions"><button type="button" class="dp-add research-new-report" onclick="newDPReport()">+ Add a report</button><button type="button" class="research-text-button" onclick="switchMainTab(\'storage\')">Saved bank terms ›</button></div>';
  h+='<p class="research-caveat">Your confirmed experiences first, then dated community reports. Older results may no longer apply.</p>';
@@ -5395,8 +5430,8 @@ function rTips(){
    });
  }else{
  dpBankSections(groups).forEach(g=>{
- const open=dpExpandedBankKey.split('|')[0]===g.key,last=dpReportDate(g.community[0]||{});
- h+='<section class="dp-bank research-bank"><button class="dp-head" type="button" aria-expanded="'+open+'" onclick="toggleDPBank(\''+g.key+'\')">'+bankLogo(g.bank,true)+'<span class="dp-info"><span class="dp-name">'+esc(g.bank)+'</span><span class="dp-meta">'+g.community.length+' community · '+g.user.length+' saved'+(g.entryCount?' · Tracked':'')+'</span>'+'</span><span class="dp-arrow" aria-hidden="true">'+(open?'−':'+')+'</span></button>';
+ const open=dpExpandedBankKey.split('|')[0]===g.key;
+ h+='<section class="dp-bank research-bank"><button class="dp-head" type="button" aria-expanded="'+open+'" onclick="toggleDPBank(\''+g.key+'\')">'+bankLogo(g.bank,true)+'<span class="dp-info"><span class="dp-name">'+esc(g.bank)+'</span><span class="dp-meta">'+g.community.length+' community · '+g.user.length+' saved'+(g.entryCount?' · Tracked':'')+'</span>'+dpBankSummary(g)+'</span><span class="dp-arrow" aria-hidden="true">'+(open?'−':'+')+'</span></button>';
  if(open){
  h+='<div class="dp-body"><div class="research-add"><button class="dp-add" onclick="addUserDPForBank('+profileSectionAttr(JSON.stringify(encodeURIComponent(g.bank)))+','+profileSectionAttr(JSON.stringify(g.accountType))+')">+ My experience</button><button class="dp-add" onclick="addCommunityDPForBank('+profileSectionAttr(JSON.stringify(encodeURIComponent(g.bank)))+','+profileSectionAttr(JSON.stringify(g.accountType))+')">+ Source report</button></div>';
  if(g.user.length){h+='<h3 class="research-section-label">Your experiences</h3>';g.user.forEach(x=>h+=renderSimpleReport(x,true))}
