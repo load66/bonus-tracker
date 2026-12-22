@@ -2090,6 +2090,15 @@ async function exercise(name,engine,url){
       check('manual backup Settings fit '+width+'px',await page.locator('.bt360-sheet').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&[...e.querySelectorAll('.bt360-panel')].every(n=>n.scrollWidth<=n.clientWidth+1)));
       if(width===390)await page.screenshot({path:path.join(output,name+'-manual-icloud-settings-390.png')});
     }
+    const beforeSummary=await page.evaluate(()=>({record:localStorage.getItem('bt_e_v4'),backup:localStorage.getItem('bt_last_backup')}));
+    await page.evaluate(()=>{Object.defineProperty(navigator,'share',{value:undefined,configurable:true})});
+    const summaryDownload=page.waitForEvent('download');
+    await page.getByRole('button',{name:/Export eligibility summary/}).click();
+    const summaryFile=await summaryDownload;
+    const summary=JSON.parse(await fs.readFile(await summaryFile.path(),'utf8'));
+    check('private eligibility export is a minimal non-backup snapshot',summary.kind==='BonusTrackerEligibilitySummary'&&summary.accounts.some(x=>x.bank==='E2E Verification Bank')&&!('entries' in summary)&&!('storageSnapshot' in summary)&&summary.accounts.every(x=>!('notes' in x)&&!('accountNumber' in x)&&!('tcSourceRaw' in x)));
+    check('private summary does not change records or last full-backup receipt',await page.evaluate(b=>localStorage.getItem('bt_e_v4')===b.record&&localStorage.getItem('bt_last_backup')===b.backup,beforeSummary));
+    await page.evaluate(()=>BT360.openSettings());
     check('manual backup views leave bank records unchanged',await page.evaluate(before=>localStorage.getItem('bt_e_v4')===before,bankingBeforeSettings));
     await page.getByRole('button',{name:'Close settings'}).click();
     await page.setViewportSize({width:1280,height:900});

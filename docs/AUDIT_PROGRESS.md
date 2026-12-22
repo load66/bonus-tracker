@@ -6,6 +6,8 @@ Public-safe fields only: versions, commit hashes, PR links, sanitized issue titl
 
 ## Handoff
 
+- v3.8.32: minimal opt-in eligibility summary export, current and prior cycles, canonical review dates, field allowlist, share/download only, no storage changes or public data. Require green unit and Chromium/WebKit browser CI before merging, then verify Pages.
+
 - v3.8.31: calculate legacy retention from exact saved calendar-month terms without rewriting records. Show one next action and keep source-backed closing fees separate from bonus clawbacks. Require green unit and Chromium/WebKit release checks before merging, then verify the exact Pages release.
 
 - v3.8.30: keep receipt entry available across open unpaid stages; verify early receipt and next closure action without inventing completion. Run unit and browser checks and verify Pages.
