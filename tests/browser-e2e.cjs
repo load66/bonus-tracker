@@ -148,11 +148,11 @@ async function exercise(name,engine,url){
   };
   const confirmReqStage=async()=>{
     await page.locator('#req_confirmed').check();
-    if(await page.locator('#requirements_exception_reason').isVisible())await page.locator('#requirements_exception_reason').fill('Synthetic bank confirmation; source/date review outstanding.');
+    if(await page.evaluate(()=>lifecycleRequirementIssues(entries.find(e=>e.id===reqPrompt.entryId),reqPrompt.date).length>0)){await page.locator('.bt-stage-exception').evaluate(el=>el.open=true);await page.locator('#requirements_exception_reason').fill('Synthetic bank confirmation; source/date review outstanding.');}
   };
   const confirmRcvStage=async(mode='final')=>{
     await page.locator('#rcv_mode').selectOption(mode);await page.locator('#rcv_confirmed').check();
-    if(await page.locator('#payment_exception_reason').isVisible())await page.locator('#payment_exception_reason').fill('Synthetic bank confirmed actual payout; prior facts still need review.');
+    if(await page.evaluate(()=>lifecyclePaymentIssues(entries.find(e=>e.id===rcvPrompt.entryId),rcvPrompt.date).length>0)){await page.locator('.bt-stage-exception').evaluate(el=>el.open=true);await page.locator('#payment_exception_reason').fill('Synthetic bank confirmed actual payout; prior facts still need review.');}
   };
   const confirmOpening=async()=>{if(await page.locator('#opening_exception_reason').isVisible())await page.locator('#opening_exception_reason').fill('Synthetic actual opening; verify enrolled terms separately.')};
   const cancelEditor=async()=>{
@@ -1025,7 +1025,8 @@ async function exercise(name,engine,url){
     await confirmRcvStage();await button('Save').click();
     await button('Review experience').click();
     await button('Not now').click();
-    check('bonus receipt updates close readiness',await page.evaluate(()=>btLifecycleStageForEntry(entries[0]).code)==='READY_TO_CLOSE');
+    const closeStageDiagnostic=await page.evaluate(()=>({stage:btLifecycleStageForEntry(entries[0]).code,prior:btLifecyclePriorIssues(entries[0]),payment:entries[0].lifecycleReview?.payment?.mode,monthly:btLifecycleMonthlyFeeNeedsReview(entries[0]),canonical:btEvaluateAccount(entries[0]).close.status}));console.log('Synthetic close stage review',JSON.stringify(closeStageDiagnostic));
+    check('bonus receipt updates close readiness',closeStageDiagnostic.stage==='READY_TO_CLOSE');
     await page.evaluate(()=>{entries[0].earlyCloseFee=null;R();});
     check('legacy missing termination fee does not block documented payout-only readiness',await page.evaluate(()=>btLifecycleStageForEntry(entries[0]).code)==='READY_TO_CLOSE');
     await page.evaluate(()=>{entries[0].earlyCloseFee=0;entries[0].earlyTerminationFeeText='No early closing fee unless the account is restricted.';R();});

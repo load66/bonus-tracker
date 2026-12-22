@@ -7159,7 +7159,7 @@ function lifecyclePriorIssues(e){
 }
 window.btLifecyclePriorIssues=lifecyclePriorIssues;
 function lifecyclePaymentIssues(e,date){
-  return [...new Set([...lifecycleOpeningIssues(e),...lifecyclePriorIssues(e),...bonusReceiveWarnings(e,date),...(archiveDateValid(e?.reqMet)&&archiveDateValid(date)&&date<e.reqMet?['Payment was posted before recorded requirement completion.']:[])])];
+  return [...new Set([...lifecycleOpeningIssues(e),...lifecyclePriorIssues(e),...(date?bonusReceiveWarnings(e,date):[]),...(archiveDateValid(e?.reqMet)&&archiveDateValid(date)&&date<e.reqMet?['Payment was posted before recorded requirement completion.']:[])])];
 }
 function lifecycleMonthlyFeeNeedsReview(e){
   if(e?.monthlyFeeChecked)return false;
