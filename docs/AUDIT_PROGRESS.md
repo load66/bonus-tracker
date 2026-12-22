@@ -6,6 +6,8 @@ Public-safe fields only: versions, commit hashes, PR links, sanitized issue titl
 
 ## Handoff
 
+- v3.8.43: native browser Back/Forward for Tracker account details, directories and tab navigation, preserving current view context without storing private record identifiers or replaying financial actions. Require full browser and live release verification.
+
 - v3.8.42: compact trust-separated Data summaries, bounded public publisher-index refresh, source health and prior snapshot retention, unknown dates and account scope preserved, per-account links. Daily check honors source policy; no private data or manual-report mutations. Require full browser and live release verification.
 
 - v3.8.41: Tracker and Archive urgent application windows; exact bank/product/audience and source linking, verified reward ranking and targeted warnings, direct saved-history and evidence navigation, read-only current feed projections. Require full Chromium/WebKit and live Pages verification.

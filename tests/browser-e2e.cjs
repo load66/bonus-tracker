@@ -499,7 +499,27 @@ async function exercise(name,engine,url){
       await page.locator('[data-queue="needs"] [data-attention-id^="SYN-JOURNEY"]').count()===2);
     await page.locator('[data-attention-link="SYN-JOURNEY-OTHER"]').click();
     check('journey opens the selected bank directly',await page.locator('.bt360-detail-header h2').innerText()==='Synthetic Journey Other Bank');
-    await page.evaluate(()=>BT360.back());
+    // Native browser navigation must stay inside the app on Safari/WebKit
+    // and Chromium. The prior screen's state exists only in bounded RAM.
+    const nativeNav=await page.evaluate(()=>({href:location.href,length:history.length,
+      state:JSON.stringify(history.state),saved:localStorage.getItem('bt_e_v4')}));
+    check('history contains only opaque navigation state',await page.evaluate(()=>Object.keys(history.state||{}).sort().join(',')==='btView,slot'&&!JSON.stringify(history.state).includes('SYN-JOURNEY')));
+    await page.evaluate(()=>R());
+    check('background render does not push another history entry',await page.evaluate(n=>history.length===n.length&&JSON.stringify(history.state)===n.state,nativeNav));
+    await page.goBack();
+    await page.locator('[data-attention-link="SYN-JOURNEY-OTHER"]').waitFor({state:'visible'});
+    check('native Back restores Tracker instead of leaving app',await page.evaluate(n=>tab==='tracker'&&!expanded&&location.href===n.href&&localStorage.getItem('bt_e_v4')===n.saved,nativeNav));
+    await page.goForward();
+    await page.locator('.bt360-detail-header h2').waitFor();
+    check('native Forward restores exact bank detail',await page.locator('.bt360-detail-header h2').innerText()==='Synthetic Journey Other Bank');
+    await button('Tax').click();
+    check('native navigation includes tab switches',await page.evaluate(()=>tab==='tax'));
+    await page.goBack();
+    await page.locator('.bt360-detail-header h2').waitFor();
+    check('native Back returns from Tax to account without altering records',await page.evaluate(n=>tab==='tracker'&&expanded==='SYN-JOURNEY-OTHER'&&localStorage.getItem('bt_e_v4')===n.saved,nativeNav));
+    await page.getByRole('button',{name:'Back to accounts',exact:true}).click();
+    await page.locator('[data-attention-link="SYN-JOURNEY-DD"]').waitFor({state:'visible'});
+    check('in-app Back restores the same current Tracker route',await page.evaluate(()=>tab==='tracker'&&!expanded));
     await page.locator('[data-attention-link="SYN-JOURNEY-DD"]').click();
     check('journey opens the precise bank details without dashboard actions',
       await page.locator('.bt360-detail-header h2').innerText()==='Synthetic Journey DD Bank'&&
@@ -2163,6 +2183,11 @@ async function exercise(name,engine,url){
     await wait(()=>document.activeElement?.id==='tracker-search');
     await page.locator('#tracker-search').fill('E2E Citi');
     check('direct search finds the exact account and retains focus',await page.locator('.bt366-compact-row').count()===1&&await page.locator('.bt366-compact-row').innerText().then(t=>t.includes('E2E Citi'))&&await page.locator('#tracker-search').evaluate(e=>document.activeElement===e));
+    await page.locator('.bt366-compact-row').click();
+    await page.locator('.bt360-detail-header h2').waitFor();
+    await page.goBack();
+    await page.locator('#tracker-search').waitFor();
+    check('native Back restores exact directory and query',await page.locator('#tracker-search').inputValue()==='E2E Citi'&&await page.locator('.bt366-compact-row').count()===1&&await page.evaluate(()=>BT360.accountListOpen&&search==='E2E Citi'));
     await page.locator('#tracker-search').fill('No synthetic match');
     await button('Clear search').click();
     await wait(()=>document.activeElement?.id==='tracker-search');

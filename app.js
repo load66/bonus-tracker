@@ -1,7 +1,7 @@
 /* Version 3.5.2: retired Finance, preserved canonical BonusTracker. */
 const SK='bt_e_v4',TK='bt_t_v4',DD_KEY='bt_dd_methods',REQ_KEY='bt_bank_reqs',BK_KEY='bt_last_backup',PHONE_KEY='bt_phone_book_v1',DP_USER_KEY='bt_user_datapoints_v1',COMMUNITY_DP_KEY='bt_community_datapoints_v1',COMMUNITY_DP_SEED_KEY='bt_community_datapoints_seed_v2',PROFILE_EVT_KEY='bt_profile_events_v1';
 
-const APP_VERSION='3.8.42';
+const APP_VERSION='3.8.43';
 // Remove only obsolete Finance UI preferences; never clear Tracker or backups.
 try{localStorage.removeItem('bt_finance_hide_v2');localStorage.removeItem('bt_finance_tx_filter')}catch{}
 try{window.BT_APP_VERSION=APP_VERSION}catch{}
@@ -4721,6 +4721,95 @@ function closeTrackerTool(kind){
   R();
   requestAnimationFrame(()=>document.querySelector('.bt362-add-fab')?.focus({preventScroll:true}));
 }
+// Native Safari/Chromium history for in-app screens. History state contains
+// only an opaque session/slot; account identifiers, queries and filters remain
+// in bounded RAM. Navigation never snapshots or restores financial records.
+const btNavigationSession=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+const btNavigationViews=new Map();
+let btNavigationSlot=0,btNavigationNext=0,btNavigationRestoring=false,btNavigationGesture=false;
+function btNavigationView(){
+  const design=window.BT360?.navigationView?.()||{},radar=window.btRadarNavigationView?.()||{};
+  const detail=['tracker','archive'].includes(tab)?expanded:null;
+  const route=JSON.stringify([tab,detail,
+    tab==='tracker'&&!detail?[design.accountListOpen,showTemplates,showAnalyzer,design.heroMonth]:null,
+    tab==='archive'?design.archiveFocus:null,
+    tab==='bonuses'?radar.focus:null,
+    tab==='tips'?[dpTaskEntryId,dpExpandedBankKey]:null]);
+  return {route,tab,detail,search,storageSearch,dashYear,taxYear,showTemplates,showAnalyzer,
+    design,radar,dpSearch,dpExpandedBankKey,dpTaskBankKey,dpTaskEntryId,
+    dpFilters:{...dpFilters},dpFiltersOpen,groupData:!!window.bt366GroupData,
+    scroll:document.querySelector('.scroll')?.scrollTop||0};
+}
+function btNavigationRemember(slot,view){
+  btNavigationViews.set(slot,view);
+  while(btNavigationViews.size>100)btNavigationViews.delete(btNavigationViews.keys().next().value);
+}
+function btNavigationMark(){
+  if(btNavigationRestoring||!window.BT360||!window.history?.pushState||!window.history?.replaceState||window.location?.hash)return;
+  try{
+    const view=btNavigationView(),marker=window.history.state;
+    const known=marker?.btView===btNavigationSession&&btNavigationViews.has(marker.slot);
+    if(!known){
+      btNavigationSlot=++btNavigationNext;window.history.replaceState({btView:btNavigationSession,slot:btNavigationSlot},'');
+    }else{
+      btNavigationSlot=marker.slot;
+      const previous=btNavigationViews.get(btNavigationSlot);
+      if(previous.route!==view.route&&btNavigationGesture){
+        btNavigationSlot=++btNavigationNext;window.history.pushState({btView:btNavigationSession,slot:btNavigationSlot},'');
+      }
+    }
+    btNavigationRemember(btNavigationSlot,view);
+  }catch{} // The visible app remains usable if the browser disables history.
+}
+function btNavigationBeforeInteraction(event){
+  if(!event.isTrusted||btNavigationRestoring||!window.BT360)return;
+  btNavigationGesture=true;
+  // Capture the source's exact scroll and current filters before inline handlers
+  // change the screen, including handlers which reset the scroll themselves.
+  try{
+    const marker=window.history?.state;
+    if(marker?.btView===btNavigationSession&&btNavigationViews.has(marker.slot))
+      btNavigationRemember(marker.slot,btNavigationView());
+  }catch{}
+  setTimeout(()=>{btNavigationGesture=false},0);
+}
+function btNavigationRestore(event){
+  const marker=event.state;
+  if(marker?.btView!==btNavigationSession||!btNavigationViews.has(marker.slot))return;
+  const view=btNavigationViews.get(marker.slot);
+  btNavigationRestoring=true;btNavigationSlot=marker.slot;
+  try{
+    // Dismiss unsaved transient forms; do not replay a confirmation callback,
+    // reopen a stale financial draft or roll back previously saved edits.
+    modal=cfm=ddPrompt=rcvPrompt=reqPrompt=depositPrompt=closePrompt=overwritePrompt=matchPickerPrompt=replacementPickerPrompt=timerEditModal=dpEditor=timerChoicePrompt=null;
+    showInlineAZ=false;inlineResult=null;window.__btBankActionPrompt=null;window.bt362AddOpen=false;
+    window.bt360SettingsOpen=false;window.bt360PhonebookOpen=false;
+    resetModalValidation();
+    if(window.btTaxLinkPending){taxSetupLinkReview=null;window.btTaxLinkPending=false;}
+    tab=view.tab;search=view.search;storageSearch=view.storageSearch;
+    dashYear=view.dashYear;taxYear=view.taxYear;
+    const entry=entries.find(e=>e.id===view.detail);
+    expanded=entry&&((tab==='archive'&&entry.closed)||(tab==='tracker'&&!isArchivedTrackerEntry(entry)))?entry.id:null;
+    // A recorded account can change lifecycle while we visit another screen.
+    // Restore only a currently applicable detail, never an old record object.
+    showTemplates=view.showTemplates;showAnalyzer=view.showAnalyzer;
+    window.BT360?.restoreNavigationView?.(view.design,expanded);
+    window.btRadarRestoreNavigationView?.(view.radar);
+    dpSearch=view.dpSearch;dpExpandedBankKey=view.dpExpandedBankKey;
+    dpTaskEntryId=entries.some(e=>e.id===view.dpTaskEntryId)?view.dpTaskEntryId:'';
+    dpTaskBankKey=dpTaskEntryId?view.dpTaskBankKey:'';
+    dpFilters={...view.dpFilters};dpFiltersOpen=view.dpFiltersOpen;window.bt366GroupData=view.groupData;
+    R();
+    const scroller=document.querySelector('.scroll');if(scroller)scroller.scrollTop=view.scroll;
+    _sp=view.scroll;
+    btNavigationRemember(marker.slot,btNavigationView());
+  }finally{btNavigationRestoring=false}
+}
+try{
+  document.addEventListener('click',btNavigationBeforeInteraction,true);
+  document.addEventListener('change',btNavigationBeforeInteraction,true);
+  window.addEventListener('popstate',btNavigationRestore);
+}catch{}
 function R(){
   // Never paint the legacy renderer during script startup. The redesign module
   // initializes after the canonical model and performs the first full render.
@@ -4779,6 +4868,7 @@ function R(){
   btRunPostRenderHooks()
   renderModalErrors();renderTermsReviewFeedback();
   if(searchFocus){const field=document.getElementById(searchFocus.id);if(field){field.focus({preventScroll:true});try{field.setSelectionRange(searchFocus.start,searchFocus.end)}catch{}}}
+  btNavigationMark();
 }
 function rTrackerLegacy(sorted){
   const archiveView=arguments[1]===true;
