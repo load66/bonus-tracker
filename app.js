@@ -1,7 +1,7 @@
 /* Version 3.5.2: retired Finance, preserved canonical BonusTracker. */
 const SK='bt_e_v4',TK='bt_t_v4',DD_KEY='bt_dd_methods',REQ_KEY='bt_bank_reqs',BK_KEY='bt_last_backup',PHONE_KEY='bt_phone_book_v1',DP_USER_KEY='bt_user_datapoints_v1',COMMUNITY_DP_KEY='bt_community_datapoints_v1',COMMUNITY_DP_SEED_KEY='bt_community_datapoints_seed_v2',PROFILE_EVT_KEY='bt_profile_events_v1';
 
-const APP_VERSION='3.8.48';
+const APP_VERSION='3.8.49';
 // Remove only obsolete Finance UI preferences; never clear Tracker or backups.
 try{localStorage.removeItem('bt_finance_hide_v2');localStorage.removeItem('bt_finance_tx_filter')}catch{}
 try{window.BT_APP_VERSION=APP_VERSION}catch{}
@@ -6300,6 +6300,9 @@ function saveEntry(){
   const original=modal._edit?entries.find(e=>e.id===modal.id):null;
   if(d.opened&&(!archiveDateValid(d.opened)||d.opened>td()))return modalError('general','Use an actual opening date, today or earlier, or leave this as an unopened draft.');
   if(!modal._entryFileImport&&['reqMet','bonusRecd','closed'].some(k=>String(d[k]||'')!==String(original?.[k]||'')))return modalError('general','Record or correct requirements, payments and closure separately through their actual-event reviews.');
+  if(d.opened&&(!original||original.opened!==d.opened)&&!d.offerEnrollmentDate&&!d.couponEnrollmentDate&&document.getElementById('bt_same_day_enrollment')?.checked===true){
+    d.offerEnrollmentDate=d.opened;d.couponEnrollmentDate=d.opened;
+  }
   if(d.opened&&(!original||original.opened!==d.opened)){
     const issues=lifecycleOpeningIssues(d),reason=String(modal._openingExceptionReason||'').trim().slice(0,1000);
     if(issues.length&&!reason)return modalError('general','Verify the offer and enrollment, or enter why you are recording the actual opening before those checks are resolved.');
@@ -6618,7 +6621,7 @@ function startCloseFlow(id,preferredMode='actual'){
     actualBonus:e.bonus||0,
     dp:e.dataPoint||'',
     monthlyFeeChecked:!!e.monthlyFeeChecked,
-    closedWithNegativeBalance:typeof e.closedWithNegativeBalance==='boolean'?e.closedWithNegativeBalance:null,
+    closedWithNegativeBalance:typeof e.closedWithNegativeBalance==='boolean'?e.closedWithNegativeBalance:btFactDefaults().positiveClosure?false:null,
     mode:'actual',
     reviewOnly:false,
     recommendedMode:'actual'
@@ -7116,6 +7119,53 @@ function stageDraftChanged(stage,key,value){
   const node=document.getElementById(stage==='payment'?'rcv_confirmed':'req_confirmed');if(node)node.checked=false;
   refreshStageReview(stage);
 }
+// Owner-confirmed event facts are always device-local until explicit Apply.
+const BT_FACT_DEFAULTS_KEY='bt_confirmed_event_defaults_v1';
+function btFactDefaults(){
+ try{const d=JSON.parse(localStorage.getItem(BT_FACT_DEFAULTS_KEY)||'{}');return {sameDayEnrollment:d.sameDayEnrollment===true,positiveClosure:d.positiveClosure===true};}
+ catch{return {sameDayEnrollment:false,positiveClosure:false}}
+}
+function btFactCorrectionPlan(p){
+ const keys=['kind','bank','accountType','productType','opened','closed','sameDayEnrollment','closedWithNegativeBalance','rememberDefaults'];
+ if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).some(k=>!keys.includes(k))||p.kind!=='BonusTrackerFacts'||typeof p.bank!=='string'||!p.bank.trim()||p.bank.length>150||!['personal','business'].includes(p.accountType)||('productType' in p&&!normalizeProductType(p.productType))||!archiveDateValid(p.opened)||!archiveDateValid(p.closed)||p.opened>p.closed||p.closed>td()||p.sameDayEnrollment!==true||p.closedWithNegativeBalance!==false||typeof p.rememberDefaults!=='boolean')throw Error('Invalid correction link.');
+ const match=e=>e.bank===p.bank&&e.accountType===p.accountType&&e.opened===p.opened&&e.closed===p.closed&&(!Object.hasOwn(p,'productType')||entryProductType(e)===p.productType);
+ const candidates=entries.filter(match);
+ if(candidates.length!==1||entries.some(e=>savedAccountCycles(e).slice(1).some(match)))throw Error('Could not identify one exact current cycle. No records changed.');
+ const e=candidates[0];
+ if(!e.id||entries.filter(x=>x.id===e.id).length!==1||[e.offerEnrollmentDate,e.couponEnrollmentDate].some(d=>d!==undefined&&d!==null&&d!==''&&d!==p.opened)||(e.closedWithNegativeBalance!==null&&e.closedWithNegativeBalance!==undefined&&e.closedWithNegativeBalance!==false))throw Error('Saved actual facts conflict. Review this record manually.');
+ const patch={};
+ for(const k of ['offerEnrollmentDate','couponEnrollmentDate'])if(!e[k])patch[k]=p.opened;
+ if(e.closedWithNegativeBalance!==false)patch.closedWithNegativeBalance=false;
+ return {e,patch,product:entryProductType(e)};
+}
+function btReviewFactCorrection(p){
+ try{
+ const plan=btFactCorrectionPlan(p),raw=localStorage.getItem(SK),prior=JSON.stringify(plan.e);
+ cfm={title:'Review confirmed account facts',msg:esc(plan.e.bank+' · '+plan.e.accountType+' · '+accountProductLabel(plan.product)+'\nOpened: '+p.opened+' · Closed: '+p.closed+'\nEnrollment occurred on opening date. Account did not close with a negative balance. Existing facts and offer terms are preserved. '+(p.rememberDefaults?'Remember these choices as suggestions for future confirmed events.':'')+'\nOnly this device changes; this is not a new eligibility determination.'),green:true,confirmLabel:'Apply confirmed facts',action:()=>{
+  let before;const previousEntries=entries;
+  try{
+   const current=btFactCorrectionPlan(p);
+   if(JSON.stringify(current.e)!==prior||localStorage.getItem(SK)!==raw)throw Error('Account changed after review.');
+   before=window.BTPersistence.capture(localStorage,[...getBackupStorageKeys(),BT_FACT_DEFAULTS_KEY]);
+   const next=entries.map(e=>{
+    if(e!==current.e||!Object.keys(current.patch).length)return e;
+    const updated={...e,...current.patch};
+    // Preserve all existing audit events rather than trimming a full history.
+    if(Array.isArray(e.history)&&e.history.length>=80)throw Error('Full event history needs manual review.');
+    appendEntryHistory(updated,'confirmed_event_facts','Owner confirmed same-day enrollment and no negative balance at closing.');
+    return updated;
+   });
+   if(Object.keys(current.patch).length)commitEntriesWithArchive(next);
+   if(p.rememberDefaults)window.BTPersistence.commit(localStorage,{[BT_FACT_DEFAULTS_KEY]:JSON.stringify({sameDayEnrollment:true,positiveClosure:true})});
+   entries=next;cfm=null;expanded=current.e.id;tab='tracker';R();
+   if(Object.keys(current.patch).length)window.btCloudBackupChanged?.();
+   alert('Confirmed facts saved on this device. Saved offer rules remain unchanged.');
+  }catch(error){entries=previousEntries;if(before)try{window.BTPersistence.rollback(localStorage,before)}catch{}cfm=null;R();alert('Correction stopped. Saved records need review; no confirmed correction was completed.');}
+ }};
+ R();return true;
+ }catch(error){alert(String(error.message||'Invalid correction link.'));return false}
+}
+window.btReviewFactCorrection=btReviewFactCorrection;
 function lifecycleOpeningIssues(e){
   const issues=[];
   if(!archiveDateValid(e?.opened)||e.opened>td())issues.push('Actual account opening date is missing or invalid.');

@@ -1,7 +1,7 @@
 /* BonusTracker v3.4.74 — strict verified JSON import with professional in-app review and conditional multi-rule churn. */
 (function(){
   'use strict';
-  const VER='3.8.48';
+  const VER='3.8.49';
   const LINK_LIMIT=24000;
   const LINK_VERSION='v1.';
   const fileLimit=2000000;
@@ -329,6 +329,17 @@
   };
   async function runHash(){
     const h=String(location.hash||'').replace(/^#/,'');
+    if(h.startsWith('btfix=')){
+      clearHash();
+      try{
+        if(location.hash)throw Error('Could not safely clear correction link.');
+        const raw=h.slice('btfix='.length);if(!raw.startsWith(LINK_VERSION))throw Error('Unsupported correction version.');
+        const p=decode(raw.slice(LINK_VERSION.length),2048);
+        const show=()=>window.btReviewFactCorrection(p);
+        if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',show,{once:true});else show();
+      }catch{alert('Invalid or expired account facts link. No records changed.');}
+      return;
+    }
     if(!h.startsWith(HASH_KEY))return;
     // Remove private payload from the URL before validation, dialogs, or rendering.
     window.btVerifiedLinkPending=true;clearHash();
