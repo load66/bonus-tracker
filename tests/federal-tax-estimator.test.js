@@ -107,3 +107,18 @@ assert.equal(calc.missouriTax(12000,2025),388);
 assert.equal(calc.missouriTax(3090,2025),38);
 assert.equal(calc.missouriTax(12000,2027),null);
 console.log('Missouri tax estimate passed: published charts, federal liability deduction, AGI cliffs, state balance gates and unsupported schedules.');
+
+const quick=(bonusAmount,federalRate='22',stateRate='4.7')=>calc.bonusReserve({bonusAmount,federalRate,stateRate});
+assert.deepEqual(calc.bonusReserveDefaults(2026),{federalRate:'22',stateRate:'4.7'});
+assert.deepEqual(calc.bonusReserveDefaults(2027),{federalRate:'22',stateRate:''});
+assert.deepEqual(calc.bonusReserveDefaults(2028),{federalRate:'',stateRate:''});
+assert.deepEqual(quick(325),{ok:true,gross:325,federal:71.5,state:15.28,combined:86.78,net:238.22});
+assert.equal(quick(425).net,311.52);
+assert.equal(quick(325,'12').net,270.72);
+assert.equal(quick(325,'22','').net,null);
+assert.equal(quick(325,'22','bad').state,null);
+assert.equal(quick(325,'80','30').net,null);
+assert.equal(quick(325,'0','0').net,325);
+assert.equal(quick(.01,'50','50').net,0);
+assert.equal(quick(0).net,0);
+assert.equal(quick(-1).ok,false);

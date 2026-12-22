@@ -1062,11 +1062,30 @@ async function exercise(name,engine,url){
     await page.evaluate(x=>{entries[0]=JSON.parse(x).find(e=>e.id===entries[0].id);R()},recordedBefore);
     await page.setViewportSize({width:390,height:844});
     await button('Tax').click();
+    check('bonus-only take-home and estimated taxes are visible before any personal inputs',
+      await page.locator('#bt-bonus-tax-live').isVisible()&&await page.locator('#bt-bonus-tax-live').innerText().then(t=>t.includes('Estimated take-home from bonuses')&&t.includes('$238.22')&&t.includes('$71.50')&&t.includes('$15.28')&&t.includes('$86.78')&&t.includes('22% assumed')&&t.includes('4.7% assumed')));
+    check('simple tax summary precedes collapsed rate settings and personalized estimate',
+      await page.locator('.bt-tax-advanced').evaluate(el=>!el.open&&!!(document.querySelector('#bt-bonus-tax-live').compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING))&&
+      !await page.locator('#bt-tax-live').isVisible());
+    await page.locator('.bt-tax-quick-settings > summary').click();
+    await page.locator('#bt-tax-quick-fed').fill('12');
+    check('adjusting quick federal rate changes only bonus estimate',
+      await page.locator('#bt-bonus-tax-live').innerText().then(t=>t.includes('$39.00')&&t.includes('$270.72')));
+    await page.getByRole('button',{name:'Remember rates on this device'}).click();
+    check('quick rates saved locally and excluded from tracker backups',
+      await page.evaluate(()=>taxReadQuickRates()[2026].federalRate==='12'&&!getBackupStorageKeys().includes(TAX_ESTIMATE_PROFILE_KEY)&&!Object.hasOwn(buildPortableBackupPayload().storageSnapshot,TAX_ESTIMATE_PROFILE_KEY)));
+    await page.evaluate(()=>{delete taxQuickDrafts[2026];R()});
+    check('remembered flat-rate estimate survives reconstruction',await page.locator('#bt-tax-quick-fed').inputValue()==='12');
+    await page.getByRole('button',{name:'Restore default rates'}).click();
+    check('restoring defaults clears saved assumption only',
+      await page.locator('#bt-tax-quick-fed').inputValue()==='22'&&await page.evaluate(()=>!taxReadQuickRates()[2026]));
+    await page.locator('.bt-tax-quick-settings > summary').click();
+    await page.locator('.bt-tax-advanced > summary').click();
     check('IRS estimate starts without guessed personal income or a false tax balance',
       await page.locator('.bt-tax-estimator').isVisible()&&
       await page.locator('#bt-tax-live').innerText().then(t=>t.includes('Choose a filing status')&&!t.includes('Possible federal balance to pay')));
-    check('tax summary precedes collapsed settings and payroll import',
-      await page.locator('.bt-tax-setup').evaluate(el=>!el.open&&document.querySelector('#bt-tax-live').compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING));
+    check('personalized tax summary precedes collapsed settings and payroll import',
+      await page.locator('.bt-tax-setup').evaluate(el=>!el.open&&!!(document.querySelector('#bt-tax-live').compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING)));
     await page.locator('.bt-tax-setup > summary').click();
     await page.locator('.bt-tax-import > summary').click();
     const beforeEstimatorStorage=await page.evaluate(()=>getBackupStorageKeys().map(k=>[k,localStorage.getItem(k)]));
@@ -1208,6 +1227,9 @@ async function exercise(name,engine,url){
       await page.locator('#bt-tax-other').inputValue()==='80000'&&await page.locator('#bt-tax-residence').inputValue()==='MO-full-year'&&await page.locator('#bt-tax-live').innerText().then(t=>t.includes('$71.50')&&t.includes('$15.00')));
     await page.evaluate(()=>{window.__taxAutoEntries=JSON.stringify(entries);entries.push({id:'tax-auto-synthetic',bank:'Auto Tax Synthetic Bank',accountType:'business',bonus:100,bonusRecd:'2026-10-01',opened:'2026-01-01',closed:'2026-10-02'});BT360.setAudience('personal');});
     await button('Tracker').click();await button('Tax').click();
+    check('Tax reopening recalculates quick take-home including business despite Personal view',
+      await page.locator('#bt-bonus-tax-live').innerText().then(t=>t.includes('$425.00')&&t.includes('$93.50')&&t.includes('$311.52')));
+    if(!await page.locator('.bt-tax-advanced').evaluate(el=>el.open))await page.locator('.bt-tax-advanced > summary').click();
     check('Tax reopening recalculates receipts including business despite Personal view',
       await page.locator('#bt-tax-live').innerText().then(t=>t.includes('$93.50')&&t.includes('All recorded Personal + Business')));
     await page.evaluate(()=>{entries=JSON.parse(window.__taxAutoEntries);delete window.__taxAutoEntries;BT360.setAudience('all');R()});
@@ -1218,7 +1240,7 @@ async function exercise(name,engine,url){
       await page.locator('#bt-tax-other').inputValue()===''&&await page.locator('#bt-tax-live').innerText().then(t=>t.includes('Choose a filing status')));
     await page.evaluate(()=>{taxYear=2028;R()});
     check('future tax years never use unverified brackets',
-      await page.locator('#bt-tax-live').innerText().then(t=>t.includes('No IRS calculator for 2028')));
+      await page.locator('#bt-tax-live').innerText().then(t=>t.includes('No IRS calculator for 2028'))&&await page.locator('#bt-bonus-tax-live').innerText().then(t=>t.includes('Not estimated')&&!t.includes('22% assumed')));
     await page.evaluate(()=>{taxYear=2026;R()});
     check('tax exposes exact-cycle Archive reconciliation',(await page.locator('#app').innerText()).includes('Archive links:'));
     check('tax includes received bonus on open account',(await page.locator('#app').innerText()).includes('E2E Verification Bank'));

@@ -1,4 +1,7 @@
-# Federal bonus tax estimate — v3.6.78
+# Bonus tax estimate — v3.8.39
+
+## Quick bonus-only planning (v3.8.39)
+Opening Tax displays annual gross paid bonuses, estimated federal and state reserve, combined reserve and estimated net take-home. No filing status, salary or withholding is required. It uses the same deduplicated actual paid receipt ledger (all audiences, selected tax year, no future receipts). A visible flat-rate assumption starts at 22% federal for verified 2025–2027 schedules and 4.7% Missouri (top marginal rate, 2025–2026 only); not a personal marginal-rate determination or tax bill. Users can adjust either rate and optionally remember year-specific rate assumptions on this device. Unknown future schedules have blank default rates; user-entered year-specific assumptions may be used explicitly. Zero requires an explicit rate. Calculations round each component to cents and reconcile any rounding difference at the gross limit. Missing/invalid rates do not imply zero. The personalized progressive estimate and pay JSON import remain optional and collapsed. Both rate and detailed estimate preferences are private device-only subfields of the existing excluded profile key; each can be cleared independently. No history, CSV, backup or cloud keys are changed.
 
 ## Purpose and boundaries
 The Tax tab retains the existing read-only receipt ledger, source reconciliation, Personal/Business filters, prior cycles, and full-year CSV export. It adds a **planning estimate**, not a tax return, tax filing, or a verified IRS balance. Do not represent a calculated result as an IRS bill.

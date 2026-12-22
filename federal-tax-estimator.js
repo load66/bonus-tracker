@@ -126,5 +126,23 @@
     federalDeductionBefore:before.amount,federalDeduction:after.amount,federalDeductionRate:after.rate,withholding:withhold,payments,
     balance:withhold===null?null:Math.round((stateTax-withhold-payments)*100)/100};
  }
- root.BTFederalTax=Object.freeze({estimate,taxOnOrdinary,estimateMissouri,missouriTax,years:[2025,2026,2027],missouriYears:[2025,2026],status:STATUS});
+ // A flat-rate reserve scenario, not a personal tax calculation. Explicit
+ // assumptions are percentages; a missing/invalid rate never implies zero.
+ function bonusReserveDefaults(year){
+  return {federalRate:Object.hasOwn(YEARS,Number(year))?'22':'',stateRate:Object.hasOwn(MO_YEARS,Number(year))?'4.7':''};
+ }
+ function bonusReserve(input){
+  const gross=money(input?.bonusAmount),f=money(input?.federalRate),s=money(input?.stateRate);
+  if(gross===null)return{ok:false,reason:'bonus-amount'};
+  const cents=Math.round(gross*100),validRate=x=>x!==null&&x<=100;
+  // Integer cents and basis points avoid fractional-cent floating rounding.
+  const component=x=>validRate(x)?Math.round(cents*Math.round(x*100)/10000):null;
+  const federal=component(f);let state=component(s);
+  const validCombination=federal!==null&&state!==null&&Math.round(f*100)+Math.round(s*100)<=10000;
+  if(validCombination)state=Math.min(state,cents-federal); // reconcile rounding at 100%
+  const combined=validCombination?federal+state:null;
+  return{ok:true,gross:cents/100,federal:federal===null?null:federal/100,state:state===null?null:state/100,
+    combined:combined===null?null:combined/100,net:combined===null?null:(cents-combined)/100};
+ }
+ root.BTFederalTax=Object.freeze({estimate,taxOnOrdinary,estimateMissouri,missouriTax,bonusReserve,bonusReserveDefaults,years:[2025,2026,2027],missouriYears:[2025,2026],status:STATUS});
 })(typeof window!=='undefined'?window:globalThis);
