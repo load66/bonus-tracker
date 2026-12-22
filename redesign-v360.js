@@ -1283,7 +1283,7 @@ function archive(rows){
 }
 function setArchiveToolsOpen(value){legacyArchiveOpen=!!value}
 function openArchived(id){const e=entries.find(x=>x.id===id);if(!e)return;expanded=id;if(e.closed){window.bt360ArchiveDetailId=id;tab='archive'}else{tab='tracker'}R()}
-function viewOffers(bank){expanded=null;tab='bonuses';if(typeof window.btRadarSearch==='function')window.btRadarSearch(bank);else R()}
+function viewOffers(bank){expanded=null;tab='bonuses';window.btRadarResetReview?.();if(typeof window.btRadarSearch==='function')window.btRadarSearch(bank);else R()}
 const HOST_SETTINGS='bt_hosting_usage_settings_v1';
 const HOST_API='https://api-production-00f74.up.railway.app/api/bonus-tracker/usage';
 const validLimit=v=>Number.isFinite(Number(v))&&Number(v)>0&&Number(v)<=100000?Math.round(Number(v)*100)/100:null;
@@ -1512,7 +1512,7 @@ function settings(){
  cloudSettingsCard()+
 
  panel('Notifications',buttons+'<p class="bt360-muted">These preferences control in-app reminders for this session. No push notifications are sent.</p>')+
- panel('Data',(window.BTICloudBackup?.isManualBackup?.()?'':'<button class="bt360-settings-row" onclick="BT360.closeSettings();exportBackup()">Export backup file <span>›</span></button><button class="bt360-settings-row" onclick="BT360.closeSettings();importBackup()">Restore from file <span>›</span></button>')+'<button class="bt360-settings-row" onclick="BT360.closeSettings();exportEligibilitySummary()"><span><b>Export eligibility summary</b><small>Private bank names, dates and cooldowns only</small></span><span>›</span></button><button class="bt360-settings-row" onclick="BT360.openPhonebook()">Bank phone numbers <span>›</span></button>')+
+ panel('Data',(window.BTICloudBackup?.isManualBackup?.()?'':'<button class="bt360-settings-row" onclick="BT360.closeSettings();exportBackup()">Export backup file <span>›</span></button><button class="bt360-settings-row" onclick="BT360.closeSettings();importBackup()">Restore from file <span>›</span></button>')+'<button class="bt360-settings-row" onclick="BT360.closeSettings();exportEligibilitySummary()"><span><b>Export eligibility summary</b><small>Private eligibility, requirements, fee and payout summary</small><small id="bt-eligibility-export-status" aria-live="polite">Checking export status…</small></span><span>›</span></button><button class="bt360-settings-row" onclick="BT360.openPhonebook()">Bank phone numbers <span>›</span></button>')+
  '<button class="bt360-reset" onclick="BT360.closeSettings();resetAllData()">Reset this device <small>Two confirmations and a safety backup</small></button></section></div>';
 }
 let notificationPanelOpen=false;

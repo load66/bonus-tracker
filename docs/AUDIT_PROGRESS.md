@@ -6,6 +6,8 @@ Public-safe fields only: versions, commit hashes, PR links, sanitized issue titl
 
 ## Handoff
 
+- v3.8.34: private versioned eligibility export with structured clocks, fee and qualification facts, device-only freshness receipt; review shortcut filters and clearer evidence-backed offer cards. No migration or private data publication. Require all unit, Chromium/WebKit and Pages verification.
+
 - v3.8.33: offer review windows, product pills, separate source-backed cooldown clock projection, conservative unknown scope, direct review links and product classification in private export. Read-only offer comparison; optional explicit product editor and product-safe matching do not migrate records. Require unit and Chromium/WebKit release CI before merge and Pages verification.
 
 - v3.8.32: minimal opt-in eligibility summary export, current and prior cycles, canonical review dates, field allowlist, share/download only, no storage changes or public data. Require green unit and Chromium/WebKit browser CI before merging, then verify Pages.

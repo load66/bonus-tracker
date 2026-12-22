@@ -348,3 +348,10 @@ console.log('Canonical offer UI passed: compact identity, two safe sources, extr
  }finally{sandbox.__originalEntries=old;run('entries=__originalEntries;modal=null;invalidateEligibilityPolicyCache()');delete sandbox.__originalEntries;}
  console.log('Product editor and replacement identity passed: explicit types, archived history, distinct policy groups and private export.');
 }
+
+{
+ const rows=[{priorityGroup:'best',geo:{kind:'nationwide'},match:{kind:'ready'},expiresAt:'2027-01-07',index:0},{priorityGroup:'next',geo:{kind:'unknown'},match:{kind:'next'},expiresAt:'2027-01-10',index:1},{priorityGroup:'review',geo:{kind:'unknown'},match:{kind:'review'},expiresAt:'2027-01-03',index:2},{priorityGroup:'outside',geo:{kind:'outside'},expiresAt:'2027-01-02',index:3}];
+ const r=offersAPI.reviewResults(rows,'soon','2027-01-01');assert.equal(r.counts.all,4);assert.equal(r.counts.ready,1);assert.equal(r.counts.cooldown,1);assert.equal(r.counts.unclear,1);assert.equal(r.counts.soon,2);assert.deepEqual(Array.from(r.visible,x=>x.index),[0,2]);
+ assert.deepEqual(Array.from(offersAPI.reviewResults(rows,'cooldown','2027-01-01').visible,x=>x.index),[1]);
+ assert.deepEqual(Array.from(offersAPI.reviewResults(rows,'ready','2027-01-01').visible,x=>x.index),[0]);
+}

@@ -16,7 +16,7 @@
     const fields={};
     if(record.fields&&typeof record.fields==='object')for(const [key,item] of Object.entries(record.fields)){
       if(!Object.prototype.hasOwnProperty.call(evidenceLabels,key)||!item||typeof item.value!=='string'||!item.value.trim()||item.value.length>240||typeof item.quote!=='string'||!item.quote.trim()||item.quote.length>500||!item.quote.includes(item.value)||!officialUrl(item.sourceUrl)||!/^[a-f0-9]{64}$/.test(item.sourceHash||''))continue;
-      fields[key]={value:item.value,quote:item.quote,sourceUrl:officialUrl(item.sourceUrl)};
+      fields[key]={value:item.value,quote:item.quote,sourceUrl:officialUrl(item.sourceUrl),sourceHash:item.sourceHash};
     }
     const checked=Number.isFinite(Date.parse(record.officialCheckedAt))?record.officialCheckedAt:null;
     const aiChecked=Number.isFinite(Date.parse(record.aiCheckedAt))?record.aiCheckedAt:null;
@@ -136,7 +136,7 @@
     });
   }
   const states={AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming'};
-  let area='MO',priorityFilter='all';
+  let area='MO',priorityFilter='all',reviewFilter='all';
   // View settings only; account records and financial rule engines are never changed.
   function listedStates(text){
     const out=new Set();
@@ -231,10 +231,10 @@
   function validDay(d){
     return typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T12:00:00Z'))&&new Date(d+'T12:00:00Z').toISOString().slice(0,10)===d;
   }
-  function verifiedField(offer,key){
+  function verifiedField(offer,key,role='promotion'){
     const e=offer?.evidence,field=e?.fields?.[key],checked=Date.parse(e?.checkedAt||'');
-    const promo=e?.sources?.find(x=>x?.role==='promotion'&&x.hash&&officialUrl(x.url));
-    if(!e||e.status!=='evidence-found'||e.stale||e.changed||e.changes?.length||!Number.isFinite(checked)||Date.now()-checked>86400000||checked>Date.now()+60000||!promo||field?.sourceUrl!==promo.url)return null;
+    const promo=e?.sources?.find(x=>x?.role===role&&x.hash&&officialUrl(x.url));
+    if(!e||e.status!=='evidence-found'||e.stale||e.changed||e.changes?.length||!Number.isFinite(checked)||Date.now()-checked>86400000||checked>Date.now()+60000||!promo||field?.sourceUrl!==promo.url||field.sourceHash&&field.sourceHash!==promo.hash)return null;
     return field;
   }
   function offerDeadline(offer){
@@ -426,6 +426,26 @@
         return recency||a.index-b.index;
       });
   }
+  // Local view filters: never turn a review date or listed deadline into approval.
+  const reviewChoices=[['all','All results'],['ready','Review now'],['soon','Ends soon'],['cooldown','Cooldown'],['unclear','Needs review']];
+  function reviewCategory(offer,filter,today){
+    if(filter==='all')return true;
+    if(filter==='ready')return offer.geo.kind!=='outside'&&offer.match?.kind==='ready';
+    if(filter==='cooldown')return offer.match?.kind==='next';
+    if(filter==='unclear')return offer.priorityGroup==='review'||offer.priorityGroup==='explore';
+    if(filter==='soon'){
+      const expiry=offerDeadline(offer);if(!validDay(today)||!expiry.date||offer.geo.kind==='outside')return false;
+      const days=Math.round((Date.parse(expiry.date+'T12:00:00Z')-Date.parse(today+'T12:00:00Z'))/86400000);
+      return days>=0&&days<=7;
+    }
+    return false;
+  }
+  function reviewResults(rows,filter,today){
+    const counts=Object.fromEntries(reviewChoices.map(([id])=>[id,rows.filter(o=>reviewCategory(o,id,today)).length]));
+    const visible=rows.filter(o=>reviewCategory(o,filter,today));
+    if(filter==='soon'){const order={best:0,explore:1,next:2,review:3,outside:4};visible.sort((a,b)=>order[a.priorityGroup]-order[b.priorityGroup]||offerDeadline(a).date.localeCompare(offerDeadline(b).date)||a.index-b.index);}
+    return {counts,visible};
+  }
   function upcomingOfferWindow(entry){
     if(!entry||!feed||!Array.isArray(feed.offers))return null;
     const context=trackerContext(),family=context.family?.(entry.bank),audience=context.audience?.(entry);
@@ -458,6 +478,8 @@
   window.btRadarAudienceChanged=function(next){if(next==='personal'&&categoryFilter==='business')categoryFilter='all';};
   window.btRadarOpenFilters=function(){const d=document.querySelector('.bt362-offer-filter-disclosure');if(!d)return;d.open=true;filtersExpanded=true;d.scrollIntoView?.({block:'nearest'});d.querySelector?.('select')?.focus?.({preventScroll:true});};
   window.btRadarArea=function(value){area=Object.hasOwn(states,value)?value:'';R();};
+  window.btRadarResetReview=function(){reviewFilter='all';categoryFilter='all';priorityFilter='all';availabilityFilter='all';evidenceFilter='all';feeFilter='all';activityFilter='all';amountFilter='all';};
+  window.btRadarReviewFilter=function(value){reviewFilter=reviewChoices.some(([id])=>id===value)?value:'all';R();};
   window.btRadarPriority=function(value){priorityFilter=['all','tracker','area'].includes(value)?value:'all';R();};
 
   window.btRadarSearch=function(value,cursor){query=value;R();const el=document.getElementById('radar-search');if(el){el.focus();const pos=Number.isInteger(cursor)?Math.min(cursor,el.value.length):el.value.length;el.setSelectionRange(pos,pos);}};
@@ -609,9 +631,11 @@
     let matches=filtered(scoped,query,availabilityFilter,{evidence:evidenceFilter,fees:feeFilter,activity:activityFilter,amount:amountFilter});
     matches=matches.filter(offer=>matchesCategory(offer,categoryFilter));
     if(categoryFilter==='near'&&area)matches=matches.filter(x=>geography(x,area).kind!=='outside');
-    const visible=prioritize(matches,context.rows,area,context,priorityFilter);
+    const result=reviewResults(prioritize(matches,context.rows,area,context,priorityFilter),reviewFilter,context.today);
+    const visible=result.visible;
+    h+='<div class="radar-overview" role="group" aria-label="Offer review shortcuts">'+reviewChoices.map(([id,label])=>'<button type="button" aria-label="'+label+'" aria-pressed="'+(reviewFilter===id)+'" onclick="btRadarReviewFilter(\''+id+'\')"><strong>'+result.counts[id]+'</strong><span>'+label+'</span></button>').join('')+'</div><p class="radar-overview-note">Ends soon = reported or official deadline within 7 days. Review now means your tracker date is reached, not bank approval.</p>';
     h+='<div class="radar-count">'+visible.length+' matching offers · '+escape(audience==='all'?'Personal + Business':audience)+' view · '+feed.offers.length+' source posts checked <button type="button" class="bt362-filter-jump" onclick="btRadarOpenFilters()">Filters</button></div>';
-    if(!visible.length)h+='<p>No offers match these filters. Adjust your search or filters.</p>';
+    if(!visible.length)h+='<p>No offers match these filters. Adjust your search or filters.</p><button type="button" class="ph-mini" onclick="btRadarResetReview();btRadarSearch(\'\')">Clear offer filters</button>';
     const groupLabels={best:'Top matches · highest bonus first',next:'Tracker cooldown pending',explore:'More bonuses · eligibility unverified',review:'Requirements need review',outside:'Outside your selected area'};
     let lastGroup='';
     const counts={};visible.forEach(offer=>{counts[offer.priorityGroup]=(counts[offer.priorityGroup]||0)+1});
@@ -623,20 +647,25 @@
         h+='<div class="bt362-offer-group" role="list">';
       }
       const link=x.links[0],date=x.match?.date;
-      const verifiedAmount=amountFor(x);
-      const verifiedRequirement=x.evidence?.status==='evidence-found'&&!x.evidence?.stale?x.evidence.fields?.qualifying_activity?.value:null;
+      const verifiedAmount=verifiedField(x,'bonus')?amountFor(x):null;
+      const verifiedRequirement=verifiedField(x,'qualifying_activity')?.value||null;
+      const monthlyFee=(verifiedField(x,'monthly_fee','fees')||verifiedField(x,'monthly_fee'))?.value||null;
+      const promo=verifiedField(x,'bonus')?.sourceUrl||null;
       const bankLabel=(x.bank||'').replace(/\b\w/g,c=>c.toUpperCase()).replace(/^Us Bank$/,'U.S. Bank');
-      const label=bankLabel&&x.product&&x.amount!==null?bankLabel+' · '+productLabel(offerProduct(x))+' · '+(x.rewardIsUpperBound?'up to ':'')+'\u0024'+x.amount.toLocaleString('en-US'):x.title;
+      const label=bankLabel&&x.product&&x.amount!==null?bankLabel+' · '+productLabel(offerProduct(x)):x.title;
       const type=offerAudience(x);
       const typeLabel=audience==='all'?'<span class="bt3628-kind '+(type==='business'?'business':type==='personal'?'personal':'unverified')+'">'+escape(type==='unverified'?'Type unverified':type==='business'?'Business':'Personal')+'</span>':'';
       const badges=x.badges?.length?'<div class="radar-offer-badges">'+x.badges.map(b=>'<span>'+escape(b)+'</span>').join('')+(x.changeLabel?'<span>'+escape(x.changeLabel)+'</span>':'')+'</div>':'';
-      h+='<article role="listitem" class="radar-card radar-card-compact bt362-offer-row radar-priority-'+x.priorityGroup+'"><div class="bt360-offer-title">'+bankLogo(x.bank||x.title,true)+'<div class="bt360-grow"><h3>'+escape(label)+'</h3>'+typeLabel+badges+'<p>'+escape(verifiedRequirement||'Requirements need review')+'</p></div><strong>'+(verifiedAmount===null?(x.amount===null?'Needs review':'$'+x.amount.toLocaleString('en-US')+'*'):'$'+verifiedAmount.toLocaleString('en-US'))+'</strong></div><div class="radar-card-meta"><span class="radar-geo radar-geo-'+x.geo.kind+'">'+escape(x.geo.label)+'</span>'+(x.match?'<span class="radar-match-label">Tracker match</span>':'')+(offerAudience(x)==='unverified'?'<span class="radar-match-label">Product type unverified</span>':'')+'</div>';
+      h+='<article role="listitem" class="radar-card radar-card-compact bt362-offer-row radar-priority-'+x.priorityGroup+'"><div class="bt360-offer-title">'+bankLogo(x.bank||x.title,true)+'<div class="bt360-grow"><h3>'+escape(label)+'</h3>'+typeLabel+badges+'<p>'+escape(verifiedRequirement||'Requirements need review')+'</p></div><div class="radar-reward"><strong>'+(verifiedAmount===null?(x.amount===null?'Needs review':(x.rewardIsUpperBound?'Up to ':'')+'$'+x.amount.toLocaleString('en-US')+'*'):'$'+verifiedAmount.toLocaleString('en-US'))+'</strong><small>'+ (verifiedAmount===null?(x.amount===null?'Amount unverified':'Source reported'):'Official amount')+'</small></div></div><div class="radar-card-meta"><span class="radar-geo radar-geo-'+x.geo.kind+'">'+escape(x.geo.label)+'</span>'+(x.match?'<span class="radar-match-label">Tracker match</span>':'')+(offerAudience(x)==='unverified'?'<span class="radar-match-label">Product type unverified</span>':'')+'</div>';
       if(x.match)h+='<div class="radar-tracker-context"><b>'+escape(x.match.label)+'</b>'+(date?'<time datetime="'+date+'">'+escape(typeof fD==='function'?fD(date):date)+'</time>':'')+'<p>'+escape(x.match.detail)+'</p>'+(x.match.clocks?.length?'<ul class="radar-clocks">'+x.match.clocks.map(c=>'<li>'+escape((c.source==='current'?'Current offer: ':'Saved rule: ')+(window.BTEligibilityGate?.anchorLabel(c.basis)||c.basis)+' · '+c.period+' · '+(c.unknown?'date needs review':c.date))+'</li>').join('')+'</ul>':'')+'</div>';
       const windowInfo=x.match?.window||offerWindow(x,'',context.today);
       h+='<p class="radar-window radar-window-'+escape(windowInfo.kind)+'">'+escape(windowInfo.message)+'</p>';
       h+='<p class="radar-area-note">'+escape(x.geo.detail)+'</p>';
+      if(monthlyFee)h+='<p class="radar-fee-line"><b>Monthly fee wording:</b> '+escape(monthlyFee)+'</p>';
+      else h+='<p class="radar-fee-line">Monthly fee not verified</p>';
       const proof=x.geo.proof||availabilityFor(x,officialCatalog);
       if(proof?.sourceUrl){let body='';for(const q of [...(proof.rules||[]).map(r=>r.quote),...(proof.nationwideQuote?[proof.nationwideQuote]:[]),...(proof.conditions||[])])body+='<blockquote>'+escape(q)+'</blockquote>';body+='<a href="'+escape(proof.sourceUrl)+'" target="_blank" rel="noopener noreferrer">Official promotion ↗</a>';h+=disclosure('availability:'+x.url,'Official check · '+new Date(proof.checkedAt).toLocaleString(),body).replace('class="mobile-disclosure"','class="mobile-disclosure radar-official-proof"');}
+      if(promo&&officialUrl(promo))h+='<a class="radar-official-link" href="'+escape(officialUrl(promo))+'" target="_blank" rel="noopener noreferrer">Official bonus terms ↗</a>';
       const sourceKey='offer-source:'+x.url;
       h+='<details class="radar-offer-original" data-radar-key="'+escape(sourceKey)+'"'+(evidenceOpen.has(sourceKey)?' open':'')+' ontoggle="btRadarEvidenceToggle('+escape(JSON.stringify(sourceKey))+',this.open,this)"><summary>Original headline &amp; sources</summary><p>'+escape(x.title)+'</p>'+(verifiedAmount===null&&x.amount!==null?'<p>* Headline amount is source-reported; verify official terms before applying.</p>':'')+'</details>';
       h+='<p class="bt362-source-line">'+escape(x.source)+' · '+escape(new Date(x.publishedAt).toLocaleDateString('en-US',{month:'short',day:'numeric'}))+'</p>';
@@ -645,7 +674,7 @@
     if(lastGroup)h+='</div>';
     return h;
   };
-  window.BTBankBonusFeed={validate:valid,group:grouped,filter:filtered,offerAudience,offerProduct,entryProduct,productLabel,offerDeadline,offerWindow,freshClocks,upcomingOfferWindow,offersForAudience,matchesCategory,checkedAge,evidence:evidenceFor,amount:amountFor,rankingAmount,completeOfferProof,unresolvedOfficialSource,offerFit,geography,match:trackerMatch,prioritize,availability:availabilityFor,priorityIdentifiers,automaticChurnMatches,ensureAutomaticChurnScan};
+  window.BTBankBonusFeed={validate:valid,group:grouped,filter:filtered,offerAudience,offerProduct,entryProduct,productLabel,offerDeadline,offerWindow,freshClocks,upcomingOfferWindow,offersForAudience,matchesCategory,checkedAge,evidence:evidenceFor,amount:amountFor,rankingAmount,completeOfferProof,unresolvedOfficialSource,offerFit,geography,match:trackerMatch,prioritize,reviewResults,availability:availabilityFor,priorityIdentifiers,automaticChurnMatches,ensureAutomaticChurnScan};
   setTimeout(ensureAutomaticChurnScan,1300);
   // While the tab stays open, refresh the published snapshot without re-entering anything.
   const officialPoll=setInterval(()=>{if(typeof tab!=='undefined'&&tab==='bonuses')refreshOfficial();},60000);
