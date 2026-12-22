@@ -334,12 +334,12 @@ function reviewRecordAccount(id){
  if(e.closed)openArchived(id);else openAccountFromActionCenter(id);
  return true;
 }
-function setRecordReviewOpen(value){recordReviewOpen=!!value}
+function setRecordReviewOpen(value,element){if(element?.isConnected===false)return;recordReviewOpen=!!value}
 function recordReviewPanel(rows){
  if(typeof recordReconciliationIssues!=='function')return '';
  const issues=recordReconciliationIssues(rows).filter(x=>x.owners.some(scope));
  if(!issues.length)return '';
- const urgent=issues.filter(x=>x.priority===0).length;
+ const urgent=issues.filter(x=>x.priority===0).length,actionable=issues.filter(x=>x.priority<2),historical=issues.filter(x=>x.priority===2);
  const counts=new Map();
  rows.forEach(e=>counts.set(e?.id,(counts.get(e?.id)||0)+1));
  const card=x=>{
@@ -348,7 +348,7 @@ function recordReviewPanel(rows){
   const actions=x.owners.filter(e=>e.id&&counts.get(e.id)===1&&scope(e)).map(e=>'<button type="button" onclick="BT360.reviewRecordAccount('+arg(e.id)+')" aria-label="'+safe('Review '+e.bank+' saved account')+'">'+safe(x.owners.length>1?e.bank+(e.opened?' · '+date(e.opened):''):'View account')+'</button>').join('')+(x.cycle?'<button type="button" onclick="BT360.showTerms('+arg(x.owners[0].bank)+')">Saved history</button>':'');
   return '<article class="bt-record-review-card" data-record-issue="'+safe(x.kind)+'"><span class="bt-record-review-bank">'+safe(banks+history)+'</span><h4>'+safe(x.title)+'</h4><p>'+safe(x.detail)+'</p>'+ (actions?'<div class="bt-record-review-actions">'+actions+'</div>':'')+'</article>';
  };
- return '<details class="bt-record-review" aria-label="Record review"'+(recordReviewOpen?' open':'')+' ontoggle="BT360.setRecordReviewOpen(this.open)"><summary><span><strong>Record review</strong><small>'+safe(urgent?urgent+' date or identity issue'+(urgent===1?'':'s')+' to check first':'Review possible record gaps')+'</small></span><b>'+issues.length+'</b><span aria-hidden="true" class="bt-record-review-chevron">⌄</span></summary><div class="bt-record-review-body"><p>Automatic check of saved accounts and prior cycles. Warnings are suggestions only; records and eligibility calculations are unchanged.</p>'+issues.map(card).join('')+'</div></details>';
+ return '<details class="bt-record-review" aria-label="Record review"'+(recordReviewOpen?' open':'')+' ontoggle="BT360.setRecordReviewOpen(this.open,this)"><summary><span><strong>Record review</strong><small>'+safe(urgent?urgent+' date or identity issue'+(urgent===1?'':'s')+' to check first':(actionable.length?'Review possible record gaps':'Optional historical notes')+(historical.length?' · '+historical.length+' historical':''))+'</small></span><b>'+actionable.length+'</b><span aria-hidden="true" class="bt-record-review-chevron">⌄</span></summary><div class="bt-record-review-body"><p>Automatic check of saved accounts and prior cycles. Warnings are suggestions only; records and eligibility calculations are unchanged.</p>'+actionable.map(card).join('')+(historical.length?'<details class="bt-record-history-notes"><summary>Optional historical notes · '+historical.length+'</summary>'+historical.map(card).join('')+'</details>':'')+'</div></details>';
 }
 function home(rows,year,metrics){
  if(!window.BTICloudBackup?.isManualBackup?.()&&!usageData&&!usageLoading&&window.BTBonusAuth?.connected?.())setTimeout(()=>refreshUsage(),0);
@@ -1345,10 +1345,10 @@ function archive(rows){
  if(unresolved.length)h+=panel('Other history · terms need review','<div class="bt360-list">'+unresolved.map(row).join('')+'</div>');
  if(archiveOfferFocus)return h;
  h+=rTermsStorage({embedded:true,excludeClosed:true});
- h+='<details class="bt360-archived-tools"'+(legacyArchiveOpen?' open':'')+' ontoggle="BT360.setArchiveToolsOpen(this.open)"><summary>Completed, non-repeatable accounts · edit and review</summary>'+window.rTracker(rows,true)+'</details>';
+ h+='<details class="bt360-archived-tools"'+(legacyArchiveOpen?' open':'')+' ontoggle="BT360.setArchiveToolsOpen(this.open,this)"><summary>Completed, non-repeatable accounts · edit and review</summary>'+window.rTracker(rows,true)+'</details>';
  return h;
 }
-function setArchiveToolsOpen(value){legacyArchiveOpen=!!value}
+function setArchiveToolsOpen(value,element){if(element?.isConnected===false)return;legacyArchiveOpen=!!value}
 function openArchived(id){const e=entries.find(x=>x.id===id);if(!e)return;expanded=id;if(e.closed){window.bt360ArchiveDetailId=id;tab='archive'}else{tab='tracker'}R()}
 function viewOffers(bank){expanded=null;tab='bonuses';window.btRadarResetReview?.();if(typeof window.btRadarSearch==='function')window.btRadarSearch(bank);else R()}
 const HOST_SETTINGS='bt_hosting_usage_settings_v1';
@@ -1619,12 +1619,15 @@ function openSettings(){window.bt360SettingsOpen=true;R()}
 function closeSettings(){window.bt360SettingsOpen=false;R()}
 function navigationView(){
  return {audience,selectedStage,heroMonth:selectedHeroMonth,accountListOpen,archivePane,
+  recordReviewOpen:document.querySelector('.bt-record-review')?.open??recordReviewOpen,
+  legacyArchiveOpen:document.querySelector('.bt360-archived-tools')?.open??legacyArchiveOpen,
   archiveFocus:archiveOfferFocus?{...archiveOfferFocus,ids:[...archiveOfferFocus.ids]}:null};
 }
 function restoreNavigationView(view,detail){
  if(!view)return;
  audience=view.audience;selectedStage=view.selectedStage;selectedHeroMonth=view.heroMonth;
  accountListOpen=view.accountListOpen;archivePane=view.archivePane;selectedAttentionId=null;
+ recordReviewOpen=!!view.recordReviewOpen;legacyArchiveOpen=!!view.legacyArchiveOpen;
  archiveOfferFocus=view.archiveFocus?{...view.archiveFocus,ids:view.archiveFocus.ids.filter(id=>entries.some(e=>e.id===id&&e.closed))}:null;
  if(!archiveOfferFocus?.ids.length)archiveOfferFocus=null;
  window.bt360ArchiveDetailId=tab==='archive'?detail:null;

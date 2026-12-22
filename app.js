@@ -1,7 +1,7 @@
 /* Version 3.5.2: retired Finance, preserved canonical BonusTracker. */
 const SK='bt_e_v4',TK='bt_t_v4',DD_KEY='bt_dd_methods',REQ_KEY='bt_bank_reqs',BK_KEY='bt_last_backup',PHONE_KEY='bt_phone_book_v1',DP_USER_KEY='bt_user_datapoints_v1',COMMUNITY_DP_KEY='bt_community_datapoints_v1',COMMUNITY_DP_SEED_KEY='bt_community_datapoints_seed_v2',PROFILE_EVT_KEY='bt_profile_events_v1';
 
-const APP_VERSION='3.8.45';
+const APP_VERSION='3.8.46';
 // Remove only obsolete Finance UI preferences; never clear Tracker or backups.
 try{localStorage.removeItem('bt_finance_hide_v2');localStorage.removeItem('bt_finance_tx_filter')}catch{}
 try{window.BT_APP_VERSION=APP_VERSION}catch{}
@@ -4318,12 +4318,13 @@ function recordReconciliationIssues(rows=entries,today=td()){
       if(sequence.length)issue(0,'date-order','Review date sequence',sequence.join('; ')+'. Compare the original records.');
       // Drafts intentionally omit an opening date. A later actual milestone is
       // positive evidence that an opening date is relevant.
-      const missing=[];
-      if(!cycle.opened&&(cycle.closed||cycle.reqMet||cycle.bonusRecd))missing.push('Opening date');
+      const missing=[],historical=[];
+      if(!cycle.opened&&(cycle.closed||cycle.reqMet||cycle.bonusRecd))(cycle.closed?historical:missing).push('Opening date');
       if(cycle.closed&&Number(cycle.bonus)>0&&!cycle.bonusRecd)missing.push('Bonus payment date (only if paid)');
-      if(cycle.bonusRecd&&!cycle.reqMet)missing.push('Requirements completion date (if applicable)');
+      if(cycle.bonusRecd&&!cycle.reqMet)(cycle.closed?historical:missing).push('Requirements completion date (if applicable)');
       if(cycle.bonusRecd&&!(Number(cycle.bonus)>0))missing.push('Received bonus amount');
       if(missing.length)issue(1,'missing-milestone','Missing recorded information',missing.join(' · ')+'. Check bank records; do not guess.');
+      if(historical.length)issue(2,'historical-gap','Optional historical information',historical.join(' · ')+'. Preserve the actual history if available. Any missing date needed by a current eligibility rule is flagged separately.');
       const cycleKey=identity(cycle);
       if(cycleKey&&archiveDateValid(cycle.opened)&&cycle.opened<=today)insert(openGroups,JSON.stringify([cycleKey,cycle.opened]),{owner,cycle});
       if(cycleKey&&archiveDateValid(cycle.bonusRecd)&&cycle.bonusRecd<=today&&Number.isFinite(Number(cycle.bonus))&&Number(cycle.bonus)>0)
@@ -4753,6 +4754,51 @@ function switchMainTab(value){
   const current=document.querySelector('.scroll');if(current)current.scrollTop=0;
   R();
 }
+const btSearchIds=new Set(['tracker-search','archive-search','datapoints-search','radar-search','terms-search','phs']);
+function btRetainSearchFocus(id,cursor,previous){
+  const field=document.getElementById(id);
+  if(!field)return;
+  // Real typing has already moved the cursor. Do not refocus or collapse a
+  // selection in the same live node (especially during iOS IME composition).
+  if(field===previous&&document.activeElement===field)return;
+  field.focus({preventScroll:true});
+  try{const position=Number.isInteger(cursor)?Math.min(cursor,field.value.length):field.value.length;field.setSelectionRange(position,position)}catch{}
+}
+function btRenderWithConnectedSearch(root,markup,active){
+  if(!active||!btSearchIds.has(active.id)||!root?.contains?.(active)||active.isConnected!==true||btNavigationRestoring)return false;
+  // The fresh render is detached until we prove its search is the same
+  // control in the same ancestor path. Never transplant a live input:
+  // removing/reinserting it would dismiss the physical iOS keyboard.
+  const freshRoot=document.createElement('div');freshRoot.innerHTML=markup;
+  const matches=freshRoot.querySelectorAll('#'+active.id);
+  if(matches.length!==1)return false;
+  const fresh=matches[0];
+  if(fresh.tagName!==active.tagName||fresh.type!==active.type||fresh.value!==active.value)return false;
+  const path=(node,container)=>{const result=[];while(node&&node!==container){result.push(node);node=node.parentNode}return node===container?result:null};
+  const before=path(active,root),after=path(fresh,freshRoot);
+  if(!before||!after||before.length!==after.length)return false;
+  // Attribute comparison is conservative. Value is the only permitted
+  // variation on the input itself; all ancestors must remain the same route
+  // and structure. If the route actually changes, use the ordinary render.
+  const attributes=(el,isInput)=>Array.from(el.attributes||[]).filter(x=>!isInput||x.name!=='value').map(x=>[x.name,x.value]).sort((a,b)=>a[0].localeCompare(b[0]));
+  for(let i=0;i<before.length;i++){
+    const old=before[i],next=after[i];
+    if(old.tagName!==next.tagName||old.id!==next.id||JSON.stringify(attributes(old,i===0))!==JSON.stringify(attributes(next,i===0)))return false;
+  }
+  // Refresh siblings on both sides, from the input outward. The entire live
+  // path remains connected, the actual focused DOM node never changes.
+  for(let i=0;i<before.length;i++){
+    const old=before[i],next=after[i],parent=old.parentNode,source=next.parentNode;
+    while(old.previousSibling)parent.removeChild(old.previousSibling);
+    while(source.firstChild!==next)parent.insertBefore(source.firstChild,old);
+    while(old.nextSibling)parent.removeChild(old.nextSibling);
+    while(next.nextSibling)parent.appendChild(next.nextSibling);
+  }
+  // Keep the live input's DOM attribute synchronized without changing its
+  // native value, selection, or active composition.
+  if(active.getAttribute('value')!==fresh.getAttribute('value'))active.setAttribute('value',fresh.getAttribute('value')||'');
+  return true;
+}
 function updateViewSearch(kind,value,cursor){
   const id=kind==='tracker'?(tab==='archive'?'archive-search':'tracker-search'):kind==='datapoints'?'datapoints-search':kind==='terms'?'terms-search':'';
   if(!id)return;
@@ -4772,15 +4818,12 @@ function updateViewSearch(kind,value,cursor){
     if(freshInput&&parent){
       for(let node=active.nextSibling;node;){const next=node.nextSibling;node.remove();node=next;}
       while(freshInput.nextSibling)parent.appendChild(freshInput.nextSibling);
-      active.focus({preventScroll:true});
-      const position=Number.isInteger(cursor)?Math.min(cursor,active.value.length):active.value.length;
-      active.setSelectionRange(position,position);
+      btNavigationCaptureCurrent();
       return;
     }
   }
   R();
-  const input=document.getElementById(id);
-  if(input){input.focus({preventScroll:true});const position=Number.isInteger(cursor)?Math.min(cursor,input.value.length):input.value.length;input.setSelectionRange(position,position);}
+  btRetainSearchFocus(id,cursor,active);
 }
 function toggleTrackerAddMenu(value){
   const open=typeof value==='boolean'?value:!window.bt362AddOpen;
@@ -4825,7 +4868,7 @@ function closeTrackerTool(kind){
 // in bounded RAM. Navigation never snapshots or restores financial records.
 const btNavigationSession=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
 const btNavigationViews=new Map();
-let btNavigationSlot=0,btNavigationNext=0,btNavigationRestoring=false,btNavigationGesture=false;
+let btNavigationSlot=0,btNavigationNext=0,btNavigationRestoring=false,btNavigationGesture=false,btNavigationCaptureSlot=null;
 function btNavigationView(){
   const design=window.BT360?.navigationView?.()||{},radar=window.btRadarNavigationView?.()||{};
   const detail=['tracker','archive'].includes(tab)?expanded:null;
@@ -4836,7 +4879,7 @@ function btNavigationView(){
     tab==='tips'?[dpTaskEntryId,dpExpandedBankKey]:null]);
   return {route,tab,detail,search,storageSearch,dashYear,taxYear,showTemplates,showAnalyzer,
     design,radar,dpSearch,dpExpandedBankKey,dpTaskBankKey,dpTaskEntryId,
-    dpFilters:{...dpFilters},dpFiltersOpen,groupData:!!window.bt366GroupData,
+    dpFilters:{...dpFilters},dpFiltersOpen:document.querySelector('.research-filters')?.open??dpFiltersOpen,groupData:!!window.bt366GroupData,
     scroll:document.querySelector('.scroll')?.scrollTop||0};
 }
 function btNavigationRemember(slot,view){
@@ -4860,8 +4903,29 @@ function btNavigationMark(){
     btNavigationRemember(btNavigationSlot,view);
   }catch{} // The visible app remains usable if the browser disables history.
 }
+function btNavigationCaptureCurrent(){
+  if(btNavigationRestoring||!window.BT360)return;
+  try{
+    const marker=window.history?.state;
+    if(marker?.btView===btNavigationSession&&marker.slot===btNavigationSlot&&btNavigationViews.has(marker.slot))btNavigationRemember(marker.slot,btNavigationView());
+  }catch{}
+}
+function btNavigationScheduleCapture(event){
+  if(!event.isTrusted||btNavigationRestoring||!window.BT360)return;
+  if(event.type==='input'&&!btSearchIds.has(event.target?.id))return;
+  if(event.type==='scroll'&&!event.target?.classList?.contains('scroll'))return;
+  if(event.type==='toggle'&&!event.target?.matches?.('.research-filters,.bt362-offer-filter-disclosure,.bt362-about-sources,details[data-radar-key],.bt-record-review,.bt360-archived-tools'))return;
+  const slot=btNavigationSlot;
+  if(!btNavigationViews.has(slot)||btNavigationCaptureSlot===slot)return;
+  btNavigationCaptureSlot=slot;
+  requestAnimationFrame(()=>{
+    if(btNavigationCaptureSlot===slot)btNavigationCaptureSlot=null;
+    if(slot===btNavigationSlot)btNavigationCaptureCurrent();
+  });
+}
 function btNavigationBeforeInteraction(event){
   if(!event.isTrusted||btNavigationRestoring||!window.BT360)return;
+  if(event.type==='change'&&btSearchIds.has(event.target?.id)){btNavigationScheduleCapture(event);return;}
   btNavigationGesture=true;
   // Capture the source's exact scroll and current filters before inline handlers
   // change the screen, including handlers which reset the scroll themselves.
@@ -4876,7 +4940,11 @@ function btNavigationRestore(event){
   const marker=event.state;
   if(marker?.btView!==btNavigationSession||!btNavigationViews.has(marker.slot))return;
   const view=btNavigationViews.get(marker.slot);
-  btNavigationRestoring=true;btNavigationSlot=marker.slot;
+  if(btNavigationSlot!==marker.slot&&btNavigationViews.has(btNavigationSlot)){
+    try{btNavigationRemember(btNavigationSlot,btNavigationView())}catch{}
+  }
+  btNavigationCaptureSlot=null;
+  btNavigationGesture=false;btNavigationRestoring=true;btNavigationSlot=marker.slot;
   try{
     // Dismiss unsaved transient forms; do not replay a confirmation callback,
     // reopen a stale financial draft or roll back previously saved edits.
@@ -4907,6 +4975,10 @@ function btNavigationRestore(event){
 try{
   document.addEventListener('click',btNavigationBeforeInteraction,true);
   document.addEventListener('change',btNavigationBeforeInteraction,true);
+  document.addEventListener('input',btNavigationScheduleCapture,true);
+  document.addEventListener('scroll',btNavigationScheduleCapture,true);
+  document.addEventListener('toggle',btNavigationScheduleCapture,true);
+  if(window.history&&'scrollRestoration' in window.history)window.history.scrollRestoration='manual';
   window.addEventListener('popstate',btNavigationRestore);
 }catch{}
 function R(){
@@ -4916,13 +4988,16 @@ function R(){
   // Entries may have been edited in place by legacy flows. Rebuild the small
   // policy index once for this render, then reuse it for every card and date.
   invalidateEligibilityPolicyCache();
-  const focusedBeforeRender=document.activeElement;const searchFocus=focusedBeforeRender&&['archive-search','tracker-search','datapoints-search','radar-search','terms-search'].includes(focusedBeforeRender.id)?{id:focusedBeforeRender.id,start:focusedBeforeRender.selectionStart,end:focusedBeforeRender.selectionEnd}:null;if(tab==='finances')tab='tracker';captureProfileSectionState();const el=document.querySelector('.scroll');if(el)_sp=el.scrollTop;
-  if(typeof window.btCaptureRadarDisclosures==='function')window.btCaptureRadarDisclosures();
+  const focusedBeforeRender=btNavigationRestoring?null:document.activeElement;
+  const searchFocus=focusedBeforeRender&&btSearchIds.has(focusedBeforeRender.id)?{id:focusedBeforeRender.id,start:focusedBeforeRender.selectionStart,end:focusedBeforeRender.selectionEnd,direction:focusedBeforeRender.selectionDirection}:null;
+  if(tab==='finances')tab='tracker';
+  if(!btNavigationRestoring){captureProfileSectionState();window.btCaptureRadarDisclosures?.();}
+  const el=document.querySelector('.scroll');if(el)_sp=el.scrollTop;
   if(tab==='profiles'||tab==='health')tab='tracker';
   // Tombstoned/legacy timers are a presentation projection, never an in-memory
   // rewrite that a subsequent unrelated save could accidentally persist.
   const viewEntries=entries.map(e=>({...e,customTimers:Array.isArray(e.customTimers)?normalizeTimerList(e.customTimers).filter(t=>!isDeletedTimer(e,t)):[]}));
-  const sorted=sortE(viewEntries),thisYr=new Date().getFullYear(),metrics=bonusPipelineMetrics(sorted,dashYear);
+  const sorted=sortE(viewEntries),thisYr=new Date().getFullYear();
   const bt360Detail=!!(expanded&&sorted.some(e=>e.id===expanded)&&(['tracker','archive'].includes(tab)));
   document.body.classList.toggle('bt360-detail-active',bt360Detail);
   let h='',overview='';
@@ -4933,6 +5008,7 @@ function R(){
   h+='<details id="bt-data-menu" class="header-data-menu"><summary aria-label="Data and backup menu" title="Data and backup menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></summary><div class="header-data-panel" role="group" aria-label="Data and recovery actions"><h3>Data & recovery</h3><button onclick="this.closest(\'details\').open=false;switchMainTab(\'archive\')"><strong>Archived accounts</strong><small>Completed, non-repeatable offers and their history</small></button><button onclick="this.closest(\'details\').open=false;btOpenCloudBackup()"><strong>'+(window.BTICloudBackup?.isManualBackup?.()?'iCloud Drive backup':'Cloud backup & recovery')+'</strong><small>'+(window.BTICloudBackup?.isManualBackup?.()?'Save or restore a full backup file':'Automatic protection and recovery versions')+'</small></button><button onclick="this.closest(\'details\').open=false;requestBackupExport()"><strong>Export backup file</strong><small>Save a dated full copy to iCloud Drive</small></button><button onclick="this.closest(\'details\').open=false;importBackup()"><strong>Import backup file</strong><small>Review and restore a downloaded copy</small></button><button class="data-menu-danger" onclick="this.closest(\'details\').open=false;resetAllData()"><strong>Reset this device</strong><small>Requires confirmation and a safety backup</small></button></div></details></div>';
 
   if(tab==='tracker'&&!bt360Detail&&!showTemplates&&!showAnalyzer){
+    const metrics=bonusPipelineMetrics(sorted,dashYear);
     overview=window.BT360?window.BT360.home(sorted,dashYear,metrics):'<div class="hero ops-hero"><div class="hero-value">'+fM(metrics.active)+'</div></div>';
   }
   h+='</div></div><div class="scroll">';
@@ -4962,11 +5038,13 @@ function R(){
   if(window.BT360?.notificationsOpen)h+=window.BT360.notifications(sorted);
   if(modal)h+=rModal();if(cfm)h+=rCfm();if(ddPrompt)h+=rDD();if(rcvPrompt)h+=rRcv();if(reqPrompt)h+=rReqMet();if(depositPrompt)h+=rDepositRecord();if(closePrompt)h+=rClose();if(overwritePrompt)h+=rOverwrite();if(matchPickerPrompt)h+=rMatchPicker();if(replacementPickerPrompt)h+=rReplacementPicker();if(timerEditModal)h+=rTimerEdit();if(dpEditor)h+=rDpEditor();if(timerChoicePrompt)h+=rTimerChoicePrompt();
   if(undoState)h+='<div class="undo-bar"><span>'+esc(undoState.undoLabel||('Change saved for '+undoState.bank+' — Undo restores everything for 60 seconds.'))+'</span><button onclick="undoClose()">Undo</button></div>';
-  document.getElementById('app').innerHTML=h;
+  const root=document.getElementById('app');
+  const keptSearch=!!searchFocus&&btRenderWithConnectedSearch(root,h,focusedBeforeRender);
+  if(!keptSearch)root.innerHTML=h;
   const ns=document.querySelector('.scroll');if(ns)ns.scrollTop=_sp;
   btRunPostRenderHooks()
   renderModalErrors();renderTermsReviewFeedback();
-  if(searchFocus){const field=document.getElementById(searchFocus.id);if(field){field.focus({preventScroll:true});try{field.setSelectionRange(searchFocus.start,searchFocus.end)}catch{}}}
+  if(searchFocus&&!keptSearch){const field=document.getElementById(searchFocus.id);if(field){field.focus({preventScroll:true});try{field.setSelectionRange(searchFocus.start,searchFocus.end,searchFocus.direction)}catch{}}}
   btNavigationMark();
 }
 function rTrackerLegacy(sorted){
@@ -5576,7 +5654,7 @@ function rTips(){
  window.BTCommunityEvidence?.ensure?.();
  const groups=buildDatapointGroups(),catalog=window.BTCommunityCatalog||{};
  if(window.bt366GroupData===undefined)window.bt366GroupData=true;
- dpFiltersOpen=document.querySelector('.research-filters')?.open??dpFiltersOpen;
+ if(!btNavigationRestoring)dpFiltersOpen=document.querySelector('.research-filters')?.open??dpFiltersOpen;
  let h='<div class="research-shell dp-shell bt362-data-view">';
  if(dpTaskBankKey){
   const e=entries.find(x=>x.id===dpTaskEntryId),g=groups[0];
@@ -5636,7 +5714,7 @@ function rTips(){
  h+='<p class="bt360-footnote">Reports never change your eligibility or requirements.</p>';
  return h;
 }
-function rPhone(){const rows=getPhoneBook();const q=(phoneSearch||'').toLowerCase().trim();const filtered=q?rows.filter(r=>r.bank.toLowerCase().includes(q)||r.personal.toLowerCase().includes(q)||r.business.toLowerCase().includes(q)):rows;let h='<div class="sec">Customer Service Numbers</div>';h+='<input class="sinput" placeholder="Search banks or phone numbers..." value="'+esc(phoneSearch||'')+'" oninput="phoneSearch=this.value;R()" id="phs">';h+='<button class="tc-btn" style="height:auto;padding:14px 16px;margin-bottom:10px" onclick="showPhoneAdd=!showPhoneAdd;R()">'+I.phone+'<span>'+(showPhoneAdd?'Hide add bank form':'Add new bank phone')+'</span></button>';if(showPhoneAdd){h+='<div class="ph-add-card"><div class="ph-top"><div><div class="nm">Add Bank</div><div class="ph-help">Create a phone entry manually with separate personal and business numbers.</div></div></div><div class="fg" style="margin-bottom:8px"><label>Bank Name</label><input id="ph_new_bank" class="ph-field" placeholder="e.g. Guaranty Bank"></div><div class="ph-edit-grid"><div><span class="ph-label">Personal</span><input id="ph_new_personal" class="ph-field" placeholder="1-800-000-0000"></div><div><span class="ph-label">Business</span><input id="ph_new_business" class="ph-field" placeholder="1-800-000-0000"></div></div><div class="ph-actions"><button class="ph-mini ph-save" onclick="addPhoneTabRow()">Save</button><button class="ph-mini ph-reset" onclick="showPhoneAdd=false;R()">Cancel</button></div></div>'}if(!filtered.length)return h+'<div class="empty"><div class="em">📞</div><p>No phone entries found.</p></div>';filtered.forEach((row,idx)=>{const bankEnc=encodeURIComponent(row.bank);const isCustom=!!row.custom&&!hasDefaultPhone(row.bank);h+='<div class="ph-card">'+bankLogo(row.bank,false)+'<div style="flex:1"><div class="ph-top"><div><div class="nm">'+esc(row.bank)+'</div><div class="ph-help">Edit and save personal/business numbers from this tab.</div></div>'+(isCustom?'<span class="tag b">Custom</span>':'')+'</div><div class="ph-edit-grid"><div><span class="ph-label">Personal</span><input id="ph_p_'+idx+'" class="ph-field" value="'+esc(row.personal||'')+'" placeholder="No personal number"></div><div><span class="ph-label">Business</span><input id="ph_b_'+idx+'" class="ph-field" value="'+esc(row.business||'')+'" placeholder="No business number"></div></div><div class="ph-actions"><button class="ph-mini ph-save" onclick="savePhoneTabRow(\''+bankEnc+'\','+idx+','+(isCustom?'true':'false')+')">Save</button>'+(hasDefaultPhone(row.bank)?'<button class="ph-mini ph-reset" onclick="resetPhoneTabRow(\''+bankEnc+'\')">Reset</button>':'<button class="ph-mini ph-del" onclick="deletePhoneTabRow(\''+bankEnc+'\')">Delete</button>')+(row.personal?'<a href="tel:'+esc(row.personal)+'" class="ph-mini ph-reset" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">Call Personal</a>':'')+(row.business?'<a href="tel:'+esc(row.business)+'" class="ph-mini ph-reset" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">Call Business</a>':'')+'</div></div></div>'});return h}
+function rPhone(){const rows=getPhoneBook();const q=(phoneSearch||'').toLowerCase().trim();const filtered=q?rows.filter(r=>r.bank.toLowerCase().includes(q)||r.personal.toLowerCase().includes(q)||r.business.toLowerCase().includes(q)):rows;let h='<div class="sec">Customer Service Numbers</div>';h+='<input class="sinput" aria-label="Search bank names or phone numbers" placeholder="Search banks or phone numbers..." value="'+esc(phoneSearch||'')+'" oninput="phoneSearch=this.value;R()" id="phs">';h+='<button class="tc-btn" style="height:auto;padding:14px 16px;margin-bottom:10px" onclick="showPhoneAdd=!showPhoneAdd;R()">'+I.phone+'<span>'+(showPhoneAdd?'Hide add bank form':'Add new bank phone')+'</span></button>';if(showPhoneAdd){h+='<div class="ph-add-card"><div class="ph-top"><div><div class="nm">Add Bank</div><div class="ph-help">Create a phone entry manually with separate personal and business numbers.</div></div></div><div class="fg" style="margin-bottom:8px"><label>Bank Name</label><input id="ph_new_bank" class="ph-field" placeholder="e.g. Guaranty Bank"></div><div class="ph-edit-grid"><div><span class="ph-label">Personal</span><input id="ph_new_personal" class="ph-field" placeholder="1-800-000-0000"></div><div><span class="ph-label">Business</span><input id="ph_new_business" class="ph-field" placeholder="1-800-000-0000"></div></div><div class="ph-actions"><button class="ph-mini ph-save" onclick="addPhoneTabRow()">Save</button><button class="ph-mini ph-reset" onclick="showPhoneAdd=false;R()">Cancel</button></div></div>'}if(!filtered.length)return h+'<div class="empty"><div class="em">📞</div><p>No phone entries found.</p></div>';filtered.forEach((row,idx)=>{const bankEnc=encodeURIComponent(row.bank);const isCustom=!!row.custom&&!hasDefaultPhone(row.bank);h+='<div class="ph-card">'+bankLogo(row.bank,false)+'<div style="flex:1"><div class="ph-top"><div><div class="nm">'+esc(row.bank)+'</div><div class="ph-help">Edit and save personal/business numbers from this tab.</div></div>'+(isCustom?'<span class="tag b">Custom</span>':'')+'</div><div class="ph-edit-grid"><div><span class="ph-label">Personal</span><input id="ph_p_'+idx+'" class="ph-field" value="'+esc(row.personal||'')+'" placeholder="No personal number"></div><div><span class="ph-label">Business</span><input id="ph_b_'+idx+'" class="ph-field" value="'+esc(row.business||'')+'" placeholder="No business number"></div></div><div class="ph-actions"><button class="ph-mini ph-save" onclick="savePhoneTabRow(\''+bankEnc+'\','+idx+','+(isCustom?'true':'false')+')">Save</button>'+(hasDefaultPhone(row.bank)?'<button class="ph-mini ph-reset" onclick="resetPhoneTabRow(\''+bankEnc+'\')">Reset</button>':'<button class="ph-mini ph-del" onclick="deletePhoneTabRow(\''+bankEnc+'\')">Delete</button>')+(row.personal?'<a href="tel:'+esc(row.personal)+'" class="ph-mini ph-reset" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">Call Personal</a>':'')+(row.business?'<a href="tel:'+esc(row.business)+'" class="ph-mini ph-reset" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">Call Business</a>':'')+'</div></div></div>'});return h}
 function rRules(){let h='<div class="sec">Churn Rules \u2014 MO + Nationwide</div><input class="sinput" placeholder="Search..." oninput="this.dataset.q=this.value;R()" id="rs">';const q=(document.getElementById('rs')||{}).value||'';const fl=q?RULES.filter(r=>r[0].toLowerCase().includes(q.toLowerCase())):RULES;h+='<div class="rcard" style="margin-bottom:8px"><div class="nm">Tracker Bonus Display Rule</div><div class="sub" style="margin-top:4px">On the Tracker tab, the $ bonus amount shows only when a bank has a saved bonus amount and the status is Working or Countdown Active.</div></div>';fl.forEach(([bank,rule,mo,churnable,moAvail,closeFee,maint,notes])=>{h+='<div class="rcard" style="display:flex;align-items:flex-start;gap:10px">'+bankLogo(bank,false)+'<div style="flex:1"><div class="rcard-row"><div class="nm">'+esc(bank)+'</div><div style="text-align:right"><div class="ph">'+esc(rule)+'</div><div class="ph2">'+mo+'mo</div></div></div><div style="margin-top:3px;display:flex;flex-wrap:wrap;gap:2px">';h+=churnable?'<span class="tag y">\u2705 Churnable</span>':'<span class="tag n">\u274C Not Churnable</span>';if(moAvail)h+='<span class="tag m">\uD83D\uDCCD MO</span>';if(closeFee&&closeFee!=='None')h+='<span class="tag f">\u26A0 '+esc(closeFee)+'</span>';h+='<span class="tag '+(maint.includes('$0')||maint.includes('free')?'b':'f')+'">'+esc(maint)+'</span>';h+='</div>';if(notes)h+='<div class="sub">'+esc(notes)+'</div>';h+='</div></div>'});return h}
 function entryNeedsNegativeBalanceClosureAnswer(e){
   try{

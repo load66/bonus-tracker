@@ -2686,15 +2686,17 @@ async function exercise(name,engine,url){
         tab='tracker';expanded=null;search='';BT360.resetStage();BT360.setRecordReviewOpen(false);BT360.setAudience('all');R();return before;
       });
       const panel=page.locator('.bt-record-review');
-      await panel.locator('summary').click();
+      await panel.locator(':scope > summary').click();
       check('Tracker record review flags only the relevant missing milestone and possible duplicate cycle',
-        await panel.locator('[data-record-issue="missing-milestone"]').count()===1&&await panel.locator('[data-record-issue="possible-duplicate"]').count()===1&&await panel.locator('[data-record-issue="possible-duplicate"]').innerText().then(t=>!t.includes('Business')));
+        await panel.locator('[data-record-issue="historical-gap"]').count()===1&&await panel.locator('[data-record-issue="possible-duplicate"]').count()===1&&await panel.locator('[data-record-issue="possible-duplicate"]').innerText().then(t=>!t.includes('Business')));
+      check('closed-cycle gaps stay collapsed and excluded from actionable count',await panel.locator('.bt-record-history-notes').evaluate(e=>!e.open)&&await panel.locator(':scope > summary > b').innerText()==='1');
+      await panel.locator('.bt-record-history-notes > summary').click();
       for(const width of [320,375,390,430]){
         await page.setViewportSize({width,height:844});
         check('record review fits '+width+'px with 44px touch targets',await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth&&[...e.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=44)));
         if(width===390)await page.screenshot({path:path.join(output,name+'-record-review-390.png')});
       }
-      const warning=panel.locator('[data-record-issue="missing-milestone"]');
+      const warning=panel.locator('[data-record-issue="historical-gap"]');
       await warning.getByRole('button',{name:'Review Synthetic Reconcile Bank saved account'}).click();
       check('a closed-account warning opens its exact archived detail',await page.evaluate(()=>tab==='archive'&&expanded==='SYN-REC-A')&&await page.locator('.bt360-detail-header h2').innerText()==='Synthetic Reconcile Bank');
       await page.goBack();
@@ -2705,6 +2707,39 @@ async function exercise(name,engine,url){
       check('review never saves or deletes private data',await page.evaluate(p=>p.keys.every(([k,v])=>localStorage.getItem(k)===v),prior));
       await page.evaluate(p=>{entries=JSON.parse(p.entries);expanded=p.expanded;tab=p.tab;search=p.search;BT360.setRecordReviewOpen(false);R()},prior);
       await page.setViewportSize({width:390,height:844});
+    }
+    {
+      await page.setViewportSize({width:390,height:844});
+      const saved=await page.evaluate(()=>localStorage.getItem(SK));
+      const type=async(selector,value)=>{
+        const field=page.locator(selector);await field.waitFor();await field.fill('');await field.focus();
+        const h=await field.evaluate(el=>{window.__searchProbe=el;window.__searchBlur=0;el.addEventListener('blur',()=>window.__searchBlur++);return {length:history.length,slot:history.state?.slot}});
+        await page.keyboard.type(value,{delay:15});
+        check('continuous typing preserves connected '+selector,await field.evaluate((el,v)=>el===window.__searchProbe&&el.isConnected&&document.activeElement===el&&window.__searchBlur===0&&el.value===v&&el.selectionStart===v.length,value));
+        check('search adds no history entries '+selector,await page.evaluate(h=>history.length===h.length&&history.state?.slot===h.slot,h));
+      };
+      await button('Tracker').click();await page.evaluate(()=>BT360.openAccountSearch());await type('#tracker-search','Bank');
+      await button('Bank Bonuses').click();await type('#radar-search','Bank');
+      await page.evaluate(()=>{document.querySelector('.bt362-offer-filter-disclosure').open=true;document.querySelector('.bt362-about-sources').open=false});
+      await button('Datapoints').click();
+      await page.evaluate(()=>{dpTaskBankKey='';dpTaskEntryId='';dpExpandedBankKey='';dpSearch='';dpFilters={view:'all',scope:'all',result:'all',type:'all',source:'all',dated:'all'};window.bt366GroupData=true;R()});
+      await type('#datapoints-search','Bank');
+      await page.evaluate(()=>document.querySelector('.research-filters').open=true);
+      await page.locator('.dp-head').first().click();
+      await page.evaluate(()=>document.querySelector('.research-filters').open=false);
+      await page.locator('#datapoints-search').fill('a');
+      const next=await page.evaluate(()=>{const sc=document.querySelector('.scroll');sc.scrollTop=Math.min(210,sc.scrollHeight-sc.clientHeight);return {search:dpSearch,scroll:sc.scrollTop,bank:dpExpandedBankKey,len:history.length}});
+      check('Data state has scrolling and expanded bank',next.scroll>0&&!!next.bank);
+      await page.goBack();await page.locator('#datapoints-search').waitFor();
+      check('Data Back preserves prior open filter and query',await page.evaluate(()=>dpSearch==='Bank'&&!dpExpandedBankKey&&document.querySelector('.research-filters').open));
+      await page.goForward();await page.locator('#datapoints-search').waitFor();
+      check('Data Forward preserves latest query scroll and closed filters',await page.evaluate(v=>dpSearch===v.search&&dpExpandedBankKey===v.bank&&Math.abs(document.querySelector('.scroll').scrollTop-v.scroll)<=1&&!document.querySelector('.research-filters').open&&history.length===v.len,next));
+      await page.goBack();await page.goBack();await page.locator('#radar-search').waitFor();
+      check('Bonuses restores independent query and filter disclosures',await page.evaluate(()=>document.getElementById('radar-search').value==='Bank'&&document.querySelector('.bt362-offer-filter-disclosure').open&&!document.querySelector('.bt362-about-sources').open));
+      await button('Archive').click();await type('#terms-search','Bank');
+      await button('Settings').click();await page.getByRole('button',{name:/Bank phone numbers/}).click();await type('#phs','Chase');
+      check('Phone search accessible and records unchanged',await page.getByRole('textbox',{name:'Search bank names or phone numbers'}).count()===1&&await page.evaluate(raw=>localStorage.getItem(SK)===raw,saved));
+      await page.getByRole('button',{name:'← Settings',exact:true}).click();await button('Tracker').click();
     }
     check('retired backup, terms and hosting endpoints are never requested',await page.evaluate(()=>window.__retiredBackupRequests.length===0));
     check('no uncaught application errors',errors.length===0);
