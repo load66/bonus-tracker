@@ -1356,3 +1356,21 @@ body:has(.bt3652-add-dock) .app>.undo-bar{margin-bottom:0}
 .bt-tax-profile-button{background:#20382F;border:1px solid #487D69;border-radius:10px;min-height:44px;color:#BBEED7;padding:9px 12px;font-weight:750;font-size:12px;cursor:pointer;width:100%;margin-top:6px}
 .bt-tax-wait small{display:block;margin-top:4px;color:#ACB7C3}
 @media(max-width:370px){.bt-tax-estimator .bt-tax-due-card{padding:10px 8px}.bt-tax-estimator .bt-tax-reserve strong{font-size:17px}.bt-tax-estimator .bt-tax-calc-grid>div{padding:11px 8px}}
+
+/* 3.8.39: bonus-only net proceeds first; optional personalized detail. */
+.bt-bonus-tax-net{border:1px solid #376B56;background:linear-gradient(145deg,#17372D,#172B25);border-radius:15px;padding:16px 14px;margin-bottom:12px;min-width:0}
+.bt-bonus-tax-net>span{display:block;font-weight:700;color:#BAE6D3;font-size:13px;line-height:1.4}
+.bt-bonus-tax-net>strong{display:block;color:#67E7B5;font-size:clamp(27px,8vw,38px);font-weight:800;line-height:1.25;margin:6px 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.bt-bonus-tax-net>small{display:block;color:#B8CDC4;font-size:11px;line-height:1.4}
+.bt-bonus-tax-lines{border:1px solid #303749;border-radius:13px;padding:3px 12px;background:#151A24}
+.bt-bonus-tax-lines>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #303749;min-width:0}
+.bt-bonus-tax-lines>div:last-child{border-bottom:0}
+.bt-bonus-tax-lines>div>span{font-size:12px;color:#C6CFDA;min-width:0;line-height:1.45}
+.bt-bonus-tax-lines>div>span>small{display:block;color:#94A7B6;font-size:10px}
+.bt-bonus-tax-lines>div>b{font-size:clamp(14px,4.25vw,19px);font-variant-numeric:tabular-nums;font-weight:750;text-align:right;min-width:0;overflow-wrap:anywhere}
+.bt-bonus-tax-lines>.bt-bonus-tax-total>b{color:#F5C788}
+.bt-tax-quick-settings,.bt-tax-advanced{border-top:1px solid #303749;margin-top:10px}
+.bt-tax-quick-settings>summary,.bt-tax-advanced>summary{font-size:13px;color:#DCE7EE;font-weight:750;cursor:pointer;min-height:44px;padding:12px 0;box-sizing:border-box}
+.bt-tax-quick-settings>summary>small,.bt-tax-advanced>summary>small{display:block;font-size:10px;color:#AAB8C7;font-weight:500;margin:4px 0 0 15px}
+.bt-tax-quick-reset{min-height:44px;background:none;border:0;color:#C6D9CF;cursor:pointer;font-size:12px;display:block;width:100%}
+.bt-tax-quick-settings>summary:focus-visible,.bt-tax-advanced>summary:focus-visible,.bt-tax-quick-reset:focus-visible{outline:2px solid #5BE3B0;outline-offset:2px}

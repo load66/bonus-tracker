@@ -126,5 +126,41 @@
     federalDeductionBefore:before.amount,federalDeduction:after.amount,federalDeductionRate:after.rate,withholding:withhold,payments,
     balance:withhold===null?null:Math.round((stateTax-withhold-payments)*100)/100};
  }
- root.BTFederalTax=Object.freeze({estimate,taxOnOrdinary,estimateMissouri,missouriTax,years:[2025,2026,2027],missouriYears:[2025,2026],status:STATUS});
+ // A flat-rate reserve scenario, not a personal tax calculation. Explicit
+ // assumptions are percentages; a missing/invalid rate never implies zero.
+ // Return-based bracket lookup. A prior filed return supplies a marginal
+ // planning rate, not this year's actual income, liability or effective tax.
+ const RETURN_2024_LIMITS=Object.freeze({single:[11600,47150,100525,191950,243725,609350],mfj:[23200,94300,201050,383900,487450,731200],mfs:[11600,47150,100525,191950,243725,365600],hoh:[16550,63100,100500,191950,243700,609350]});
+ const RETURN_MO_2024=[1273,2546,3819,5092,6365,7638,8911];
+ function lastReturnRates(input){
+  const year=Number(input?.year),status=String(input?.filingStatus||''),f=money(input?.federalTaxable);
+  const limits=(year===2024?RETURN_2024_LIMITS:YEARS[year]?.limits)?.[status];
+  if(!limits||!Object.hasOwn(STATUS,status)||f===null)return{ok:false,reason:'federal-return'};
+  const federalRate=String(Math.round(RATES[limits.filter(x=>f>=x).length]*100));
+  let stateRate;
+  if(input?.state==='MO'){
+   const n=money(input?.stateTaxable),mo=year===2024?RETURN_MO_2024:MO_YEARS[year]?.limits;
+   if(!mo||n===null)return{ok:false,reason:'state-return'};
+   const i=mo.filter(x=>n>=x).length-1;
+   stateRate=String(i<0?0:i===6&&year===2024?4.8:Math.round(MO_RATES[i]*1000)/10);
+  }else if(input?.state==='other'){
+   const n=money(input?.stateRate);if(n===null||n>100)return{ok:false,reason:'state-return'};stateRate=String(n);
+  }else return{ok:false,reason:'state-return'};
+  if(Number(federalRate)+Number(stateRate)>100)return{ok:false,reason:'state-return'};
+  return{ok:true,year,federalRate,stateRate,state:input.state};
+ }
+ function bonusReserve(input){
+  const gross=money(input?.bonusAmount),f=money(input?.federalRate),s=money(input?.stateRate);
+  if(gross===null)return{ok:false,reason:'bonus-amount'};
+  const cents=Math.round(gross*100),validRate=x=>x!==null&&x<=100;
+  // Integer cents and basis points avoid fractional-cent floating rounding.
+  const component=x=>validRate(x)?Math.round(cents*Math.round(x*100)/10000):null;
+  const federal=component(f);let state=component(s);
+  const validCombination=federal!==null&&state!==null&&Math.round(f*100)+Math.round(s*100)<=10000;
+  if(validCombination)state=Math.min(state,cents-federal); // reconcile rounding at 100%
+  const combined=validCombination?federal+state:null;
+  return{ok:true,gross:cents/100,federal:federal===null?null:federal/100,state:state===null?null:state/100,
+    combined:combined===null?null:combined/100,net:combined===null?null:(cents-combined)/100};
+ }
+ root.BTFederalTax=Object.freeze({estimate,taxOnOrdinary,estimateMissouri,missouriTax,bonusReserve,lastReturnRates,returnYears:[2024,2025,2026,2027],years:[2025,2026,2027],missouriYears:[2025,2026],status:STATUS});
 })(typeof window!=='undefined'?window:globalThis);

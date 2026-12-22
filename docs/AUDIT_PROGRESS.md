@@ -6,6 +6,8 @@ Public-safe fields only: versions, commit hashes, PR links, sanitized issue titl
 
 ## Handoff
 
+- v3.8.39: automatic bonus-only gross / tax reserve / net proceeds with current-year incremental estimate or latest confirmed filed-return rates, optional detailed calculation collapsed; rate basis device-only and excluded from backups. All receipt cycles preserved. Require full unit/browser CI and Pages verification.
+
 - v3.8.38: result-first Tax summary, all qualifying paid receipt cycles independent of list scope, verified federal 2027 and Missouri 2025/2026 schedules, separate estimated incremental tax and balance, explicit opt-in year-specific device-only estimate profiles excluded from backups and exports. Prior pay JSON import retained. Require full unit/browser CI and Pages verification.
 
 - v3.8.37: default read-only hide-known-churn-blockers view; exact bank, audience, explicit product, future date or verified lifetime restriction, conservative new/changed terms and per-variant filtering. Blocked and Cooldown shortcuts override view hiding. Preserve financial history and require full CI and Pages verification.
