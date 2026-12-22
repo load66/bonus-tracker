@@ -648,6 +648,20 @@
       return core.recordedEligibilityDates(policy,addD,addM).filter(r=>r.conditionState!=='inactive').map(r=>({basis:r.basis,period:core.periodLabel(r.period),date:r.eligibleDate||'',unknown:!r.eligibleDate,source:'saved'}));
     },today:typeof td==='function'?td():new Date().toISOString().slice(0,10)};}catch{return{rows:[]};}
   }
+  window.btRadarNavigationView=function(){
+    return {focus:radarFocus?{...radarFocus}:null,query,categoryFilter,availabilityFilter,evidenceFilter,
+      feeFilter,activityFilter,amountFilter,area,priorityFilter,reviewFilter,hideChurnBlockers,
+      filtersExpanded,sourceExpanded};
+  };
+  window.btRadarRestoreNavigationView=function(v){
+    if(!v)return;
+    // Revalidate exact public offer identity against the current catalog.
+    const raw=v.focus&&feed?.offers?.find(o=>o.url===v.focus.url&&o.title===v.focus.title);
+    const id=raw&&reviewIdentity(raw,trackerContext());
+    radarFocus=id?{...id,url:raw.url,title:raw.title}:null;
+    ({query,categoryFilter,availabilityFilter,evidenceFilter,feeFilter,activityFilter,amountFilter,
+      area,priorityFilter,reviewFilter,hideChurnBlockers,filtersExpanded,sourceExpanded}=v);
+  };
   window.btRadarAudienceChanged=function(next){if(next==='personal'&&categoryFilter==='business')categoryFilter='all';};
   window.btRadarOpenFilters=function(){const d=document.querySelector('.bt362-offer-filter-disclosure');if(!d)return;d.open=true;filtersExpanded=true;d.scrollIntoView?.({block:'nearest'});d.querySelector?.('select')?.focus?.({preventScroll:true});};
   window.btRadarArea=function(value){area=Object.hasOwn(states,value)?value:'';R();};

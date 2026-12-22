@@ -1265,7 +1265,7 @@ function detailFooter(e){
   +'<button type="button" class="bt360-primary" aria-label="'+safe(primary.label+' for '+e.bank)+'" onclick="'+primary.command+'">'+safe(primary.label)+'</button></div>';
 }
 function showTerms(bank){archiveOfferFocus=null;archivePane='waiting';storageSearch=String(bank||'');expanded=null;tab='archive';R()}
-function back(){expanded=null;window.bt360ArchiveDetailId=null;R();const el=document.querySelector('.scroll');if(el)el.scrollTop=0}
+function back(){if(typeof btNavigationAccountBack==='function'&&btNavigationAccountBack())return;expanded=null;window.bt360ArchiveDetailId=null;R();const el=document.querySelector('.scroll');if(el)el.scrollTop=0}
 function goArchive(pane){archiveOfferFocus=null;archivePane='waiting';expanded=null;window.bt360ArchiveDetailId=null;tab='archive';R()}
 function openOfferArchive(encodedIds,url,title){
  let ids;try{ids=JSON.parse(encodedIds)}catch{return false}
@@ -1593,6 +1593,19 @@ function openPhonebook(){closeSettings();window.bt360PhonebookOpen=true;R()}
 function closePhonebook(){window.bt360PhonebookOpen=false;R()}
 function openSettings(){window.bt360SettingsOpen=true;R()}
 function closeSettings(){window.bt360SettingsOpen=false;R()}
-window.BT360={closureCosts,focusBalanceCountdown,inactiveFeePresentation,dashboardStage,dashboardTaskTitle,attentionDateNote,accountFeeWarnings,monthlyFeeBadge,requirementProgress,attentionCardProgress,toggleRequirement,requirementRecord,sourceEvidenceStatus,sourceEvidencePanel,dashboardQueueFor,toggleAttention,toggleAccountList,openAccountSearch,closeAccountSearch,get selectedAttentionId(){return selectedAttentionId},get accountListOpen(){return accountListOpen},setAccountSectionOpen,revealAccountSection,cloudStatusText,accountDates,accountSaveStatus,infoRow,feeSnapshot,closeCheckPresentation,get audience(){return audience},get selectedStage(){return selectedStage},get archivePane(){return archivePane},get notificationsOpen(){return notificationPanelOpen},scope,accountAudience,kindTag,segments,setAudience,setStage,heroMonthData,toggleHeroMonth,closeHeroMonth,clearHeroMonth,openHeroBonus,compactRow,primaryAction,openNextTask,showHold,showEligibility,resetStage,stages,hero,home,tasks,eligibleSoon,eligibleInfo,upcomingReminders,churnReviewPlan,churnReviewMarkup,detailHead,detailPanels,detailFooter,openRuleEditor,openActivity,closeActivity,setReadyExtrasOpen,requirementRows,timerRows,feeDetail,back,archive,archiveCountdown,goArchive,showTerms,openArchived,openOfferArchive,setArchiveToolsOpen,viewOffers,settings,openSettings,closeSettings,setNotice,openPhonebook,closePhonebook,openPhoneForClose,refreshUsage,setHostingAmount,hostSettings,usageCard,backUpNow,cloudSettingsCard,notifications,openNotifications,closeNotifications,openNotification};
+function navigationView(){
+ return {audience,selectedStage,heroMonth:selectedHeroMonth,accountListOpen,archivePane,
+  archiveFocus:archiveOfferFocus?{...archiveOfferFocus,ids:[...archiveOfferFocus.ids]}:null};
+}
+function restoreNavigationView(view,detail){
+ if(!view)return;
+ audience=view.audience;selectedStage=view.selectedStage;selectedHeroMonth=view.heroMonth;
+ accountListOpen=view.accountListOpen;archivePane=view.archivePane;selectedAttentionId=null;
+ archiveOfferFocus=view.archiveFocus?{...view.archiveFocus,ids:view.archiveFocus.ids.filter(id=>entries.some(e=>e.id===id&&e.closed))}:null;
+ if(!archiveOfferFocus?.ids.length)archiveOfferFocus=null;
+ window.bt360ArchiveDetailId=tab==='archive'?detail:null;
+ notificationPanelOpen=false;
+}
+window.BT360={navigationView,restoreNavigationView,closureCosts,focusBalanceCountdown,inactiveFeePresentation,dashboardStage,dashboardTaskTitle,attentionDateNote,accountFeeWarnings,monthlyFeeBadge,requirementProgress,attentionCardProgress,toggleRequirement,requirementRecord,sourceEvidenceStatus,sourceEvidencePanel,dashboardQueueFor,toggleAttention,toggleAccountList,openAccountSearch,closeAccountSearch,get selectedAttentionId(){return selectedAttentionId},get accountListOpen(){return accountListOpen},setAccountSectionOpen,revealAccountSection,cloudStatusText,accountDates,accountSaveStatus,infoRow,feeSnapshot,closeCheckPresentation,get audience(){return audience},get selectedStage(){return selectedStage},get archivePane(){return archivePane},get notificationsOpen(){return notificationPanelOpen},scope,accountAudience,kindTag,segments,setAudience,setStage,heroMonthData,toggleHeroMonth,closeHeroMonth,clearHeroMonth,openHeroBonus,compactRow,primaryAction,openNextTask,showHold,showEligibility,resetStage,stages,hero,home,tasks,eligibleSoon,eligibleInfo,upcomingReminders,churnReviewPlan,churnReviewMarkup,detailHead,detailPanels,detailFooter,openRuleEditor,openActivity,closeActivity,setReadyExtrasOpen,requirementRows,timerRows,feeDetail,back,archive,archiveCountdown,goArchive,showTerms,openArchived,openOfferArchive,setArchiveToolsOpen,viewOffers,settings,openSettings,closeSettings,setNotice,openPhonebook,closePhonebook,openPhoneForClose,refreshUsage,setHostingAmount,hostSettings,usageCard,backUpNow,cloudSettingsCard,notifications,openNotifications,closeNotifications,openNotification};
 if(typeof R==='function')R();
 })();
