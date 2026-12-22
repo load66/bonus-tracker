@@ -1,23 +1,23 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-22T14:23:04.862892+00:00",
+  "checkedAt": "2026-12-22T14:39:43.042732+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-22T14:23:04.862892+00:00",
+      "checkedAt": "2026-12-22T14:39:43.042732+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-22T14:23:04.862892+00:00",
+      "checkedAt": "2026-12-22T14:39:43.042732+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-22T14:23:04.862892+00:00",
+      "checkedAt": "2026-12-22T14:39:43.042732+00:00",
       "status": "ok"
     }
   ],
@@ -1050,9 +1050,7 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": [
-        "New"
-      ]
+      "badges": []
     },
     {
       "title": "[WA only] Kitsap Credit Union $500 Checking Bonus",
@@ -1082,9 +1080,7 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": [
-        "New"
-      ]
+      "badges": []
     },
     {
       "title": "[FL, Palm Beach County only] Velocity Community Credit Union $400 Checking Bonus",
@@ -1114,9 +1110,7 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": [
-        "New"
-      ]
+      "badges": []
     },
     {
       "title": "[IA & NE] Arbor Bank $500 Business Checking Bonus",
