@@ -1,27 +1,91 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-22T15:19:14.713667+00:00",
+  "checkedAt": "2026-12-22T16:04:04.745925+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-22T15:19:14.713667+00:00",
+      "checkedAt": "2026-12-22T16:04:04.745925+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-22T15:19:14.713667+00:00",
+      "checkedAt": "2026-12-22T16:04:04.745925+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-22T15:19:14.713667+00:00",
+      "checkedAt": "2026-12-22T16:04:04.745925+00:00",
       "status": "ok"
     }
   ],
   "offers": [
+    {
+      "title": "BMO Promotions of December 2026: $600, $1500 Checking, Business Bonuses (Nationwide)",
+      "url": "https://www.hustlermoneyblog.com/bmo-harris-bank-promotions/",
+      "publishedAt": "2026-12-22T15:18:37+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "nationwide",
+      "groupKey": "bmo|business|600|nationwide",
+      "bank": "bmo",
+      "product": "business",
+      "amount": 600,
+      "region": "nationwide",
+      "offerKey": "bmo|business|600|nationwide",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-22T16:04:04.745925+00:00",
+      "lastSeen": "2026-12-22T15:18:37+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/bmo-harris-bank-promotions/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "BMO Promotions of December 2026: $600, $1500 Checking, Business Bonuses (Nationwide)",
+          "publishedAt": "2026-12-22T15:18:37+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "BMO Bonus: $600 Checking Offer – Ends 3/2/27",
+      "url": "https://www.hustlermoneyblog.com/bmo-relationship-checking-bonus/",
+      "publishedAt": "2026-12-22T15:02:02+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "bmo|checking|600|unknown",
+      "bank": "bmo",
+      "product": "checking",
+      "amount": 600,
+      "region": "unknown",
+      "offerKey": "bmo|checking|600|unknown",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-22T16:04:04.745925+00:00",
+      "lastSeen": "2026-12-22T15:02:02+00:00",
+      "expiresAt": "2027-03-02",
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/bmo-relationship-checking-bonus/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "BMO Bonus: $600 Checking Offer – Ends 3/2/27",
+          "publishedAt": "2026-12-22T15:02:02+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
     {
       "title": "U.S. Bank Promotions for December 2026: $200, $450, $1200 Personal Checking & Business Bonuses",
       "url": "https://www.hustlermoneyblog.com/us-bank-promotions/",
@@ -730,9 +794,9 @@
         }
       ],
       "firstSeenBaseline": true,
-      "previousAmount": 400,
+      "previousAmount": 900,
       "change": "Decreased",
-      "changeLabel": "$400 → $125",
+      "changeLabel": "$900 → $125",
       "badges": [
         "Decreased"
       ]
