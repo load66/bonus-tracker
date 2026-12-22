@@ -1,7 +1,7 @@
 /* Version 3.5.2: retired Finance, preserved canonical BonusTracker. */
 const SK='bt_e_v4',TK='bt_t_v4',DD_KEY='bt_dd_methods',REQ_KEY='bt_bank_reqs',BK_KEY='bt_last_backup',PHONE_KEY='bt_phone_book_v1',DP_USER_KEY='bt_user_datapoints_v1',COMMUNITY_DP_KEY='bt_community_datapoints_v1',COMMUNITY_DP_SEED_KEY='bt_community_datapoints_seed_v2',PROFILE_EVT_KEY='bt_profile_events_v1';
 
-const APP_VERSION='3.8.39';
+const APP_VERSION='3.8.40';
 // Remove only obsolete Finance UI preferences; never clear Tracker or backups.
 try{localStorage.removeItem('bt_finance_hide_v2');localStorage.removeItem('bt_finance_tx_filter')}catch{}
 try{window.BT_APP_VERSION=APP_VERSION}catch{}
@@ -4957,6 +4957,67 @@ function taxProfileCaption(){
  const date=saved.savedAt.slice(0,10),dirty=taxProfileFields.some(k=>String(taxEstimateDraft()[k]||'')!==saved[k]);
  return 'Saved locally · '+date+(dirty?' · unsaved changes':Date.now()-Date.parse(saved.savedAt)>30*86400000?' · review assumptions':'')+'.';
 }
+/* Private tax setup: consume only a bounded URL fragment, never network or
+ * bank data. Require review before writing the existing excluded local key. */
+let taxSetupLinkReview=null,taxSetupLinkNotice='';
+function taxSetupLinkStage(payload){
+ const v=window.BTTaxPayImport.readSetup(payload);
+ taxSetupLinkReview=v;taxSetupLinkNotice='';window.btTaxLinkPending=true;
+ taxYear=v.taxYear;expanded=null;tab='tax';_sp=0;
+ const current=document.querySelector('.scroll');if(current)current.scrollTop=0;
+ R();return true;
+}
+function taxSetupLinkHandle(){
+ const h=String(window.location?.hash||'');
+ if(!h.startsWith('#bttax='))return false;
+ // Strip the sensitive fragment before rendering any UI. Fragments are not
+ // included in HTTP requests; no raw fragment is saved or logged by this app.
+ try{window.history.replaceState(window.history.state??null,'',window.location.pathname+window.location.search);
+  if(window.location.hash)throw Error('fragment not cleared');
+ }catch{taxSetupLinkReview=null;window.btTaxLinkPending=false;taxSetupLinkNotice='Could not safely clear this setup link. Close it and try again.';tab='tax';R();return false}
+ try{return taxSetupLinkStage(window.BTTaxPayImport.decodeSetupHash(h))}
+ catch{taxSetupLinkReview=null;window.btTaxLinkPending=false;taxSetupLinkNotice='This private tax setup link is invalid or expired. Request a new link.';tab='tax';R();return false}
+}
+function taxSetupLinkCancel(){
+ taxSetupLinkReview=null;taxSetupLinkNotice='Setup dismissed. No tax inputs or bank records changed.';window.btTaxLinkPending=false;R();
+}
+function taxSetupLinkApply(){
+ const p=taxSetupLinkReview;if(!p)return false;
+ try{window.BTTaxPayImport.readSetup(p)}catch{return false}
+ const year=p.taxYear,candidate={...taxEstimateDraft(year),filingStatus:p.filingStatus,stateResidence:p.stateResidence,otherIncome:String(p.annualOrdinaryIncome)};
+ const bonusAmount=taxEntriesForYear(year).reduce((sum,e)=>sum+Number(e.bonus||0),0);
+ const basis=window.BTFederalTax.estimate({year,...candidate,bonusAmount:Math.round(bonusAmount*100)/100});
+ const profile=validateTaxProfile(year,{...candidate,savedAt:new Date().toISOString()});
+ if(!basis.ok||!profile){taxSetupLinkNotice='Your existing adjustments need review before this estimate can be saved. No changes were made.';R();return false}
+ let previous,readBefore=false;
+ try{
+  previous=localStorage.getItem(TAX_ESTIMATE_PROFILE_KEY);readBefore=true;
+  const years=taxReadProfiles(),returns=taxReadReturnBases();years[year]=profile;
+  taxWriteProfileStore(years,returns);
+  if(JSON.stringify(taxGetProfile(year))!==JSON.stringify(profile))throw Error('readback');
+ }catch{
+  if(readBefore)try{if(previous===null)localStorage.removeItem(TAX_ESTIMATE_PROFILE_KEY);else localStorage.setItem(TAX_ESTIMATE_PROFILE_KEY,previous)}catch{}
+  taxSetupLinkNotice='Could not verify the device save. Review your settings and try again.';R();return false;
+ }
+ taxEstimateDrafts[year]={...candidate};delete taxPayAccepted[year];taxPayImportState=null;
+ taxSetupLinkReview=null;window.btTaxLinkPending=false;taxSetupLinkNotice='Income estimate saved on this device. Bonus taxes now update automatically.';
+ taxProfileNotice='Saved on this device only.';taxYear=year;R();return true;
+}
+function renderTaxSetupLinkReview(){
+ const p=taxSetupLinkReview;
+ if(!p)return taxSetupLinkNotice?'<p class="bt-tax-link-note" role="status">'+esc(taxSetupLinkNotice)+'</p>':'';
+ const old=taxEstimateDraft(p.taxYear),money=taxPayMoney;
+ const residence=p.stateResidence==='MO-full-year'?'Missouri, full year':'Other / part-year or multi-state';
+ const previous=old.otherIncome!==''?'<p class="bt-tax-help">Replaces the existing '+p.taxYear+' income estimate ('+esc(money(Number(old.otherIncome)))+'), filing status and residence. Existing withholding, deductions, other years and bank records stay unchanged.</p>':'<p class="bt-tax-help">Only the selected year’s income estimate, filing status and residence will be saved. No bank records are modified.</p>';
+ return '<section class="bt-tax-link-review" aria-label="Review private tax setup"><span class="bt-tax-eyebrow">PRIVATE TAX SETUP · '+p.taxYear+'</span><h2>Review and apply your pay estimate</h2><p>Projected annual non-bonus taxable income before standard deduction, based on pay through '+esc(p.asOfDate)+'.</p><strong>'+money(p.annualOrdinaryIncome)+'</strong><div class="bt-tax-link-assumptions"><span>Filing status <b>'+esc(window.BTFederalTax.status[p.filingStatus])+'</b></span><span>State residence <b>'+esc(residence)+'</b></span></div>'+previous+
+ '<p class="bt-tax-help">Confirm these assumptions are correct. This estimate is not a filed return or actual tax bill. The private link has been removed from the address bar.</p>'+
+ '<button type="button" class="bt-tax-profile-button" onclick="taxSetupLinkApply()">Apply &amp; remember on this device</button><button type="button" class="bt-tax-quick-reset" onclick="taxSetupLinkCancel()">Cancel</button>'+(taxSetupLinkNotice?'<p class="bt-tax-link-note" role="alert">'+esc(taxSetupLinkNotice)+'</p>':'')+'</section>';
+}
+if(typeof window.addEventListener==='function'){
+ window.addEventListener('hashchange',taxSetupLinkHandle);
+ // App markup, tax estimator and renderer must all be ready before staging.
+ setTimeout(taxSetupLinkHandle,0);
+}
 /* Paycheck JSON imports are temporary, review-first and never written to
  * tracker, archive, financial history, localStorage or R2. */
 let taxPayImportState=null;
@@ -5252,7 +5313,7 @@ function rTax(){
  const audience=window.BT360?.audience||'all';
  const yrE=taxEntriesForYear(taxYear).filter(e=>!window.BT360||window.BT360.scope(e));
  const yrA=yrE.reduce((sum,e)=>sum+Number(e.bonus||0),0);
- let h=(window.BT360?.segments()||'')+'<div class="bt360-page-copy">Bonus income and tax planning</div><div class="ybar bt360-tax-years">';
+ let h=(window.BT360?.segments()||'')+'<div class="bt360-page-copy">Bonus income and tax planning</div>'+renderTaxSetupLinkReview()+'<div class="ybar bt360-tax-years">';
  yrs.forEach(y=>{h+='<button class="ypill'+(taxYear===y?' on':'')+'" onclick="taxYear='+y+';R()">'+y+'</button>'});
  h+='</div><section class="bt360-tax-summary"><span>'+(audience==='all'?'PERSONAL + BUSINESS':audience.toUpperCase())+' · '+taxYear+'</span><strong>'+fM(yrA)+'</strong><small>'+yrE.length+' recorded payouts · includes saved prior cycles, excludes future dates</small></section>';
  h+=renderTaxEstimator(yrE,audience);
@@ -6150,7 +6211,7 @@ async function exportEligibilitySummary(){
 }
 function buildResetSafetyBackupPayload(){const data=buildPortableBackupPayload();data.reason='pre-reset-safety-backup';return data}
 async function exportBackup(preferShare=true,customData=null,customFilename=''){const data=customData||buildPortableBackupPayload();const filename=customFilename||('BankBonusTracker_FullBackup_'+backupTimestamp()+'.json');const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const mode=await deliverBackupFile(blob,filename,preferShare);setLastBk();return{mode,filename,data}}
-function performHardReset(){entries=[];profileSectionUiState={};sv(SK,[]);try{getBackupStorageKeys().forEach(k=>localStorage.removeItem(k));localStorage.removeItem(PROFILE_EVT_KEY);localStorage.removeItem(BK_KEY);localStorage.removeItem('bt_cloud_recovery_v1');localStorage.removeItem(ELIGIBILITY_EXPORT_RECEIPT);localStorage.removeItem(TAX_ESTIMATE_PROFILE_KEY);for(const y of Object.keys(taxEstimateDrafts))delete taxEstimateDrafts[y];taxReturnDraft={year:'',filingStatus:'',federalTaxable:'',state:'',stateTaxable:'',stateRate:''};taxQuickNotice='';for(const y of Object.keys(taxPayAccepted))delete taxPayAccepted[y];taxPayImportState=null}catch{}dashYear=new Date().getFullYear();taxYear=new Date().getFullYear();expanded=null;modal=null;search='';showTemplates=false;showAnalyzer=false;analyzerText='';analyzerResult=null;inlineResult=null;showInlineAZ=false;phoneSearch='';showPhoneAdd=false;storageSearch='';dpSearch='';dpExpandedBankKey='';dpEditor=null;profileSearch='';activeProfileKey='';overwritePrompt=null;matchPickerPrompt=null;ddPrompt=null;rcvPrompt=null;closePrompt=null;undoState=null;if(undoTimer)clearTimeout(undoTimer);R()}
+function performHardReset(){entries=[];profileSectionUiState={};sv(SK,[]);try{getBackupStorageKeys().forEach(k=>localStorage.removeItem(k));localStorage.removeItem(PROFILE_EVT_KEY);localStorage.removeItem(BK_KEY);localStorage.removeItem('bt_cloud_recovery_v1');localStorage.removeItem(ELIGIBILITY_EXPORT_RECEIPT);localStorage.removeItem(TAX_ESTIMATE_PROFILE_KEY);for(const y of Object.keys(taxEstimateDrafts))delete taxEstimateDrafts[y];taxReturnDraft={year:'',filingStatus:'',federalTaxable:'',state:'',stateTaxable:'',stateRate:''};taxQuickNotice='';taxSetupLinkReview=null;taxSetupLinkNotice='';window.btTaxLinkPending=false;for(const y of Object.keys(taxPayAccepted))delete taxPayAccepted[y];taxPayImportState=null}catch{}dashYear=new Date().getFullYear();taxYear=new Date().getFullYear();expanded=null;modal=null;search='';showTemplates=false;showAnalyzer=false;analyzerText='';analyzerResult=null;inlineResult=null;showInlineAZ=false;phoneSearch='';showPhoneAdd=false;storageSearch='';dpSearch='';dpExpandedBankKey='';dpEditor=null;profileSearch='';activeProfileKey='';overwritePrompt=null;matchPickerPrompt=null;ddPrompt=null;rcvPrompt=null;closePrompt=null;undoState=null;if(undoTimer)clearTimeout(undoTimer);R()}
 function resetAllData(){cfm={title:'⚠️ Reset All Data',msg:'This will permanently delete ALL tracker rows, datapoints, saved bank requirements, and saved phone data from this device.\n\nFor safety, the app will export one final full backup first so you can save it to Files/iCloud/Drive before the wipe finishes.',action:()=>{cfm={title:'🚨 Final confirmation',msg:'Continue with the full reset? A recovery backup file will be created first, then this device will be wiped.',action:async()=>{cfm=null;R();try{await window.btCloudBeforeDestructive?.('pre-reset');await exportBackup(false,buildResetSafetyBackupPayload(),'BankBonusTracker_PreReset_'+backupTimestamp()+'.json')}catch(err){alert('Reset stopped: the recovery backup was not confirmed. '+err.message);return}performHardReset();cfm={title:'Reset Complete',msg:'This device has been cleared. Keep the exported pre-reset backup file somewhere safe so you can restore later.',green:true,action:()=>{cfm=null;R()}};R()}};R()}};R()}
 function delEntry(id){const e=entries.find(x=>x.id===id);if(!e)return;cfm={title:'Delete account Entry?',msg:'Delete '+e.bank+' '+(e.id||'')+' from the tracker?\n\nThis cannot be undone.',action:()=>{entries=entries.filter(x=>x.id!==id);Object.keys(profileSectionUiState).forEach(k=>{if(k.startsWith(id+'::'))delete profileSectionUiState[k]});sv(SK,entries);expanded=null;cfm={title:'Bank Entry Deleted',msg:e.bank+' was deleted from the tracker.',green:true,action:()=>{cfm=null;R()}};R()}};R()}
 function closeAcct(id){startCloseFlow(id,'actual')}

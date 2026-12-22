@@ -70,3 +70,21 @@ assert.deepEqual(Object.keys(sample).sort(),Object.keys(sample).sort());
 assert.equal(copy.federalTaxableWagesYtd,null,'No estimated W-2 Box 1 value is written into the user-reviewed record');
 assert.equal(sample.federalTaxableWagesYtd,null,'Read never mutates the imported JSON');
 console.log('Pay JSON import passed: strict schema, verified federal withholding, pre-tax wage proxy, year-end projections, malformed/future year, no inferred W-2 values');
+
+// Local private link only transfers the minimal reviewed projection.
+const setup={format:'BonusTrackerTaxSetup',schemaVersion:1,taxYear:2026,asOfDate:'2026-10-09',annualOrdinaryIncome:58244.68,filingStatus:'single',stateResidence:'MO-full-year'};
+const fragment=x=>'#bttax='+Buffer.from(JSON.stringify(x),'utf8').toString('base64url');
+assert.deepEqual(p.readSetup(setup,now),setup);
+assert.deepEqual(p.decodeSetupHash(fragment(setup),now),setup);
+assert.throws(()=>p.readSetup({...setup,ssn:'unexpected'},now),/Unsupported/);
+assert.throws(()=>p.readSetup({...setup,annualOrdinaryIncome:'58244.68'},now),/dollars/);
+assert.throws(()=>p.readSetup({...setup,annualOrdinaryIncome:12.345},now),/dollars/);
+assert.throws(()=>p.readSetup({...setup,annualOrdinaryIncome:-1},now),/dollars/);
+assert.throws(()=>p.readSetup({...setup,asOfDate:'2026-12-31'},now),/future/);
+assert.throws(()=>p.readSetup({...setup,asOfDate:'2025-10-09'},now),/invalid/);
+assert.throws(()=>p.readSetup({...setup,filingStatus:'unknown'},now),/Review/);
+assert.throws(()=>p.readSetup({...setup,stateResidence:'unknown'},now),/Review/);
+assert.throws(()=>p.decodeSetupHash('#bttax='+('a'.repeat(1100)),now),/Unsupported/);
+assert.throws(()=>p.decodeSetupHash('#bttax=invalid=',now),/Unsupported/);
+assert.throws(()=>p.decodeSetupHash('#btadd=abc',now),/Unsupported/);
+console.log('Private tax link passed: strict minimal payload, malformed inputs, future date and size limits.');

@@ -127,5 +127,27 @@
    payFrequency:cadence||null,nextPayDate:upcoming||null,remainingPaychecks,trendPaychecks,
    estimatedWagesPerPaycheck,estimatedWithheldPerPaycheck};
  }
- root.BTTaxPayImport=Object.freeze({read,project,format:FORMAT});
+ // Strict private setup links carry a reviewed annual income projection,
+ // not a raw pay stub, account record or withholding assumption. Base64url
+ // is transport encoding only; validate and obtain explicit local approval.
+ const SETUP_FORMAT='BonusTrackerTaxSetup',SETUP_PREFIX='#bttax=';
+ const setupFields=['format','schemaVersion','taxYear','asOfDate','annualOrdinaryIncome','filingStatus','stateResidence'];
+ function readSetup(raw,clock=new Date()){
+  if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length!==setupFields.length||Object.keys(raw).some(k=>!setupFields.includes(k)))
+   throw Error('Unsupported private tax setup.');
+  if(raw.format!==SETUP_FORMAT||raw.schemaVersion!==1||![2025,2026,2027].includes(raw.taxYear))throw Error('Unsupported private tax setup year or version.');
+  const day=isoDate(raw.asOfDate),today=new Date(Date.UTC(clock.getFullYear(),clock.getMonth(),clock.getDate()));
+  if(day.getUTCFullYear()!==raw.taxYear||day>today)throw Error('Tax setup pay date is invalid or in the future.');
+  if(!['single','mfj','mfs','hoh'].includes(raw.filingStatus)||!['MO-full-year','other'].includes(raw.stateResidence))throw Error('Review filing status and residence.');
+  return{format:SETUP_FORMAT,schemaVersion:1,taxYear:raw.taxYear,asOfDate:raw.asOfDate,annualOrdinaryIncome:cash(raw.annualOrdinaryIncome),filingStatus:raw.filingStatus,stateResidence:raw.stateResidence};
+ }
+ function decodeSetupHash(hash,clock=new Date()){
+  if(typeof hash!=='string'||!hash.startsWith(SETUP_PREFIX)||hash.length>1024)throw Error('Unsupported private tax setup link.');
+  const encoded=hash.slice(SETUP_PREFIX.length);
+  if(!/^[A-Za-z0-9_-]+$/.test(encoded)||encoded.length%4===1)throw Error('Unsupported private tax setup link.');
+  let b64=encoded.replace(/-/g,'+').replace(/_/g,'/');while(b64.length%4)b64+='=';
+  let raw;try{const decoded=atob(b64);if(!/^[\x20-\x7e]+$/.test(decoded))throw Error('Invalid');raw=JSON.parse(decoded)}catch{throw Error('Unsupported private tax setup link.')}
+  return readSetup(raw,clock);
+ }
+ root.BTTaxPayImport=Object.freeze({read,project,format:FORMAT,readSetup,decodeSetupHash,setupFormat:SETUP_FORMAT,setupPrefix:SETUP_PREFIX});
 })(typeof window!=='undefined'?window:globalThis);
