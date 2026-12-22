@@ -1294,8 +1294,10 @@ function closureCosts(e,selectedDate='',stagePrompt=false){
  const advisory=stagePrompt?'':'<div class="bt3822-waiting-period bt-card-fee-advisory"><b>'+safe('Early closure fee · '+feeValue)+'</b><p>'+safe(fee?(fee.amount===0?'Saved fee schedule confirms no early closure fee.':timing(fee.endsOn)):'Fee amount and timing not verified.')+'</p><p>Separate fee advisory, not a bonus-retention rule.</p>'+closureSourceLink(fee?.sourceUrl,'Official fee schedule')+'</div>';
  const actionLabel=window.btLifecycleMonthlyFeeNeedsReview?.(e)?'Review monthly and companion fees':'Review saved closing terms';
  const actions=stagePrompt||e.closed?'':(e.bonusRecd&&window.btEvaluateAccount?.(e)?.close?.status!=='ready'?'<button type="button" class="bt360-link" onclick="BT360.openRuleEditor('+arg(e.id)+',\'close\')">'+actionLabel+'</button>':'')+(e.opened&&primaryAction(e).label!=='Record closure'?'<button type="button" class="bt360-link" onclick="startCloseFlow('+arg(e.id)+')">Already closed? Record actual closure</button>':'');
+ const renderedLinks=new Set();
+ const uniqueLink=link=>{if(!link||renderedLinks.has(link))return '';renderedLinks.add(link);return link;};
  return '<section class="bt3810-card bt-closure-costs" tabindex="-1" aria-label="'+(stagePrompt?'Closing restrictions':'Closing costs')+'"><div class="bt3810-heading"><h3>'+(stagePrompt?'Closing restrictions':'Closing costs')+'</h3></div>'+
-  rows.map(row=>'<div class="bt3822-waiting-period"><b>'+safe(row.label)+' · '+safe(row.value)+'</b><p>'+safe(row.timing)+'</p>'+(row.link||'')+'</div>').join('')+advisory+actions+'</section>';
+  rows.map(row=>'<div class="bt3822-waiting-period"><b>'+safe(row.label)+' · '+safe(row.value)+'</b><p>'+safe(row.timing)+'</p>'+uniqueLink(row.link)+'</div>').join('')+advisory+actions+'</section>';
 }
 function detailPanels(e){
  const periods=balancePeriods(e);
