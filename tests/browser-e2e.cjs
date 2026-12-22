@@ -2314,7 +2314,7 @@ async function exercise(name,engine,url){
     for(const width of [320,375,390,430]){
       await page.setViewportSize({width,height:844});
       check('verified link review no horizontal overflow at '+width,await linkReview.evaluate(node=>node.scrollWidth<=node.clientWidth+1));
-      if(width===390){check('typical verified review fits one mobile screenshot',await linkReview.evaluate(node=>node.scrollHeight<=node.clientHeight+2));await page.screenshot({path:path.join(output,name+'-verified-review-390.png')});}
+      if(width===390){await page.screenshot({path:path.join(output,name+'-verified-review-390.png')});check('typical verified review fits one mobile screenshot',await linkReview.evaluate(node=>node.scrollHeight<=node.clientHeight+2));}
     }
     await page.setViewportSize({width:390,height:844});
     await linkReview.getByRole('button',{name:'Add Entry',exact:true}).click();
@@ -2322,8 +2322,8 @@ async function exercise(name,engine,url){
     await linkReceipt.waitFor();
     check('receipt contains actual saved entry and unchanged evidence',await page.evaluate(source=>{const e=JSON.parse(localStorage.getItem('bt_e_v4')).find(x=>x.bank===source.bank);return !!e&&e.tcSourceRaw===source.tcSourceRaw&&e.feeScheduleRaw===source.feeScheduleRaw&&JSON.stringify(e.financialRules)===JSON.stringify(source.financialRules)&&!e.reqMet&&!e.bonusRecd&&!e.closed&&!e.monthlyFeeChecked},linkSource));
     check('receipt has all twelve categories',await linkReceipt.locator('.bt-vimport-grid > div').count()===12);
-    check('typical receipt fits one mobile screenshot',await linkReceipt.evaluate(node=>node.scrollHeight<=node.clientHeight+2));
     await page.screenshot({path:path.join(output,name+'-verified-receipt-390.png')});
+    check('typical receipt fits one mobile screenshot',await linkReceipt.evaluate(node=>node.scrollHeight<=node.clientHeight+2));
     const fullSummaryDownload=page.waitForEvent('download');
     await linkReceipt.getByRole('button',{name:'Download full summary'}).click();
     const fullSummaryFile=await fullSummaryDownload;
@@ -2340,6 +2340,12 @@ async function exercise(name,engine,url){
     await page.waitForFunction(()=>location.hash==='');
     check('malformed link has no record writes',await page.evaluate(before=>localStorage.getItem('bt_e_v4')===before,linkSaved));
     await page.evaluate(()=>{window.btCloseToast?.();});
+    await page.goto(url+'?verified-link-test=1'+linkHash);
+    await linkReview.waitFor();
+    check('fresh page import scrubs before showing duplicate review',await page.evaluate(()=>location.hash==='')&&await linkReview.getByRole('button',{name:'Add Entry',exact:true}).count()===0);
+    await linkReview.getByRole('button',{name:'Close',exact:true}).click();
+    await page.reload();await settleStartup();
+    check('reload never replays scrubbed link',await page.evaluate(source=>location.hash===''&&entries.filter(e=>e.bank===source.bank).length===1&&JSON.stringify(entries.find(e=>e.bank===source.bank).financialRules)===JSON.stringify(source.financialRules),linkSource)&&await linkReview.count()===0);
     await page.evaluate(()=>{
       window.__replacementSavedEntries=JSON.parse(JSON.stringify(entries));window.__replacementSavedStorage=localStorage.getItem('bt_e_v4');
       entries=[{id:'CHA-P-01',bank:'Chase',accountType:'personal',opened:'2023-01-01',closed:'2025-01-01',bonusRecd:'2023-03-01',bonus:100,churn:'1',churnable:true,notes:'Old personal history',customTimers:[],checklist:[],history:[]},{id:'CHA-B-01',bank:'Chase Biz',accountType:'business',opened:'2023-01-01',closed:'2025-01-01',bonusRecd:'2023-03-01',bonus:500,churn:'1',churnable:true,notes:'Business unchanged',customTimers:[],checklist:[],history:[]},{id:'CIT-P-01',bank:'Citi',accountType:'personal',opened:'2023-01-01',closed:'2025-01-01',bonus:50,churn:'1',churnable:true,notes:'Other unchanged',customTimers:[],checklist:[],history:[]}];sv(SK,entries);R();

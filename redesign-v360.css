@@ -1475,3 +1475,12 @@ body:has(.bt3652-add-dock) .app>.undo-bar{margin-bottom:0}
 .bt-vimport-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
 .bt-vimport-actions button{min-height:44px;border:1px solid #94a3b8;border-radius:9px;background:transparent;color:inherit;font-weight:700;font-size:13px}
 .bt-vimport-actions button:last-child{background:#2563eb;color:white;border-color:#2563eb}
+
+/* On phones align facts as a table: short rows use less space, long rows
+   expand without clipping, tiny text, or side-by-side vertical blank space. */
+@media(max-width:640px){
+ .bt-vimport-grid{grid-template-columns:1fr;gap:2px}
+ .bt-vimport-grid>div{display:grid;grid-template-columns:minmax(88px,32%) minmax(0,1fr);gap:6px;align-items:start;border-radius:5px;padding:4px 5px}
+ .bt-vimport-grid b{margin:0;font-size:11px;line-height:1.3}
+ .bt-vimport-grid span{font-size:12px;line-height:1.3}
+}

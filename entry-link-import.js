@@ -239,7 +239,7 @@
     btn.insertAdjacentElement('afterend',note);
   }
   // A single local projection of the validated terms; source text remains authoritative.
-  const U='Not specified in saved terms';
+  const U='Not specified';
   const txt=v=>typeof v==='string'&&v.trim()?v.trim():'';
   const join=parts=>parts.filter(Boolean).join(' · ')||U;
   const amount=n=>typeof n==='number'?'$'+n.toLocaleString('en-US'):U;
@@ -247,25 +247,25 @@
   function requirement(r){
     return join([txt(r.text),deadline(r.timing)]);
   }
+  function waiver(w){if(!w)return 'Waiver '+U;if(w.operator==='none')return 'No waiver';return (w.operator==='all'?'ALL':'ANY')+': '+(w.conditions||[]).map(c=>c.operator?'('+waiver(c)+')':txt(c.text)||U).join(w.operator==='all'?' AND ':' OR ')}
   function summaryRows(e){
     const f=e.financialRules||{},accounts=f.accounts||[],req=f.requirements||[];
     const primary=accounts.find(a=>a.role==='primary');
     const kind=k=>req.filter(r=>k.includes(r.kind)).map(requirement).join('; ');
-    const summary=window.BTFinancialRules?.summarize(e)||{};
-    const elig=(e.eligibilityRules||[]).map(r=>join([txt(r.evidenceText),r.periodValue&&r.periodUnit?r.periodValue+' '+r.periodUnit+' from '+r.basis:'',txt(r.scope)])).join('; ');
+    const elig=(e.eligibilityRules||[]).map(r=>txt(r.evidenceText)||U).join('; ');
     return [
       ['Bank / product / reward',join([e.bank,primary?.label,e.accountType,amount(e.bonus),e.promoCodeText?'Code: '+e.promoCodeText:'Code: '+U])],
-      ['Expiry / geography / targeting',join([txt(e.expirationDateText),txt(e.eligibilityText)])],
+      ['Expiry / geography / targeting',join(['Expires: '+(txt(e.expirationDateText)||U),'Eligibility: '+(txt(e.eligibilityText)||U)])],
       ['Prior accounts / bonuses',join([elig,txt(e.currentCustomerEvidenceText),txt(e.eligibilityScope)])],
-      ['Opening deposit / deadline',join([txt(e.fundingAmountText),e.fundedDays?e.fundedDays+' days (see terms)':'',kind(['new-money']),...(summary.minimums||[])])],
+      ['Opening deposit / deadline',join([txt(e.fundingAmountText),e.fundedDays?e.fundedDays+' days (see terms)':'',kind(['new-money'])])],
       ['Direct deposits',kind(['direct-deposit'])||U],
       ['Balance / maintenance period',kind(['balance-hold'])||U],
       ['Other activity',kind(['transactions','enrollment','relationship','other'])||U],
-      ['Fees / waivers / companion',join([...(summary.fees||[]),...(summary.waivers||[])])],
+      ['Fees / waivers / companion',accounts.map(a=>join([a.label+(a.required?'':' (optional)'),a.fee?.amount===0?'No recurring fee':a.fee?.amount===null||a.fee?.amount===undefined?U:amount(a.fee.amount)+' / '+a.fee.frequency,a.fee?.amount>0?waiver(a.fee.waiver):'',a.minimumBalance?.text])).join('; ')||U],
       ['Payout timing / trigger',join([txt(f.payout?.text),txt(e.payoutTimingText)!==txt(f.payout?.text)?txt(e.payoutTimingText):''])],
       ['Keep open / clawback',join([txt(f.closure?.text),txt(e.closeRuleText)!==txt(f.closure?.text)?txt(e.closeRuleText):''])],
       ['Repeat eligibility anchors',join([e.churnability,...(e.eligibilityRules||[]).map(r=>join([r.periodValue&&r.periodUnit?r.periodValue+' '+r.periodUnit+' from '+r.basis:'',txt(r.scope)])),txt(e.reapplicationAction)])],
-      ['Official terms / fee sources',join([e.termsVerifiedAt,sourceDomain(e.promoSourceUrl),sourceDomain(e.feeScheduleSourceUrl)])]
+      ['Official terms / fee sources',join([e.termsVerifiedAt,'Terms: '+sourceDomain(e.promoSourceUrl),'Fees: '+sourceDomain(e.feeScheduleSourceUrl)])]
     ];
   }
   function sourceDomain(url){try{return new URL(url).hostname}catch{return U}}

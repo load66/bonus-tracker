@@ -13,7 +13,7 @@ assert.equal(JSON.stringify(checked.financialRules),JSON.stringify(e.financialRu
 assert.equal(sandbox.btVerifiedImportSummary(checked).length,12);
 assert.match(JSON.stringify(sandbox.btVerifiedImportSummary(checked)),/Share Savings/);
 assert.match(JSON.stringify(sandbox.btVerifiedImportSummary(checked)),/12 months from bonus-received/);
-assert.match(JSON.stringify(sandbox.btVerifiedImportSummary(checked)),/Not specified in saved terms/);
+assert.match(JSON.stringify(sandbox.btVerifiedImportSummary(checked)),/Not specified/);
 assert.throws(()=>sandbox.btVerifiedImportReadLink('v2.aa'),/version/);
 assert.throws(()=>sandbox.btVerifiedImportReadLink('v1.'+'A'.repeat(24001)),/oversized/);
 assert.throws(()=>sandbox.btVerifiedImportReadLink('v1.%%%'),/Invalid/);
@@ -25,6 +25,8 @@ assert.throws(()=>sandbox.btVerifiedImportReadLink(encode({...p,entry:{...e,bonu
 assert.throws(()=>sandbox.btVerifiedImportReadLink(encode({...p,entry:{...e,unsafeField:'bad'}})),/unsupported entry/);
 assert.throws(()=>sandbox.btVerifiedImportReadLink(encode({...p,entry:{...e,financialRules:{...e.financialRules,bonus:{...e.financialRules.bonus,amount:999}}}})),/Financial rules/);
 assert.throws(()=>sandbox.btVerifiedImportReadLink(encode({...p,extra:'x'})),/envelope/);
+const long=JSON.parse(JSON.stringify(p));long.entry.tcSourceRaw+=' Café – source wording preserved. '.repeat(180);assert.equal(sandbox.btVerifiedImportReadLink(encode(long)).tcSourceRaw,long.entry.tcSourceRaw);
+const complex=require('./fixtures/financial-rules.cjs').reviewFixture();const cp={kind:'BonusTrackerEntry',schemaVersion:3,verification:{promoSourceUrl:complex.promoSourceUrl,feeScheduleSourceUrl:complex.feeScheduleSourceUrl,termsVerifiedAt:complex.termsVerifiedAt},entry:complex};assert.match(JSON.stringify(sandbox.btVerifiedImportSummary(sandbox.btVerifiedImportReadLink(encode(cp)))),/ANY:/);
 assert.equal(JSON.stringify([...storage]),before,'Link parsing must be read only');
 sandbox.btStageEntryPayload(p,'verified-link');
 assert.equal(vm.runInContext('modal._verifiedLink',sandbox),true);
