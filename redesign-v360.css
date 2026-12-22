@@ -1487,3 +1487,15 @@ body:has(.bt3652-add-dock) .app>.undo-bar{margin-bottom:0}
 
 .bt-vimport-review-actions{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr) minmax(0,1fr)}
 .bt-vimport-review-actions button{padding:4px;line-height:1.2}
+
+/* Single-stage factual review; preserve source detail without crowding actions. */
+.bt-stage-exception,.bt-stage-terms{border:1px solid var(--border);border-radius:9px;padding:8px;margin:8px 0;font-size:12px;line-height:1.4}
+.bt-stage-exception summary,.bt-stage-terms summary{font-weight:700;cursor:pointer}
+.bt-stage-exception textarea{width:100%;min-height:60px;margin:5px 0;color:var(--text);background:var(--card2);border:1px solid var(--border);border-radius:6px;padding:6px;font:inherit}
+.bt-stage-review details{font-size:12px;margin:5px 0}.bt-stage-review p,.bt-stage-review li{font-size:12px;line-height:1.4}
+.bt-stage-payment{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px;align-items:center;font-size:12px;border-bottom:1px solid var(--border);padding:5px 0}
+
+.rcv-box,.close-modal{max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain}
+.rcv-box .bt-simple-check{display:flex;gap:10px;align-items:center;min-height:44px;font-size:13px;line-height:1.4;cursor:pointer}
+.rcv-box .bt-simple-check input[type="checkbox"]{box-sizing:border-box;display:block;flex:0 0 20px;width:20px;height:20px;min-height:20px;margin:0;padding:0;accent-color:#5be3b0}
+.rcv-box .bt-simple-check span{min-width:0;overflow-wrap:anywhere}

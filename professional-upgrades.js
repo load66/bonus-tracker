@@ -262,6 +262,10 @@
     rows.forEach(r=>h+=`<div><span>${html(r[0])}</span><b>${html(r[1])}</b></div>`);h+='</div>';
     if(issues.length)h+=`<div class="guided-issues">${issues.map(x=>{const target=/bank name|bonus amount|opened|actual closed/i.test(x.text)?1:/requirement|funding|payout/i.test(x.text)?2:3;return `<div class="${x.level}"><i aria-hidden="true">${x.level==='error'?'!':'•'}</i><span>${html(x.text)}</span>${x.level==='error'?`<button type="button" class="bt3656-fix" onclick="btWizardStep(${target})">Fix</button>`:''}</div>`}).join('')}</div>`;
     h+=`<details class="guided-details"><summary>Source details</summary><div class="guided-source-grid"><div><b>Close rule</b><span>${html(profile?.close?.source?.kind||'manual review')}</span></div><div><b>Analyzer</b><span>${e.analysis?'Reviewed T&C saved':'No current analysis saved'}</span></div><div><b>Manual edits</b><span>${Object.values(e.fieldSources||{}).filter(x=>sourceKind(x)==='manual').length} field(s)</span></div></div></details>`;
+    if(e.opened&&typeof lifecycleOpeningIssues==='function'&&(!e._edit||e.opened!==entries.find(x=>x.id===e.id)?.opened)){
+      const openIssues=lifecycleOpeningIssues(normalized);
+      if(openIssues.length)h+='<div class="guided-issues"><div class="warn"><i>•</i><span>'+html(openIssues.join(' '))+'</span></div></div><label class="fg"><span>Actual opening exception reason</span><textarea id="opening_exception_reason" rows="2" maxlength="1000" oninput="modal._openingExceptionReason=this.value" placeholder="Why are you tracking the actual opened account before review is complete?">'+html(e._openingExceptionReason||'')+'</textarea></label>';
+    }
     if(typeof renderArchiveHistoryReview==='function')h+=renderArchiveHistoryReview(e);
     return h;
   }

@@ -59,8 +59,8 @@ module.exports={sandbox,document,app,storage,errors};
 if(require.main===module)setTimeout(()=>{
   try{
     assert(loaded.length===scripts.length,'Not every index script loaded');
-    assert(sandbox.BT_APP_VERSION==='3.8.47',`Unexpected app version ${sandbox.BT_APP_VERSION}`);
-    assert(sandbox.btReleaseVersion==='3.8.47',`Unexpected mobile release version ${sandbox.btReleaseVersion}`);
+    assert(sandbox.BT_APP_VERSION==='3.8.48',`Unexpected app version ${sandbox.BT_APP_VERSION}`);
+    assert(sandbox.btReleaseVersion==='3.8.48',`Unexpected mobile release version ${sandbox.btReleaseVersion}`);
     const trackerRender=sandbox.BT360;
     const settingsMarkup=trackerRender.settings();
     assert(!/Historical review|History repair|requirements date matches|Review missing history/i.test(settingsMarkup),'Internal history diagnostics must not clutter Settings');
@@ -91,8 +91,8 @@ if(require.main===module)setTimeout(()=>{
     assert(!archiveMarkup.includes('Still waiting &lt;span'),'Archive heading exposes escaped HTML');
     assert(sandbox.tcV3FourLeafRulesVersion==='3.4.13',`Unexpected FourLeaf rule version ${sandbox.tcV3FourLeafRulesVersion}`);
     assert(sandbox.tcV3WellsConsumerRulesVersion==='3.5.2',`Unexpected Wells consumer rule version ${sandbox.tcV3WellsConsumerRulesVersion}`);
-    assert(sandbox.btChurnCloseDatePolicyVersion==='3.8.47',`Unexpected churn close-date policy version ${sandbox.btChurnCloseDatePolicyVersion}`);
-    assert(sandbox.BTCloseRules?.VERSION==='3.8.47',`Unexpected close-rule core version ${sandbox.BTCloseRules?.VERSION}`);
+    assert(sandbox.btChurnCloseDatePolicyVersion==='3.8.48',`Unexpected churn close-date policy version ${sandbox.btChurnCloseDatePolicyVersion}`);
+    assert(sandbox.BTCloseRules?.VERSION==='3.8.48',`Unexpected close-rule core version ${sandbox.BTCloseRules?.VERSION}`);
     assert(sandbox.BTEligibilityGate?.VERSION==='1.4.0',`Unexpected eligibility gate version ${sandbox.BTEligibilityGate?.VERSION}`);
     assert(sandbox.btLifecycleStatusVersion==='3.4.74-status1',`Unexpected lifecycle status version ${sandbox.btLifecycleStatusVersion}`);
     assert(sandbox.btSmartAttentionVersion==='3.4.74-action1',`Unexpected Action Center version ${sandbox.btSmartAttentionVersion}`);
@@ -365,9 +365,9 @@ if(require.main===module)setTimeout(()=>{
       const before=entries.length;
       openAdd();modal.bank='Gate No Rule Bank';modal.bonus=100;modal._skipDuplicateCheck=true;modal._skipManualReplacePrompt=true;
       const noRuleSaved=saveEntry();const noRule=entries.find(x=>x.bank==='Gate No Rule Bank');
-      openAdd();modal.bank='Gate Recorded Bank';modal.bonus=100;modal.opened='2026-01-01';modal.bonusRecd='2026-02-01';modal._skipDuplicateCheck=true;modal._skipManualReplacePrompt=true;
+      openAdd();modal.bank='Gate Recorded Bank';modal.bonus=100;modal.opened='2026-01-01';modal._openingExceptionReason='Synthetic legacy opening confirmed';modal._skipDuplicateCheck=true;modal._skipManualReplacePrompt=true;
       modal.churnable=true;modal.churnability='repeatable';modal.churn='2';modal.churnPeriodValue=24;modal.churnPeriodUnit='months';setModalChurnBasis('bonus');
-      const recordedSaved=saveEntry();const recorded=entries.find(x=>x.bank==='Gate Recorded Bank');
+      const recordedSaved=saveEntry();const recordId=entries.find(x=>x.bank==='Gate Recorded Bank')?.id;if(recordId){openRcv(recordId);rcvPrompt.date='2026-02-01';rcvPrompt.confirmed=true;rcvPrompt.paymentMode='final';rcvPrompt.exceptionReason='Synthetic actual receipt with unknown completion date';rcvSubmit();cfm=null;}const recorded=entries.find(x=>x.bank==='Gate Recorded Bank');
       return{before,noRuleSaved,noRule,recordedSaved,recorded,noRuleDate:churnReadyDate(noRule),recordedDate:churnReadyDate(recorded)};
     })()`,sandbox);
     assert(gate.noRuleSaved===true&&gate.noRule&&gate.noRuleDate==='','A bank without an eligibility rule was blocked or received an invented date');

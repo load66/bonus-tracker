@@ -41,6 +41,7 @@
     if(window.BTFinancialRules?.retentionNeedsReview?.(e)&&!calendar)return true;
     if((typed==='review'||typed==='manual-review')&&!calendar)return true;
     if(!e.bonusRecd||!closeCore()?.validDate?.(e.bonusRecd))return true;
+    if(window.btLifecyclePriorIssues?.(e)?.length||e.lifecycleReview?.payment?.mode==='exception'||window.btLifecycleMonthlyFeeNeedsReview?.(e))return true;
     const basis=String(structured?.basis||e.closeRuleBasis||'').toLowerCase();
     if(basis==='reqmet'&&!closeCore()?.validDate?.(e.reqMet))return true;
     if(closeCore()?.calendarMonths?.(e)&&!calendar)return true;

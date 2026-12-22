@@ -17,9 +17,10 @@ assert.match(html,/<dt>Requirements met<\/dt><dd class="is-missing">—<\/dd>/,'
 assert.match(html,/Apr 1, 2026/,'Saved payout date remains visible');
 assert.match(html,/<h3>Fees<\/h3>/,'Relevant fee warnings remain compact');
 assert.doesNotMatch(html,/Next bonus|Add eligibility rule|bt3810-cycle/,'Future eligibility remains in Archive rather than active account details');
-assert.match(sandbox.BT360.detailFooter(row),/Record closure/,'Paid account can record an actual bank closure');
+assert.match(sandbox.BT360.detailFooter(row),/Review requirements/,'Paid account with missing completion must review the earlier stage');
+assert.match(html,/Already closed\? Record actual closure/,'Actual bank closure remains available as an explicit exception');
 assert.match(sandbox.BT360.detailFooter(row),/>Edit<\/button>/,'Saved information stays editable');
-assert.doesNotMatch(html,/<details\b|Documents &amp; activity|See saved requirements|Saved terms|Activity|Previous cycle reminders|Review rule|Advanced|Original terms missing/i,
+assert.doesNotMatch(html,/Documents &amp; activity|See saved requirements|Saved terms|Activity|Previous cycle reminders|Review rule|Advanced|Original terms missing/i,
  'Everyday bank detail cannot reintroduce advanced or redundant drawers');
 assert.doesNotMatch(html,/<promotion>|<note>/,'Raw saved text must not inject into UI');
 assert.equal(JSON.stringify(row),saved,'Rendering must not alter current account data');
