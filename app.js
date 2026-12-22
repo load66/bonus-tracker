@@ -4755,7 +4755,11 @@ function btNavigationMark(){
       btNavigationSlot=marker.slot;
       const previous=btNavigationViews.get(btNavigationSlot);
       if(previous.route!==view.route&&btNavigationGesture){
-        const parent=btNavigationSlot;btNavigationSlot=++btNavigationNext;window.history.pushState({btView:btNavigationSession,slot:btNavigationSlot},'');btNavigationParents.set(btNavigationSlot,parent);
+        const parent=btNavigationSlot;btNavigationSlot=++btNavigationNext;window.history.pushState({btView:btNavigationSession,slot:btNavigationSlot},'');btNavigationParents.set(btNavigationSlot,{slot:parent,route:view.route});
+      }else if(previous.route!==view.route){
+        // A programmatic transition replaced the current screen. The old
+        // parent belongs to a different visit and cannot serve in-app Back.
+        btNavigationParents.delete(btNavigationSlot);
       }
     }
     btNavigationRemember(btNavigationSlot,view);
@@ -4776,8 +4780,8 @@ function btNavigationBeforeInteraction(event){
 function btNavigationAccountBack(){
   if(!btNavigationGesture||btNavigationRestoring)return false;
   try{
-    const marker=window.history.state,source=btNavigationViews.get(btNavigationParents.get(marker?.slot));
-    if(marker?.btView!==btNavigationSession||!source||source.tab!==tab||source.detail||!expanded)return false;
+    const marker=window.history.state,parent=btNavigationParents.get(marker?.slot),source=btNavigationViews.get(parent?.slot);
+    if(marker?.btView!==btNavigationSession||parent?.route!==btNavigationView().route||!source||source.tab!==tab||source.detail||!expanded)return false;
     window.history.back();return true;
   }catch{return false}
 }

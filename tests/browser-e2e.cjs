@@ -517,8 +517,9 @@ async function exercise(name,engine,url){
     await page.goBack();
     await page.locator('.bt360-detail-header h2').waitFor();
     check('native Back returns from Tax to account without altering records',await page.evaluate(n=>tab==='tracker'&&expanded==='SYN-JOURNEY-OTHER'&&localStorage.getItem('bt_e_v4')===n.saved,nativeNav));
-    await page.goBack();
+    await page.getByRole('button',{name:'Back to accounts',exact:true}).click();
     await page.locator('[data-attention-link="SYN-JOURNEY-DD"]').waitFor({state:'visible'});
+    check('in-app Back restores the same current Tracker route',await page.evaluate(()=>tab==='tracker'&&!expanded));
     await page.locator('[data-attention-link="SYN-JOURNEY-DD"]').click();
     check('journey opens the precise bank details without dashboard actions',
       await page.locator('.bt360-detail-header h2').innerText()==='Synthetic Journey DD Bank'&&
