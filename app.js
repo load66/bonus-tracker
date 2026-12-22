@@ -1,7 +1,7 @@
 /* Version 3.5.2: retired Finance, preserved canonical BonusTracker. */
 const SK='bt_e_v4',TK='bt_t_v4',DD_KEY='bt_dd_methods',REQ_KEY='bt_bank_reqs',BK_KEY='bt_last_backup',PHONE_KEY='bt_phone_book_v1',DP_USER_KEY='bt_user_datapoints_v1',COMMUNITY_DP_KEY='bt_community_datapoints_v1',COMMUNITY_DP_SEED_KEY='bt_community_datapoints_seed_v2',PROFILE_EVT_KEY='bt_profile_events_v1';
 
-const APP_VERSION='3.8.37';
+const APP_VERSION='3.8.38';
 // Remove only obsolete Finance UI preferences; never clear Tracker or backups.
 try{localStorage.removeItem('bt_finance_hide_v2');localStorage.removeItem('bt_finance_tx_filter')}catch{}
 try{window.BT_APP_VERSION=APP_VERSION}catch{}
@@ -4904,10 +4904,45 @@ function rTrackerLegacy(sorted){
   return h;
 }
 
-/* Tax inputs are intentionally memory-only; the bonus ledger stays read-only.
- * Personal income and withholding never enter tracker storage, backups or sync.
- */
+/* Tax estimates are read-only projections. Inputs are memory-only unless the
+ * user explicitly remembers that year's scenario on this device. The optional
+ * profile is separate from account history, backups, CSV, AI and cloud sync. */
+const TAX_ESTIMATE_PROFILE_KEY='bt_tax_estimate_profile_v1';
 const taxEstimateDrafts=Object.create(null);
+const taxProfileFields=['filingStatus','otherIncome','excludedBonus','deduction','withholding','payments','qualifiedOvertime','stateResidence','stateWithholding','statePayments','stateDeduction'];
+function emptyTaxDraft(){return Object.fromEntries(taxProfileFields.map(k=>[k,'']))}
+function validateTaxProfile(year,value){
+ if(!window.BTFederalTax?.years.includes(Number(year))||!value||typeof value!=='object'||Array.isArray(value))return null;
+ const d=emptyTaxDraft(),at=Date.parse(value.savedAt);
+ if(!Number.isFinite(at)||at>Date.now()+60000||!Object.hasOwn(window.BTFederalTax.status,value.filingStatus))return null;
+ for(const k of taxProfileFields){const v=value[k]??'';if(typeof v!=='string'||v.length>32)return null;
+  if(k==='filingStatus'){if(!Object.hasOwn(window.BTFederalTax.status,v))return null}
+  else if(k==='stateResidence'){if(!['','MO-full-year','other'].includes(v))return null}
+  else if(v!==''&&(!/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(v)||!Number.isFinite(Number(v))||Number(v)>1000000000))return null;
+  d[k]=v;
+ }
+ if(d.otherIncome==='')return null;
+ return{...d,savedAt:new Date(at).toISOString()};
+}
+function taxReadProfiles(){try{const o=JSON.parse(localStorage.getItem(TAX_ESTIMATE_PROFILE_KEY)||'{}');if(o.schemaVersion!==1||!o.years||typeof o.years!=='object')return{};const out={};for(const y of window.BTFederalTax?.years||[]){const valid=validateTaxProfile(y,o.years[y]);if(valid)out[y]=valid}return out}catch{return{}}}
+function taxGetProfile(year){return taxReadProfiles()[year]||null}
+function taxEstimateDraft(year=taxYear){
+ if(!taxEstimateDrafts[year]){const saved=taxGetProfile(year);taxEstimateDrafts[year]={...emptyTaxDraft(),...Object.fromEntries(taxProfileFields.map(k=>[k,saved?.[k]||'']))}}
+ return taxEstimateDrafts[year];
+}
+let taxProfileNotice='';
+function taxRememberEstimate(){
+ const draft=taxEstimateDraft(),profile=validateTaxProfile(taxYear,{...draft,savedAt:new Date().toISOString()});
+ if(!profile||!taxEstimateInputs().ok){taxProfileNotice='Enter valid filing status and annual income before remembering.';R();return false}
+ try{const years=taxReadProfiles();years[taxYear]=profile;localStorage.setItem(TAX_ESTIMATE_PROFILE_KEY,JSON.stringify({schemaVersion:1,years}));if(JSON.stringify(taxGetProfile(taxYear))!==JSON.stringify(profile))throw Error('readback');taxProfileNotice='Saved on this device only.';R();return true}catch{taxProfileNotice='Could not save on this device. Your estimate is still available in this session.';R();return false}
+}
+function taxForgetEstimate(year){try{const years=taxReadProfiles();if(Object.hasOwn(years,year))delete years[year];else return true;if(Object.keys(years).length)localStorage.setItem(TAX_ESTIMATE_PROFILE_KEY,JSON.stringify({schemaVersion:1,years}));else localStorage.removeItem(TAX_ESTIMATE_PROFILE_KEY);return !taxGetProfile(year)}catch{return false}}
+function taxProfileCaption(){
+ const saved=taxGetProfile(taxYear);
+ if(!saved)return'Inputs are not saved unless you choose Remember on this device.';
+ const date=saved.savedAt.slice(0,10),dirty=taxProfileFields.some(k=>String(taxEstimateDraft()[k]||'')!==saved[k]);
+ return 'Saved locally · '+date+(dirty?' · unsaved changes':Date.now()-Date.parse(saved.savedAt)>30*86400000?' · review assumptions':'')+'.';
+}
 /* Paycheck JSON imports are temporary, review-first and never written to
  * tracker, archive, financial history, localStorage or R2. */
 let taxPayImportState=null;
@@ -4991,7 +5026,7 @@ function taxPayScheduleField(field,value){
  return !state.scheduleError;
 }
 function taxPayEstimateFor(projection,year){
- const d=taxEstimateDrafts[year]||{},yrE=taxEntriesForYear(year).filter(e=>!window.BT360||window.BT360.scope(e));
+ const d=taxEstimateDraft(year),yrE=taxEntriesForYear(year);
  return window.BTFederalTax?.estimate({year,filingStatus:d.filingStatus||'',otherIncome:projection.annualIncome,
    bonusAmount:yrE.reduce((sum,e)=>sum+Number(e.bonus||0),0),
    excludedBonus:d.excludedBonus,deduction:d.deduction,qualifiedOvertime:d.qualifiedOvertime,
@@ -5002,7 +5037,7 @@ function taxPayApply(){
  const st=taxPayImportState;
  if(!st?.row||!st.projection||st.wageError||st.scheduleError||st.stale)return false;
  const {row,projection}=st;
- const d=taxEstimateDrafts[row.taxYear]||(taxEstimateDrafts[row.taxYear]={filingStatus:'',otherIncome:'',excludedBonus:'',deduction:'',withholding:'',payments:'',qualifiedOvertime:''});
+ const d=taxEstimateDraft(row.taxYear);
  d.otherIncome=String(projection.annualIncome);
  d.withholding=projection.annualFederalWithholding===null?'':String(projection.annualFederalWithholding);
  taxPayAccepted[row.taxYear]={row,projection};
@@ -5055,66 +5090,90 @@ function renderTaxJsonPanel(){
  }
  return h+'</div>';
 }
-function taxEstimateDraft(){return taxEstimateDrafts[taxYear]||(taxEstimateDrafts[taxYear]={filingStatus:'',otherIncome:'',excludedBonus:'',deduction:'',withholding:'',payments:'',qualifiedOvertime:''})}
 function taxEstimateSet(field,value){
- if(!['filingStatus','otherIncome','excludedBonus','deduction','withholding','payments','qualifiedOvertime'].includes(field))return false;
- taxEstimateDraft()[field]=String(value||'');
+ if(!taxProfileFields.includes(field))return false;
+ taxEstimateDraft()[field]=String(value??'');
+ taxProfileNotice='';
  const node=document.getElementById('bt-tax-live');
  if(node)node.innerHTML=renderTaxEstimateResult();
+ const status=document.getElementById('bt-tax-profile-caption');
+ if(status)status.textContent=taxProfileCaption();
  return true;
 }
-function taxEstimateReset(){delete taxEstimateDrafts[taxYear];delete taxPayAccepted[taxYear];taxPayImportState=null;R()}
-function taxEstimateInputs(yrE){
- const d=taxEstimateDraft(),income=yrE.reduce((sum,e)=>sum+Number(e.bonus||0),0);
- return window.BTFederalTax?.estimate({year:taxYear,filingStatus:d.filingStatus,otherIncome:d.otherIncome,
-  bonusAmount:income,excludedBonus:d.excludedBonus,deduction:d.deduction,withholding:d.withholding,payments:d.payments,qualifiedOvertime:d.qualifiedOvertime})||{ok:false,reason:'unavailable'};
+function taxEstimateReset(){const cleared=taxForgetEstimate(taxYear);taxEstimateDrafts[taxYear]=emptyTaxDraft();delete taxPayAccepted[taxYear];taxPayImportState=null;taxProfileNotice=cleared?'':'Inputs cleared for this session, but the saved device copy could not be removed.';R()}
+function taxEstimateScenario(){
+ const d=taxEstimateDraft(),receipts=taxEntriesForYear(taxYear);
+ const income=Math.round(receipts.reduce((sum,e)=>sum+Number(e.bonus||0),0)*100)/100;
+ return{year:taxYear,...d,bonusAmount:income,receiptCount:receipts.length};
+}
+function taxEstimateInputs(){return window.BTFederalTax?.estimate(taxEstimateScenario())||{ok:false,reason:'unavailable'}}
+function taxBalanceCard(label,result,money,state=false){
+ if(!result.ok)return '<div class="bt-tax-due-card"><span>'+esc(label)+'</span><strong>Needs review</strong><small>'+esc(state?taxStateReason(result.reason):'Set up income estimate')+'</small></div>';
+ const has=result.balance!==null,refund=has&&result.balance<0;
+ const title=state?(has?(refund?'Possible Missouri refund':'Possible Missouri balance to pay'):'Missouri balance or refund'):(has?(refund?'Possible federal refund':'Possible federal balance to pay'):'Possible IRS balance or refund');
+ return '<div class="bt-tax-due-card'+(state?'':' bt-tax-primary-balance')+'"><span>'+title+'</span><strong>'+(has?money(Math.abs(result.balance)):(state?'Enter MO withholding':'Enter projected withholding'))+'</strong><small>'+(state?'Estimated total Missouri income tax':'Estimated total federal income tax')+': '+money(state?result.stateTax:result.federalTax)+'</small></div>';
+}
+function taxStateReason(reason){
+ return({'unsupported-state-year':'Missouri schedule not verified for this year.','state-residency':'Confirm full-year Missouri residency.','joint-allocation':'Combined MO return needs separate spouse income allocations.','state-deduction-needed':'Enter applicable Missouri deduction separately.','state-deduction':'Check Missouri deduction.','state-prepayments':'Check Missouri withholding and payments.'})[reason]||'Add valid annual income and filing status.';
 }
 function renderTaxEstimateResult(){
- const yrE=taxEntriesForYear(taxYear).filter(e=>!window.BT360||window.BT360.scope(e));
- const result=taxEstimateInputs(yrE),money=taxPayMoney;
+ const input=taxEstimateScenario(),result=window.BTFederalTax?.estimate(input)||{ok:false,reason:'unavailable'},state=window.BTFederalTax?.estimateMissouri(input)||{ok:false,reason:'unavailable'},money=taxPayMoney;
  if(!window.BTFederalTax?.years.includes(Number(taxYear)))return '<div class="bt-tax-wait">No IRS calculator for '+esc(taxYear)+' yet. Your bonus receipts remain available below; no future-year rates are assumed.</div>';
- if(!result.ok){
-  const need={'filing-status':'Choose a filing status to begin.','other-income':'Enter your estimated full-year non-bonus ordinary income to calculate.','excluded-bonus':'Excluded bonus amount must be between $0 and recorded bonuses.','deduction':'Enter a valid deduction amount.','prepayments':'Check the withholding and payment amounts.','bonus-amount':'Check recorded bonus amounts.','qualified-overtime':'Enter a valid qualified overtime premium amount.','overtime-filing-status':'Married filing separately cannot claim this overtime deduction.'};
-  return '<div class="bt-tax-wait" role="status">'+esc(need[result.reason]||'Add the inputs above to calculate.')+'</div>';
- }
+ const need={'filing-status':'Choose a filing status to begin.','other-income':'Enter your estimated full-year non-bonus ordinary income to calculate.','excluded-bonus':'Excluded bonus amount must be between $0 and recorded bonuses.','deduction':'Enter a valid deduction amount.','prepayments':'Check the withholding and payment amounts.','bonus-amount':'Check recorded bonus amounts.','qualified-overtime':'Enter a valid qualified overtime premium amount.','overtime-filing-status':'Married filing separately cannot claim this overtime deduction.'};
+ if(!result.ok)return '<div class="bt-tax-wait" role="status">'+esc(need[result.reason]||'Add valid inputs to calculate.')+' <small>Open estimate settings below. No tax or refund is assumed.</small></div>';
  const accepted=taxPayAccepted[taxYear],p=accepted?.projection;
- const payrollSource=p?(p.projectionMethod==='pay-period-trend'?'Recent paycheck trend':p.projectionMethod==='pay-period-entered'?'Paycheck amounts':p.projectionMethod==='pay-period-withholding-only'?'Paycheck withholding + calendar wages':'Calendar-average projection'):'Manual scenario';
- const hasBalance=result.balance!==null,refund=hasBalance&&result.balance<0;
- let h='<div class="bt-tax-result" aria-label="Estimated federal tax summary"><div class="bt-tax-primary-balance">';
- h+='<span>'+(hasBalance?(refund?'Possible federal refund':'Possible federal balance to pay'):'Possible IRS balance or refund')+'</span>';
- h+='<strong>'+(hasBalance?money(Math.abs(result.balance)):'Enter projected withholding')+'</strong>';
- h+='<small>'+(hasBalance?'Estimated federal income tax less projected withholding and tax payments. Not an IRS bill or guaranteed refund.':'A balance or refund estimate requires federal withholding; total employee taxes are not a substitute.')+'</small></div>';
- h+='<div class="bt-tax-calc-grid"><div><span>Additional tax on tracked bonuses</span><strong>'+money(result.bonusTax)+'</strong><small>Estimated incremental tax on recorded bonus receipts</small></div>';
- h+='<div><span>Estimated total federal income tax</span><strong>'+money(result.federalTax)+'</strong><small>Before withholding or payments</small></div></div>';
- h+='<div class="bt-tax-result-trust"><span>Basis: '+esc(payrollSource)+(accepted?' · YTD '+esc(accepted.row.asOfDate):'')+'</span><small>Estimates exclude unentered investment or self-employment income, tax credits, state taxes, and other return adjustments.</small></div>';
+ const payrollMatches=p&&String(p.annualIncome)===input.otherIncome&&String(p.annualFederalWithholding??'')===input.withholding;
+ const payrollSource=payrollMatches?(p.projectionMethod==='pay-period-trend'?'Recent paycheck trend':p.projectionMethod==='pay-period-entered'?'Paycheck amounts':p.projectionMethod==='pay-period-withholding-only'?'Paycheck withholding + calendar wages':'Calendar-average projection'):'Manual annual estimate';
+ let h='<div class="bt-tax-result" aria-label="Estimated federal and Missouri tax summary"><div class="bt-tax-summary-label">Estimated additional tax on tracked bonuses</div>';
+ h+='<div class="bt-tax-calc-grid"><div><span>Federal · IRS</span><strong>'+money(result.bonusTax)+'</strong><small>Additional tax on tracked bonuses</small></div>';
+ h+='<div><span>Missouri · state</span><strong>'+(state.ok?money(state.bonusTax):'—')+'</strong><small>'+esc(state.ok?'Additional state income tax':taxStateReason(state.reason))+'</small></div></div>';
+ if(state.ok)h+='<div class="bt-tax-reserve"><span>Estimated combined tax on bonuses</span><strong>'+money(result.bonusTax+state.bonusTax)+'</strong></div>';
+ h+='<div class="bt-tax-summary-label">Estimated full-year balance</div><div class="bt-tax-due-grid">'+taxBalanceCard('Federal',result,money)+taxBalanceCard('Missouri',state,money,true)+'</div>';
+ const savedProfile=taxGetProfile(taxYear);
+ h+='<div class="bt-tax-result-trust"><span>Basis: '+esc(payrollSource)+(payrollMatches?' · YTD '+esc(accepted.row.asOfDate):'')+(savedProfile?' · '+esc(taxProfileCaption()):'')+'</span><small>All recorded Personal + Business bonus receipts. Withholding is required for a balance or refund estimate. Not a tax bill.</small></div>';
  if(result.qualifiedOvertime>0)h+='<p class="bt-tax-overtime-result">Estimated qualified overtime deduction: <b>'+money(result.overtimeDeduction)+'</b> from '+money(result.qualifiedOvertime)+' of reported eligible premium.'+(result.overtimePhaseoutEstimated?' Income exceeds the phaseout threshold; approximate MAGI needs review.':'')+'</p>';
- h+='<details class="bt-tax-math"><summary>How was this calculated?</summary><div>Estimated ordinary taxable income: '+money(result.taxable)+'. Deduction: '+money(result.deduction)+(result.usedStandard?' (standard)':' (custom)')+'. Top ordinary bracket reached: '+Math.round(result.marginalRate*100)+'%. Bonus tax compares your estimated federal income tax with and without '+money(result.taxableBonus)+' of recorded taxable bonuses. This simplified calculation does not prepare Form 1040.</div></details></div>';
+ h+='<details class="bt-tax-math"><summary>How was this calculated?</summary><div>Federal ordinary taxable income: '+money(result.taxable)+'. Deduction: '+money(result.deduction)+(result.usedStandard?' (standard)':' (custom)')+'. Top bracket reached: '+Math.round(result.marginalRate*100)+'%. Bonus tax compares liability with and without '+money(result.taxableBonus)+' of recorded taxable bonuses.';
+ if(state.ok)h+=' Missouri adjusted gross income proxy: '+money(state.agi)+'. State taxable income '+money(state.taxable)+'. Federal tax liability deduction '+money(state.federalDeduction)+' (not federal withholding). State chart rounded to whole dollars. Missouri does not use the federal overtime deduction here.';
+ h+=' This is ordinary-income planning, not a prepared return.</div></details></div>';
  return h;
 }
+let taxSetupOpen=false,taxImportOpen=false,taxOptionsOpen=false;
+// Reproject dated receipts when a suspended browser tab becomes visible on
+// another local day; never fetch, write or replace account history.
+let taxRenderedDay='';
+document.addEventListener?.('visibilitychange',()=>{if(!document.hidden&&tab==='tax'&&taxRenderedDay!==td())R()});
+
+function taxDisclosure(el,name){if(!el?.isConnected)return;if(name==='setup')taxSetupOpen=el.open;else if(name==='import')taxImportOpen=el.open;else if(name==='options')taxOptionsOpen=el.open}
 function renderTaxEstimator(yrE,audience){
- const d=taxEstimateDraft(),supports=window.BTFederalTax?.years.includes(Number(taxYear));
- const field=(id,label,desc,value)=>'<label class="bt-tax-field" for="'+id+'"><span>'+label+'</span><input id="'+id+'" type="number" min="0" max="1000000000" step="0.01" inputmode="decimal" placeholder="0.00" value="'+esc(value)+'" '+(desc?'aria-describedby="'+desc+'" ':'')+'oninput="taxEstimateSet(\''+({ 'bt-tax-other':'otherIncome','bt-tax-exclude':'excludedBonus','bt-tax-deduct':'deduction','bt-tax-withheld':'withholding','bt-tax-paid':'payments','bt-tax-ot':'qualifiedOvertime'}[id])+'\',this.value)"></label>';
- let h='<section class="bt-tax-estimator" aria-label="Federal tax estimate"><div class="bt-tax-title"><div><span class="bt-tax-eyebrow">FEDERAL · '+taxYear+'</span><h2>IRS tax estimate</h2></div><span class="bt-tax-chip">Estimate only</span></div>';
- h+='<div id="bt-tax-pay-upload">'+renderTaxJsonPanel()+'</div>';
- h+='<p class="bt-tax-lead">Automatically uses your recorded '+(audience==='all'?'personal and business':audience)+' bonus receipts. Add your income to estimate the extra federal tax—not just a flat percentage.</p>';
+ const d=taxEstimateDraft();
+ const keyById={'bt-tax-other':'otherIncome','bt-tax-exclude':'excludedBonus','bt-tax-deduct':'deduction','bt-tax-withheld':'withholding','bt-tax-paid':'payments','bt-tax-ot':'qualifiedOvertime','bt-tax-mo-withheld':'stateWithholding','bt-tax-mo-paid':'statePayments','bt-tax-mo-deduct':'stateDeduction'};
+ const field=(id,label,desc,value)=>'<label class="bt-tax-field" for="'+id+'"><span>'+label+'</span><input id="'+id+'" type="number" min="0" max="1000000000" step="0.01" inputmode="decimal" placeholder="0.00" value="'+esc(value)+'" '+(desc?'aria-describedby="'+desc+'" ':'')+'oninput="taxEstimateSet(\''+keyById[id]+'\',this.value)"></label>';
+ let h='<section class="bt-tax-estimator" aria-label="Federal and Missouri tax estimate"><div class="bt-tax-title"><div><span class="bt-tax-eyebrow">INCOME TAX · '+taxYear+'</span><h2>Tax estimate</h2></div><span class="bt-tax-chip">Estimate only</span></div>';
+ const scenario=taxEstimateScenario();
+ h+='<p class="bt-tax-lead">Auto-updated from '+scenario.receiptCount+' paid receipt'+(scenario.receiptCount===1?'':'s')+' · '+taxPayMoney(scenario.bonusAmount)+' total. Includes Personal + Business; view filters do not change estimates.</p><div id="bt-tax-live" aria-live="polite">'+renderTaxEstimateResult()+'</div>';
+ h+='<details class="bt-tax-setup"'+(taxSetupOpen?' open':'')+' ontoggle="taxDisclosure(this,\'setup\')"><summary>Estimate settings <small>Enter once, recalculate automatically</small></summary><div class="bt-tax-setup-body">';
  h+='<div class="bt-tax-config"><label class="bt-tax-field" for="bt-tax-status"><span>Filing status</span><select id="bt-tax-status" onchange="taxEstimateSet(\'filingStatus\',this.value)"><option value="">Choose status</option>'+Object.entries(window.BTFederalTax?.status||{}).map(([v,label])=>'<option value="'+v+'"'+(d.filingStatus===v?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select></label>';
- h+=field('bt-tax-other','Other annual ordinary income','bt-tax-income-help',d.otherIncome)+'</div>';
- h+='<p class="bt-tax-help" id="bt-tax-income-help">Expected full-year wages and other ordinary income before the standard deduction, excluding bonuses listed here. Not just take-home pay. Leave out preferentially taxed capital gains.</p>';
- h+='<div class="bt-tax-overtime-field">'+field('bt-tax-ot','Qualified overtime premium ($) · optional','bt-tax-ot-help',d.qualifiedOvertime)+'</div><p class="bt-tax-help" id="bt-tax-ot-help">Only eligible overtime pay above your regular rate (usually the extra 0.5×), <b>not</b> the whole overtime paycheck. For 2026, check W-2 box 12 code TT or your employer\'s qualified overtime statement. Leave blank if unknown.</p>';
- h+='<div id="bt-tax-live" aria-live="polite">'+renderTaxEstimateResult()+'</div>';
- h+='<details class="bt-tax-options"><summary>Withholding & adjustments <span>Optional</span></summary><div class="bt-tax-option-body"><p>Enter projected <b>full-year</b> federal withholding to estimate a potential balance or refund, not just tax on bonuses.</p>';
- h+='<div class="bt-tax-config">'+field('bt-tax-withheld','Federal income tax withheld','',d.withholding)+field('bt-tax-paid','Estimated payments','',d.payments)+field('bt-tax-exclude','Exclude receipts ($)','',d.excludedBonus)+field('bt-tax-deduct','Custom deduction ($)','',d.deduction)+'</div>';
- h+='<p>Leave exclusions blank to include all recorded bonuses. Exclude only amounts you have determined are not taxable to you. Leave deduction blank to use the IRS standard deduction; itemizing or special deductions may require professional review.</p></div></details>';
- h+='<p class="bt-tax-caveat">Planning estimate for ordinary income, assuming standard deduction unless changed. Does not model credits, FICA, self-employment tax, investment gains, NIIT, AMT, other special deductions, other tax items or state taxes. Business bonuses may have different reporting treatment. Check this estimate against your 1099 forms and tax return. Inputs stay in this open session and are not saved or backed up.</p>';
- h+='<div class="bt-tax-foot"><a href="https://www.irs.gov/filing/federal-income-tax-rates-and-brackets" target="_blank" rel="noopener noreferrer">IRS tax brackets ↗</a><a href="https://www.irs.gov/taxtopics/tc403" target="_blank" rel="noopener noreferrer">Interest reporting ↗</a><button type="button" onclick="taxEstimateReset()">Clear tax inputs</button></div></section>';
+ h+=field('bt-tax-other','Annual non-bonus ordinary income','bt-tax-income-help',d.otherIncome)+'</div>';
+ h+='<p class="bt-tax-help" id="bt-tax-income-help">Expected full-year ordinary taxable income before deduction, excluding tracked bonuses. Use taxable wages, not take-home pay.</p><label class="bt-tax-field" for="bt-tax-residence"><span>State tax residence</span><select id="bt-tax-residence" onchange="taxEstimateSet(\'stateResidence\',this.value)"><option value="">Confirm residency</option><option value="MO-full-year"'+(d.stateResidence==='MO-full-year'?' selected':'')+'>Missouri, full year</option><option value="other"'+(d.stateResidence==='other'?' selected':'')+'>Other / part-year or multi-state</option></select></label>';
+ h+='<details class="bt-tax-options"'+(taxOptionsOpen?' open':'')+' ontoggle="taxDisclosure(this,\'options\')"><summary>Withholding &amp; adjustments <span>Optional</span></summary><div class="bt-tax-option-body"><p>Enter full-year withholding and payments if you want to estimate a balance or refund.</p>';
+ h+='<div class="bt-tax-config">'+field('bt-tax-withheld','Federal income tax withheld','',d.withholding)+field('bt-tax-paid','Federal estimated payments','',d.payments)+field('bt-tax-mo-withheld','Missouri income tax withheld','',d.stateWithholding)+field('bt-tax-mo-paid','Missouri estimated payments','',d.statePayments)+field('bt-tax-exclude','Exclude receipts ($)','',d.excludedBonus)+field('bt-tax-deduct','Custom federal deduction ($)','',d.deduction)+field('bt-tax-mo-deduct','Custom Missouri deduction ($)','',d.stateDeduction)+field('bt-tax-ot','Qualified overtime premium ($) · optional','bt-tax-ot-help',d.qualifiedOvertime)+'</div>';
+ h+='<p class="bt-tax-help" id="bt-tax-ot-help">Enter only eligible overtime premium above regular pay, not the full paycheck. Leave blank if unknown. Only exclude receipts you determined aren’t taxable; standard deductions are used unless changed. Special deductions or itemizing may require separate review.</p></div></details>';
+ h+='<details class="bt-tax-import"'+(taxImportOpen?' open':'')+' ontoggle="taxDisclosure(this,\'import\')"><summary>Optional paycheck JSON import</summary><div id="bt-tax-pay-upload">'+renderTaxJsonPanel()+'</div></details>';
+ h+='<div class="bt-tax-save-profile"><p id="bt-tax-profile-caption">'+esc(taxProfileCaption())+'</p><button type="button" class="bt-tax-profile-button" onclick="taxRememberEstimate()">Remember on this device</button>'+(taxProfileNotice?'<p role="status">'+esc(taxProfileNotice)+'</p>':'')+'</div></div></details>';
+ h+='<p class="bt-tax-caveat">Ordinary-income planning only. No credits, investment gains, FICA, self-employment tax, AMT, NIIT or multi-state adjustments. Business bonuses may have different treatment. Check your 1099s and actual return. Saved estimate inputs never enter tracker backups or exports.</p>';
+ h+='<div class="bt-tax-foot"><a href="https://www.irs.gov/filing/federal-income-tax-rates-and-brackets" target="_blank" rel="noopener noreferrer">IRS rates ↗</a><a href="https://dor.mo.gov/taxation/individual/tax-types/income/year-changes/" target="_blank" rel="noopener noreferrer">Missouri rates ↗</a><a href="https://www.irs.gov/taxtopics/tc403" target="_blank" rel="noopener noreferrer">Interest reporting ↗</a><button type="button" onclick="taxEstimateReset()">Clear tax inputs</button></div></section>';
  return h;
 }
 function rTax(){
+ taxRenderedDay=td();
+ const previousSetup=document.querySelector('.bt-tax-setup');
+ if(previousSetup){taxSetupOpen=previousSetup.open;taxImportOpen=document.querySelector('.bt-tax-import')?.open||false;taxOptionsOpen=document.querySelector('.bt-tax-options')?.open||false;}
+ else{taxSetupOpen=false;taxImportOpen=false;taxOptionsOpen=false;}
  const yrs=[];for(let y=2025;y<=2040;y++)yrs.push(y);
  const audience=window.BT360?.audience||'all';
  const yrE=taxEntriesForYear(taxYear).filter(e=>!window.BT360||window.BT360.scope(e));
  const yrA=yrE.reduce((sum,e)=>sum+Number(e.bonus||0),0);
- let h=(window.BT360?.segments()||'')+'<div class="bt360-page-copy">Bonus income and federal tax planning</div><div class="ybar bt360-tax-years">';
+ let h=(window.BT360?.segments()||'')+'<div class="bt360-page-copy">Bonus income and tax planning</div><div class="ybar bt360-tax-years">';
  yrs.forEach(y=>{h+='<button class="ypill'+(taxYear===y?' on':'')+'" onclick="taxYear='+y+';R()">'+y+'</button>'});
  h+='</div><section class="bt360-tax-summary"><span>'+(audience==='all'?'PERSONAL + BUSINESS':audience.toUpperCase())+' · '+taxYear+'</span><strong>'+fM(yrA)+'</strong><small>'+yrE.length+' recorded payouts · includes saved prior cycles, excludes future dates</small></section>';
  h+=renderTaxEstimator(yrE,audience);
@@ -6012,7 +6071,7 @@ async function exportEligibilitySummary(){
 }
 function buildResetSafetyBackupPayload(){const data=buildPortableBackupPayload();data.reason='pre-reset-safety-backup';return data}
 async function exportBackup(preferShare=true,customData=null,customFilename=''){const data=customData||buildPortableBackupPayload();const filename=customFilename||('BankBonusTracker_FullBackup_'+backupTimestamp()+'.json');const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const mode=await deliverBackupFile(blob,filename,preferShare);setLastBk();return{mode,filename,data}}
-function performHardReset(){entries=[];profileSectionUiState={};sv(SK,[]);try{getBackupStorageKeys().forEach(k=>localStorage.removeItem(k));localStorage.removeItem(PROFILE_EVT_KEY);localStorage.removeItem(BK_KEY);localStorage.removeItem('bt_cloud_recovery_v1');localStorage.removeItem(ELIGIBILITY_EXPORT_RECEIPT)}catch{}dashYear=new Date().getFullYear();taxYear=new Date().getFullYear();expanded=null;modal=null;search='';showTemplates=false;showAnalyzer=false;analyzerText='';analyzerResult=null;inlineResult=null;showInlineAZ=false;phoneSearch='';showPhoneAdd=false;storageSearch='';dpSearch='';dpExpandedBankKey='';dpEditor=null;profileSearch='';activeProfileKey='';overwritePrompt=null;matchPickerPrompt=null;ddPrompt=null;rcvPrompt=null;closePrompt=null;undoState=null;if(undoTimer)clearTimeout(undoTimer);R()}
+function performHardReset(){entries=[];profileSectionUiState={};sv(SK,[]);try{getBackupStorageKeys().forEach(k=>localStorage.removeItem(k));localStorage.removeItem(PROFILE_EVT_KEY);localStorage.removeItem(BK_KEY);localStorage.removeItem('bt_cloud_recovery_v1');localStorage.removeItem(ELIGIBILITY_EXPORT_RECEIPT);localStorage.removeItem(TAX_ESTIMATE_PROFILE_KEY);for(const y of Object.keys(taxEstimateDrafts))delete taxEstimateDrafts[y];for(const y of Object.keys(taxPayAccepted))delete taxPayAccepted[y];taxPayImportState=null}catch{}dashYear=new Date().getFullYear();taxYear=new Date().getFullYear();expanded=null;modal=null;search='';showTemplates=false;showAnalyzer=false;analyzerText='';analyzerResult=null;inlineResult=null;showInlineAZ=false;phoneSearch='';showPhoneAdd=false;storageSearch='';dpSearch='';dpExpandedBankKey='';dpEditor=null;profileSearch='';activeProfileKey='';overwritePrompt=null;matchPickerPrompt=null;ddPrompt=null;rcvPrompt=null;closePrompt=null;undoState=null;if(undoTimer)clearTimeout(undoTimer);R()}
 function resetAllData(){cfm={title:'⚠️ Reset All Data',msg:'This will permanently delete ALL tracker rows, datapoints, saved bank requirements, and saved phone data from this device.\n\nFor safety, the app will export one final full backup first so you can save it to Files/iCloud/Drive before the wipe finishes.',action:()=>{cfm={title:'🚨 Final confirmation',msg:'Continue with the full reset? A recovery backup file will be created first, then this device will be wiped.',action:async()=>{cfm=null;R();try{await window.btCloudBeforeDestructive?.('pre-reset');await exportBackup(false,buildResetSafetyBackupPayload(),'BankBonusTracker_PreReset_'+backupTimestamp()+'.json')}catch(err){alert('Reset stopped: the recovery backup was not confirmed. '+err.message);return}performHardReset();cfm={title:'Reset Complete',msg:'This device has been cleared. Keep the exported pre-reset backup file somewhere safe so you can restore later.',green:true,action:()=>{cfm=null;R()}};R()}};R()}};R()}
 function delEntry(id){const e=entries.find(x=>x.id===id);if(!e)return;cfm={title:'Delete account Entry?',msg:'Delete '+e.bank+' '+(e.id||'')+' from the tracker?\n\nThis cannot be undone.',action:()=>{entries=entries.filter(x=>x.id!==id);Object.keys(profileSectionUiState).forEach(k=>{if(k.startsWith(id+'::'))delete profileSectionUiState[k]});sv(SK,entries);expanded=null;cfm={title:'Bank Entry Deleted',msg:e.bank+' was deleted from the tracker.',green:true,action:()=>{cfm=null;R()}};R()}};R()}
 function closeAcct(id){startCloseFlow(id,'actual')}
@@ -7477,7 +7536,7 @@ entries=sortE(entries); // First visible render is owned by BT360 at the end of 
   function safeJson(v,d){try{return JSON.parse(v)}catch{return d}}
   function storageSnapshot(){
     const out={};
-    for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k!=='bonus-ai-auth'&&k!=='bt_tc_learning_inbox_v320')out[k]=localStorage.getItem(k);}
+    for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k!=='bonus-ai-auth'&&k!=='bt_tc_learning_inbox_v320'&&k!==TAX_ESTIMATE_PROFILE_KEY)out[k]=localStorage.getItem(k);}
     try{if(Array.isArray(entries))out.bt_e_v4=JSON.stringify(entries)}catch{}
     return out;
   }
@@ -7531,8 +7590,8 @@ entries=sortE(entries); // First visible render is owned by BT360 at the end of 
       try{
         const existing=[];
         for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k)existing.push(k);}
-        existing.forEach(k=>{if(k!=='bt_tc_learning_inbox_v320'&&(k.startsWith(APP_PREFIX)||KNOWN_KEYS.includes(k)))localStorage.removeItem(k);});
-        Object.entries(storage).forEach(([k,val])=>{if(k==='bonus-ai-auth'||k==='bt_tc_learning_inbox_v320')return;try{localStorage.setItem(k,String(val??''))}catch{}});
+        existing.forEach(k=>{if(k!=='bt_tc_learning_inbox_v320'&&k!==TAX_ESTIMATE_PROFILE_KEY&&(k.startsWith(APP_PREFIX)||KNOWN_KEYS.includes(k)))localStorage.removeItem(k);});
+        Object.entries(storage).forEach(([k,val])=>{if(k==='bonus-ai-auth'||k==='bt_tc_learning_inbox_v320'||k===TAX_ESTIMATE_PROFILE_KEY)return;try{localStorage.setItem(k,String(val??''))}catch{}});
         localStorage.setItem('bt_last_restore',new Date().toISOString());
         alert('Restore complete. The app will reload now.');
         location.reload();

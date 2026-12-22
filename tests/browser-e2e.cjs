@@ -1065,6 +1065,10 @@ async function exercise(name,engine,url){
     check('IRS estimate starts without guessed personal income or a false tax balance',
       await page.locator('.bt-tax-estimator').isVisible()&&
       await page.locator('#bt-tax-live').innerText().then(t=>t.includes('Choose a filing status')&&!t.includes('Possible federal balance to pay')));
+    check('tax summary precedes collapsed settings and payroll import',
+      await page.locator('.bt-tax-setup').evaluate(el=>!el.open&&document.querySelector('#bt-tax-live').compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING));
+    await page.locator('.bt-tax-setup > summary').click();
+    await page.locator('.bt-tax-import > summary').click();
     const beforeEstimatorStorage=await page.evaluate(()=>getBackupStorageKeys().map(k=>[k,localStorage.getItem(k)]));
     const syntheticPay={format:'BonusTrackerTaxPayYTD',schemaVersion:1,taxYear:2026,asOfDate:'2026-10-09',
       grossPayYtd:50000,preTaxDeductionsYtd:5000,federalTaxableWagesYtd:null,
@@ -1153,8 +1157,14 @@ async function exercise(name,engine,url){
       await page.locator('#bt-tax-live').innerText().then(t=>t.includes('Additional tax on tracked bonuses')&&t.includes('$71.50')&&t.includes('Estimated total federal income tax')));
     check('IRS balance not guessed without annual withholding',
       await page.locator('#bt-tax-live').innerText().then(t=>t.includes('Enter projected withholding')&&!t.includes('Possible federal balance to pay')));
+    await page.locator('#bt-tax-residence').selectOption('MO-full-year');
+    check('Missouri additional tax shown only with confirmed residency and official schedule',
+      await page.locator('#bt-tax-live').innerText().then(t=>t.includes('Missouri · state')&&t.includes('$15.00')&&t.includes('$86.50')&&t.includes('Enter MO withholding')));
     await page.locator('.bt-tax-options > summary').click();
     await page.locator('#bt-tax-withheld').fill('9000');
+    await page.locator('#bt-tax-mo-withheld').fill('3000');
+    check('Missouri balance estimates independent state withholding',
+      await page.locator('#bt-tax-live').innerText().then(t=>t.includes('Possible Missouri refund')&&t.includes('$224.00')));
     check('projected withholding computes possible refund separately from bonus tax',
       await page.locator('#bt-tax-live').innerText().then(t=>t.includes('Possible federal refund')&&t.includes('$158.50')));
     await page.locator('#bt-tax-ot').fill('2000');
@@ -1188,12 +1198,27 @@ async function exercise(name,engine,url){
     }
     await page.setViewportSize({width:390,height:844});
     await page.screenshot({path:path.join(output,name+'-tax-estimator-390.png')});
+    check('unsaved tax assumptions never persist',
+      await page.evaluate(()=>localStorage.getItem(TAX_ESTIMATE_PROFILE_KEY)===null));
+    await page.getByRole('button',{name:'Remember on this device'}).click();
+    check('explicit local tax profile is verified and excluded from all backup formats',
+      await page.evaluate(()=>!!taxGetProfile(2026)&&!getBackupStorageKeys().includes(TAX_ESTIMATE_PROFILE_KEY)&&!Object.hasOwn(buildPortableBackupPayload().storageSnapshot,TAX_ESTIMATE_PROFILE_KEY)&&!Object.hasOwn(btFullBackupMakePayload('test').localStorage,TAX_ESTIMATE_PROFILE_KEY)));
+    await page.evaluate(()=>{delete taxEstimateDrafts[2026];R()});
+    check('remembered profile restores only selected-year settings',
+      await page.locator('#bt-tax-other').inputValue()==='80000'&&await page.locator('#bt-tax-residence').inputValue()==='MO-full-year'&&await page.locator('#bt-tax-live').innerText().then(t=>t.includes('$71.50')&&t.includes('$15.00')));
+    await page.evaluate(()=>{window.__taxAutoEntries=JSON.stringify(entries);entries.push({id:'tax-auto-synthetic',bank:'Auto Tax Synthetic Bank',accountType:'business',bonus:100,bonusRecd:'2026-10-01',opened:'2026-01-01',closed:'2026-10-02'});BT360.setAudience('personal');});
+    await button('Tracker').click();await button('Tax').click();
+    check('Tax reopening recalculates receipts including business despite Personal view',
+      await page.locator('#bt-tax-live').innerText().then(t=>t.includes('$93.50')&&t.includes('All recorded Personal + Business')));
+    await page.evaluate(()=>{entries=JSON.parse(window.__taxAutoEntries);delete window.__taxAutoEntries;BT360.setAudience('all');R()});
+    check('tax profile save never changes bank record keys',
+      await page.evaluate(before=>JSON.stringify(getBackupStorageKeys().map(k=>[k,localStorage.getItem(k)]))===JSON.stringify(before),beforeEstimatorStorage));
     await page.getByRole('button',{name:'Clear tax inputs'}).click();
     check('reset clears session-only inputs and never displays stale IRS balance',
       await page.locator('#bt-tax-other').inputValue()===''&&await page.locator('#bt-tax-live').innerText().then(t=>t.includes('Choose a filing status')));
-    await page.evaluate(()=>{taxYear=2027;R()});
+    await page.evaluate(()=>{taxYear=2028;R()});
     check('future tax years never use unverified brackets',
-      await page.locator('#bt-tax-live').innerText().then(t=>t.includes('No IRS calculator for 2027')));
+      await page.locator('#bt-tax-live').innerText().then(t=>t.includes('No IRS calculator for 2028')));
     await page.evaluate(()=>{taxYear=2026;R()});
     check('tax exposes exact-cycle Archive reconciliation',(await page.locator('#app').innerText()).includes('Archive links:'));
     check('tax includes received bonus on open account',(await page.locator('#app').innerText()).includes('E2E Verification Bank'));

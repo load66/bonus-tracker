@@ -23,7 +23,7 @@
    throw Error('This is not a supported BonusTracker pay snapshot.');
   if(raw.format!==FORMAT||raw.schemaVersion!==1)throw Error('Unsupported pay snapshot format or version.');
   const year=raw.taxYear,day=isoDate(raw.asOfDate);
-  if(year!==2025&&year!==2026)throw Error('Only the published 2025 and 2026 federal schedules are supported.');
+  if(![2025,2026,2027].includes(year))throw Error('Only the published 2025–2027 federal schedules are supported.');
   if(day.getUTCFullYear()!==year)throw Error('Pay date and tax year must match.');
   const clockDay=new Date(Date.UTC(clock.getFullYear(),clock.getMonth(),clock.getDate()));
   if(day>clockDay)throw Error('A future pay date cannot be used for an estimate.');

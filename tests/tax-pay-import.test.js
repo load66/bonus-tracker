@@ -23,7 +23,7 @@ assert.equal(p.project(p.read({...sample,federalTaxableWagesYtd:44500},now)).wag
 assert.equal(p.project(p.read({...sample,preTaxDeductionsYtd:null},now)).wageBasis,'gross-pay-proxy');
 assert.equal(p.project(p.read({...sample,federalIncomeTaxWithheldYtd:null},now)).annualFederalWithholding,null,'Missing withholding is never inferred from FICA, state or employee tax totals');
 assert.equal(p.project(p.read({...sample,taxYear:2025,asOfDate:'2025-12-31'},now)).annualIncome,45000);
-assert.throws(()=>p.read({...sample,taxYear:2027,asOfDate:'2027-01-01'},now),/2025 and 2026/);
+assert.throws(()=>p.read({...sample,taxYear:2028,asOfDate:'2028-01-01'},now),/2025–2027/);
 assert.throws(()=>p.read({...sample,asOfDate:'2026-13-09'},now),/valid/);
 assert.throws(()=>p.read({...sample,asOfDate:'2026-10-30'},now),/future pay date/);
 assert.throws(()=>p.read({...sample,schemaVersion:99},now),/Unsupported/);

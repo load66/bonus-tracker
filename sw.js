@@ -1,6 +1,6 @@
 // Bank Bonus Tracker Service Worker
-// Version 3.8.37: exact legacy calendar-month closure dates and bank-card next actions.
-const V = 'bt-v3.8.37-churnfilter1';
+// Version 3.8.38: exact legacy calendar-month closure dates and bank-card next actions.
+const V = 'bt-v3.8.38-taxsummary1';
 const ASSETS = [
   './history-repair-core.js', './history-repair.js',
   './fonts/manrope-latin-400-normal.woff2',

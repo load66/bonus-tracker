@@ -57,5 +57,29 @@ assert.equal(run(`savedAccountCycles(entries[0]).find(e=>e.tcSourceRaw==='Exact 
 assert.equal(run('JSON.stringify(entries)'),deepBefore,'Traversal never flattens or rewrites stored records');
 assert.equal(run('JSON.stringify([localStorage.getItem(SK),localStorage.getItem(TC_ARCHIVE_KEY)])'),storedBefore,'Tax, CSV, chart, Archive and reconciliation are read-only');
 assert.equal(run(`(()=>{const a={id:'cycle-loop',bank:'Synthetic Loop'},b={previousCycles:[a]};a.previousCycles=[b];return savedAccountCycles(a).length})()`),2,'A transient reference loop cannot hang history projection');
+// Tax summary ignores visible audience restrictions and recomputes from the
+// newest exact received ledger on every render, including deep cycles.
+run("taxYear=2026;taxEstimateSet('filingStatus','single');taxEstimateSet('otherIncome','80000');taxEstimateSet('stateResidence','MO-full-year');");
+assert.equal(run('taxEstimateInputs().bonusTax'),104.5);
+run("BT360.setAudience('personal')");
+assert.equal(run('taxEstimateInputs().bonusTax'),104.5,'View scope must not omit business taxable receipts');
+const beforeProfile=run('JSON.stringify(getBackupStorageKeys().map(k=>[k,localStorage.getItem(k)]))');
+assert.equal(run('localStorage.getItem(TAX_ESTIMATE_PROFILE_KEY)'),null,'Inputs remain session-only until explicit opt-in');
+assert.equal(run('taxRememberEstimate()'),true);
+assert.equal(run('JSON.stringify(getBackupStorageKeys().map(k=>[k,localStorage.getItem(k)]))'),beforeProfile,'Explicit device profile cannot modify tracker/backup keys');
+assert.equal(run('!!taxGetProfile(2026)'),true);
+assert.equal(run('taxGetProfile(2027)'),null,'Never carry income into another year');
+assert.equal(run('Object.hasOwn(buildPortableBackupPayload().storageSnapshot,TAX_ESTIMATE_PROFILE_KEY)'),false);
+assert.equal(run('Object.hasOwn(btFullBackupMakePayload("test").localStorage,TAX_ESTIMATE_PROFILE_KEY)'),false);
+run('delete taxEstimateDrafts[2026]');
+assert.equal(run('taxEstimateDraft().otherIncome'),'80000');
+run("entries.push({id:'SYN-FRESH-01',bank:'New receipt',accountType:'business',bonus:100,bonusRecd:'2026-10-01',opened:'2026-01-01'});");
+assert.equal(run('taxEstimateInputs().bonusTax'),126.5,'Opening Tax after a new receipt recalculates without refilling settings');
+run('taxEstimateReset()');
+assert.equal(run('taxGetProfile(2026)'),null);
+assert.equal(run('taxEstimateDraft().otherIncome'),'');
+assert.equal(run('validateTaxProfile(2026,{filingStatus:"single",otherIncome:"bad",savedAt:new Date().toISOString()})'),null);
+assert.equal(run('JSON.stringify(getBackupStorageKeys().map(k=>[k,localStorage.getItem(k)]))'),beforeProfile,'Remember and clear never touch financial history');
+console.log('Tax profile and automatic all-receipt projection passed.');
 console.log('Tax history traceability passed: recursive saved cycles, canonical duplicate checks, exact account links, dates, totals, no invented events and read-only history preservation');
 process.exit(0);

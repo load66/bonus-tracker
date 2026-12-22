@@ -1335,3 +1335,24 @@ body:has(.bt3652-add-dock) .app>.undo-bar{margin-bottom:0}
 
 /* Lead with the task; keep fee notes and progress visually secondary. */
 .bt366-compact-row .bt-card-next-action,.bt3810-status .bt-card-next-action{color:var(--text,#f2f3f7);font-weight:650;white-space:normal;overflow-wrap:anywhere}
+
+/* 3.8.38: result-first income-tax summary. No oversized setup on entry. */
+.bt-tax-summary-label{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#B8C7CD;font-weight:750;margin:14px 0 8px}
+.bt-tax-estimator .bt-tax-calc-grid>div{padding:13px 11px}
+.bt-tax-estimator .bt-tax-calc-grid strong{font-size:clamp(19px,5vw,27px)}
+.bt-tax-reserve{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#142C26;border:1px solid #35604E;border-radius:12px;padding:12px;margin-top:9px}
+.bt-tax-reserve span{font-size:11px;line-height:1.35;color:#B5DACA;min-width:0}.bt-tax-reserve strong{font-size:20px;color:#5BE3B0;overflow-wrap:anywhere;min-width:0}
+.bt-tax-estimator .bt-tax-due-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bt-tax-estimator .bt-tax-due-card{padding:12px 10px;border-radius:12px;border:1px solid #363D4E;background:#151A24;min-width:0}
+.bt-tax-estimator .bt-tax-due-card>span{display:block;font-size:11px;color:#B5C4D0;line-height:1.4;font-weight:700}
+.bt-tax-estimator .bt-tax-due-card>strong{font-size:clamp(15px,4.4vw,22px);display:block;margin:6px 0;line-height:1.3;overflow-wrap:anywhere;color:#F2F3F7;font-variant-numeric:tabular-nums}
+.bt-tax-estimator .bt-tax-due-card>small{display:block;font-size:10px;color:#ABB8C5;line-height:1.45}
+.bt-tax-setup,.bt-tax-import{border-top:1px solid #303749;margin-top:12px}
+.bt-tax-setup>summary,.bt-tax-import>summary{cursor:pointer;color:#DCE7EE;min-height:44px;padding:12px 0;font-size:13px;font-weight:750;box-sizing:border-box}
+.bt-tax-setup>summary small{display:block;color:#AAB8C7;font-size:10px;font-weight:500;margin:4px 0 0 15px}
+.bt-tax-setup>summary:focus-visible,.bt-tax-import>summary:focus-visible,.bt-tax-profile-button:focus-visible{outline:2px solid #5BE3B0;outline-offset:2px}
+.bt-tax-setup-body{padding-top:9px}
+.bt-tax-save-profile{border-top:1px solid #303749;padding-top:10px;margin:10px 0;color:#ACB7C3;font-size:11px;line-height:1.45}
+.bt-tax-profile-button{background:#20382F;border:1px solid #487D69;border-radius:10px;min-height:44px;color:#BBEED7;padding:9px 12px;font-weight:750;font-size:12px;cursor:pointer;width:100%;margin-top:6px}
+.bt-tax-wait small{display:block;margin-top:4px;color:#ACB7C3}
+@media(max-width:370px){.bt-tax-estimator .bt-tax-due-card{padding:10px 8px}.bt-tax-estimator .bt-tax-reserve strong{font-size:17px}.bt-tax-estimator .bt-tax-calc-grid>div{padding:11px 8px}}
