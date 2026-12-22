@@ -6047,7 +6047,7 @@ function rReqMet(){
   h+='<label for="req_date">Completion date</label><input class="dd-input" type="date" id="req_date" max="'+td()+'" aria-describedby="req-help'+(p.error?' req-date-error':'')+'"'+(p.error?' aria-invalid="true"':'')+' oninput="if(reqPrompt){reqPrompt.date=this.value;reqPrompt.confirmed=false;const confirm=document.getElementById(\'req_confirmed\');if(confirm)confirm.checked=false;reqPrompt.error=\'\';reqPrompt.warningReviewed=false;this.removeAttribute?.(\'aria-invalid\');this.setAttribute?.(\'aria-describedby\',\'req-help\');document.getElementById(\'req-date-error\')?.remove?.()}" value="'+esc(p.date||'')+'" onclick="event.stopPropagation()">';
   const entry=entries.find(e=>e.id===p.entryId);
   const rules=entry?.financialRules?.requirements||[];
-  h+='<details class="bt-stage-terms"><summary>Applicable reward requirements</summary><p>Confirm only the selected reward and applicable alternatives, including qualifying sources/counts, recurring periods, balance/standing and companion conditions.</p><ul>'+rules.map(r=>'<li>'+esc(r.text)+'</li>').join('')+'</ul>'+(!rules.length?'<p>'+esc(entry?.completeBonusText||'Saved offer requirements need verification.')+'</p>':'')+'</details>';
+  h+='<details class="bt-stage-terms"><summary>Applicable reward requirements</summary><p>Confirm only the selected reward and applicable alternatives, including qualifying sources/counts, recurring periods, balance/standing and companion conditions.</p><ul>'+rules.map(r=>{const due=btRequirementDeadlineContext(entry,r);return '<li>'+esc(r.text)+(due.confirmed?' · '+esc('Recorded deadline '+fD(due.date)):'')+'</li>'}).join('')+'</ul>'+(!rules.length?'<p>'+esc(entry?.completeBonusText||'Saved offer requirements need verification.')+'</p>':'')+'</details>';
   h+='<label class="bt-simple-check"><input type="checkbox" id="req_confirmed" '+(p.confirmed?'checked ':'')+'onchange="reqPrompt.confirmed=this.checked"><span>I confirm this actual completion date and that all applicable bonus requirements were met.</span></label>';
   h+=lifecycleExceptionField(p,'requirements',lifecycleRequirementIssues(entry,p.date));
   if(p.error)h+='<p class="bt3655-field-error" role="alert" id="req-date-error">'+esc(p.error)+'</p>';
@@ -7140,10 +7140,11 @@ function lifecycleOpeningIssues(e){
 function lifecycleRequirementIssues(e,date){
   const issues=lifecycleOpeningIssues(e);
   if(date)issues.push(...reqMetWarnings(e,date));
-  for(const r of e?.financialRules?.requirements||[]){
-    const deadline=btRequirementDeadlineContext(e,r);
-    if(deadline.confirmed&&date&&date>deadline.date)issues.push('Completion is after a saved requirement deadline: '+fD(deadline.date)+'. Confirm the bank accepted it.');
-  }
+  // Overall completion is not an actual date for each individual requirement.
+  // Earlier independently completed steps (or unchosen alternatives) cannot be
+  // labelled late by comparing them with this final date. Exact per-rule
+  // deadlines are displayed in the confirmation; recorded checks are not
+  // converted into invented completion dates.
   return [...new Set(issues)];
 }
 function lifecyclePriorIssues(e){
@@ -7176,8 +7177,7 @@ function lifecycleCloseIssues(e,date,checked){
   const ready=window.btEvaluateAccount?.(projected)?.close;
   if(ready?.status!=='ready')issues.push('Bonus retention, payout or hold conditions are not cleared.');
   issues.push(...closeRiskWarnings(projected,date));
-  const monthly=closeReadiness(projected,date).items.find(x=>x.label==='Monthly fee checked');
-  if(monthly&&!monthly.ok)issues.push('Check monthly/companion fees and pending activity before closing.');
+  if(lifecycleMonthlyFeeNeedsReview(projected))issues.push('Check monthly/companion fees and pending activity before closing.');
   return [...new Set(issues)];
 }
 function lifecycleReviewValid(e){
@@ -7231,9 +7231,18 @@ function reqMetWarnings(e,date){
   if(!date)w.push('Requirement met date is blank.');
   if(date&&isFutureDate(date))w.push('Requirement met date is in the future.');
   if(e?.opened&&date&&dB(e.opened,date)<0)w.push('Requirement met date is before the opened date.');
-  for(const r of e?.financialRules?.requirements||[]){const period=window.BTFinancialRules?.waitingRequirementPeriod?.(e,r);if(period?.until&&date&&date<period.until)w.push('The saved '+period.days+'-day account-standing period ends '+fD(period.until)+'. Confirm the bank allowed completion before that date.');}
-  for(const period of window.BTFinancialRules?.bonusBalancePeriods(e,td())||[]){
-    if(date&&(!period.end||date<=period.end))w.push(period.end?'The saved balance period runs through '+fD(period.end)+'. Verify completion with the bank.':'Record the qualifying funding date to calculate the balance period.');
+  const periods=window.BTFinancialRules?.bonusBalancePeriods(e,td())||[];
+  for(const r of e?.financialRules?.requirements||[]){
+    // The current schema records source wording, not a typed selected branch
+    // for an either/or requirement. Never impose unchosen minimum periods.
+    const text=String(r.text||'')+' '+(String(r.evidence?.quote||'').length<=320?String(r.evidence?.quote||''):'');
+    // A choice of qualifying account or source does not remove a shared hold.
+    const alternative=/\b(?:either|one of the following|any one of|alternative option)\b[^.]{0,300}\b(?:maintain|keep|hold|receive|make|deposit|enroll|open|complete)\b[^.]{0,300}\bor\s+(?:you may\s+)?(?:maintain|keep|hold|receive|make|deposit|enroll|open|complete)\b/i.test(text);
+    if(alternative)continue;
+    const wait=window.BTFinancialRules?.waitingRequirementPeriod?.(e,r);
+    if(wait?.until&&date&&date<wait.until)w.push('The saved '+wait.days+'-day account-standing period ends '+fD(wait.until)+'. Confirm the bank allowed completion before that date.');
+    const period=window.BTFinancialRules?.balanceMeasurementWindow?.(e,r)||periods.find(p=>p.requirementId===r.id);
+    if(period&&date&&(!period.end||date<=period.end))w.push(period.end?'The saved balance period runs through '+fD(period.end)+'. Verify completion with the bank.':'Record the qualifying funding date to calculate the balance period.');
   }
   if(e?.bonusRecd&&date&&dB(date,e.bonusRecd)<0)w.push('Requirement met date is after the bonus received date.');
   if(e?.closed&&date&&dB(date,e.closed)<0)w.push('Requirement met date is after the closed date.');

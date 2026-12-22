@@ -860,8 +860,9 @@ async function exercise(name,engine,url){
         })&&JSON.stringify(original)===saved&&localStorage.getItem(SK)===stored;
       }));
     check('no advanced, notes, previous reminders or source disclosures on the main screen',
-      await page.locator('.bt360-detail-card details').count()===0&&
+      await page.locator('.bt360-detail-card details:not(.bt-stage-review details)').count()===0&&
       !(await page.locator('.bt360-detail-card').innerText()).includes('Original terms:'));
+    check('lifecycle review details remain collapsed and isolated from legacy advanced drawers',await page.locator('.bt360-detail-card .bt-stage-review details[open]').count()===0);
     const overviewBefore=await page.evaluate(()=>JSON.stringify([localStorage.getItem('bt_e_v4'),localStorage.getItem('bt_tc_archive_v1')]));
     for(const width of [320,375,390,430]){
       await page.setViewportSize({width,height:844});

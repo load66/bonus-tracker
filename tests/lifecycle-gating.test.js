@@ -85,6 +85,24 @@ run('rcvPrompt=null;cfm=null;openAdd();modal.bank="Synthetic Opening";modal.open
 const openingBefore=storage.get('bt_e_v4');assert.equal(run('saveEntry()'),false);assert.equal(storage.get('bt_e_v4'),openingBefore);
 run('modal._openingExceptionReason="Confirmed actual opening while official terms are being obtained"');assert.equal(run('saveEntry()'),true);
 assert.equal(run('entries.find(e=>e.bank==="Synthetic Opening").lifecycleReview.opening.mode'),'exception');
+// Early deposit deadline and later mandatory average-balance window: final
+// actual qualification must not be marked late by the earlier independent step.
+const staggered=require('./fixtures/financial-rules.cjs').fixture();
+staggered.opened='2026-01-01';staggered.reqDays=0;
+const earlyDD='Receive a qualifying $500 direct deposit within 30 calendar days after account opening.';
+const laterBalance='Maintain a $1,000 average daily balance during days 31 through 90 after opening the account.';
+staggered.tcSourceRaw+=' '+earlyDD+' '+laterBalance;
+staggered.financialRules.requirements=[{id:'early-dd',accountId:'checking',kind:'direct-deposit',amount:500,text:earlyDD,timing:{basis:'opened',value:30,unit:'calendar-days'},evidence:{source:'promotion',quote:earlyDD}},{id:'balance',accountId:'checking',kind:'balance-hold',amount:1000,text:laterBalance,timing:{basis:'opened',value:90,unit:'calendar-days'},evidence:{source:'promotion',quote:laterBalance}}];
+s.__staggered=staggered;assert.equal(s.BTFinancialRules.validate(staggered).ok,true);
+assert.deepEqual(JSON.parse(JSON.stringify(run('lifecycleRequirementIssues(__staggered,"2026-04-02")'))),[],'Final completion after earlier DD deadline is not proof DD was late');
+assert(run('lifecycleRequirementIssues(__staggered,"2026-02-01").some(x=>x.includes("balance period"))'),'Mandatory average balance earliest period still gates normal confirmation');
+const alternative=JSON.parse(JSON.stringify(staggered)),alt='Either maintain a $1,000 average daily balance during days 31 through 90 after opening the account OR receive a qualifying direct deposit.';
+alternative.tcSourceRaw+=' '+alt;alternative.financialRules.requirements[1].text=alt;alternative.financialRules.requirements[1].evidence.quote=alt;s.__alternative=alternative;assert.equal(s.BTFinancialRules.validate(alternative).ok,true);
+assert(!run('lifecycleRequirementIssues(__alternative,"2026-02-01").some(x=>x.includes("balance period"))'),'A clearly unchosen alternative window is not imposed on an attested selected path');
+const sourceChoice=JSON.parse(JSON.stringify(staggered)),choice=laterBalance.replace('the account.','the account in either checking or savings.');
+sourceChoice.tcSourceRaw+=' '+choice;sourceChoice.financialRules.requirements[1].text=choice;sourceChoice.financialRules.requirements[1].evidence.quote=choice;s.__sourceChoice=sourceChoice;
+assert(run('lifecycleRequirementIssues(__sourceChoice,"2026-02-01").some(x=>x.includes("balance period"))'),'A choice of qualifying account does not remove a mandatory hold');
+
 console.log('Lifecycle gates passed: explicit stage attestations, exact dated split receipts/tax, no inferred completion, review exceptions, backup and closure preservation.');
 
 run('clearLifecycleUndo();cfm=null');
