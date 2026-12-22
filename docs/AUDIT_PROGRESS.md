@@ -6,6 +6,8 @@ Public-safe fields only: versions, commit hashes, PR links, sanitized issue titl
 
 ## Handoff
 
+- v3.8.45: snapshot-first v12 portable backups, strict manifest and known-key shape validation, logical-copy reconciliation before user confirmation or safety operations, v10/v11 file compatibility, exact allowlisted storage transactions, honest inaccessible-storage handling and inactive historical record preservation. Legacy backup helpers exclude device credentials, private tax profiles and unknown keys and use canonical file actions. Require full unit/browser and live deployment verification.
+
 - v3.8.44: Tracker home read-only record review identifies invalid or missing actual milestone dates, ambiguous duplicate IDs, possible same-cycle matches and conflicting same-vintage eligibility rules across comparable account records. Distinguishes ordinary drafts, distinct account products and later policy updates. No changes to saved data, eligibility calculations, discovery visibility or backup keys. Require all unit suites, Chromium/WebKit, and live deployment verification.
 
 - v3.8.43: native browser Back/Forward for Tracker account details, directories and tab navigation, preserving current view context without storing private record identifiers or replaying financial actions. Require full browser and live release verification.

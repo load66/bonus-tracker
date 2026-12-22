@@ -1387,6 +1387,20 @@ async function exercise(name,engine,url){
     const currentChooser=page.waitForEvent('filechooser');await safetyWizard.locator('#icloud-verify').click();await (await currentChooser).setFiles(currentFile);
     await page.waitForFunction(()=>document.querySelector('#icloud-file-status')?.textContent.startsWith('File checked:'));
     await safetyWizard.getByRole('button',{name:'Close iCloud backup'}).click();await button('Settings').click();
+    // Corrupted complete file must be stopped before confirmation or safety
+    // backup and cannot delete omitted auxiliary data. Use a real file chooser.
+    const tamperedBackup=JSON.parse(JSON.stringify(backup));
+    delete tamperedBackup.storageSnapshot.bt_tc_archive_v1;
+    const beforeBadRestore=await page.evaluate(()=>getBackupStorageKeys().map(k=>[k,localStorage.getItem(k)]));
+    let invalidDownloads=0;const countInvalidDownload=()=>invalidDownloads++;
+    page.on('download',countInvalidDownload);
+    const badChooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Restore from file',exact:false}).click();
+    await (await badChooser).setFiles({name:'synthetic-incomplete.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(tamperedBackup))});
+    await page.locator('#bt_notice_host').getByText(/Full backup manifest does not match its saved storage keys/).waitFor();
+    check('bad backup is rejected before confirmation or pre-restore download',await page.locator('#bt_confirm_overlay').count()===0&&invalidDownloads===0);
+    check('bad backup leaves every saved key including last-backup date untouched',await page.evaluate(before=>before.every(([k,v])=>localStorage.getItem(k)===v),beforeBadRestore));
+    page.off('download',countInvalidDownload);
+    if(!await page.getByRole('button',{name:'Restore from file',exact:false}).count())await button('Settings').click();
     const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Restore from file',exact:false}).click();await (await chooser).setFiles(backupFile);
     const safetyDownload=page.waitForEvent('download');await button('Restore Backup').click();await safetyDownload;
     await page.getByRole('heading',{name:'Restore Complete'}).waitFor();await button('Confirm').click();

@@ -11,39 +11,32 @@ function fingerprint(data){
  let hash=2166136261;for(let i=0;i<value.length;i++)hash=Math.imul(hash^value.charCodeAt(i),16777619);
  return (hash>>>0).toString(16)+':'+length;
 }
-function status(){const receipt=readReceipt();return {mode:'icloud',exportedAt:getLastBk()||null,verifiedAt:receipt?.verifiedAt||null,hasFile:!!receipt,changed:!!receipt&&fingerprint(currentData())!==receipt.fingerprint};}
+function status(){
+ const receipt=readReceipt();let changed=false,verificationUnavailable=false;
+ try{const now=currentData();validateBackupStorageShapes(now);changed=!!receipt&&fingerprint(now)!==receipt.fingerprint}
+ catch{changed=!!receipt;verificationUnavailable=true}
+ return {mode:'icloud',exportedAt:getLastBk()||null,verifiedAt:receipt?.verifiedAt||null,hasFile:!!receipt,changed,verificationUnavailable};
+}
 function verifyPayload(data){
- if(data?.backupType!=='full-fidelity-portable'||data?.manifest?.includesStorageSnapshot!==true)throw Error('Choose a complete BonusTracker backup file.');
- // Existing validator checks every account and source before a restore can ever be considered.
+ if(!isFullPortableBackup(data))throw Error('Choose a complete BonusTracker backup file.');
+ // Verify the file's own manifest, storage shapes, and all logical copies
+ // first. Then compare its saved data to this phone without running loaders
+ // that might migrate old records or invent normalization fields.
  const plan=stagePortableRestore(data);
  if(!plan||!Array.isArray(plan.entries))throw Error('Backup validation failed.');
- if(JSON.stringify(data.entries)!==JSON.stringify(entries))throw Error('The account records differ from this phone. Export a fresh full backup.');
- const embedded=normalizeBackupStorageSnapshot(data).bt_e_v4;
- if(embedded!==undefined&&JSON.stringify(embedded)!==JSON.stringify(data.entries))throw Error('The backup has inconsistent account copies. Export again.');
  const saved=normalizeBackupStorageSnapshot(data),now=currentData();
+ validateBackupStorageShapes(now);
  for(const key of Object.keys(now)){
-  if(JSON.stringify(saved[key])!==JSON.stringify(now[key]))throw Error('This file does not include your latest saved '+(key==='bt_e_v4'?'account records':'tracker information')+'. Export a new backup and try again.');
+  if(!backupEqual(saved[key],now[key]))throw Error('This file does not include your latest saved '+(key==='bt_e_v4'?'account records':'tracker information')+'. Export a new backup and try again.');
  }
  for(const key of Object.keys(saved)){
   if(key==='bt_last_backup'||key==='bt_hosting_usage_settings_v1')continue;
-  if(JSON.stringify(saved[key])!==JSON.stringify(now[key]))throw Error('The backup and this phone differ. Export a new copy before replacing records.');
+  if(!backupEqual(saved[key],now[key]))throw Error('The backup and this phone differ. Export a new copy before replacing records.');
  }
- const counterparts=[
-  ['personal datapoints',data.userDatapoints,loadUserDatapoints()],
-  ['community datapoints',data.communityDatapoints,loadCommunityDatapoints()],
-  ['direct-deposit methods',data.ddMethods,loadDD()],
-  ['bank requirements',data.bankReqs,loadReqs()],
-  ['phone book',data.phoneBook,loadPhoneEdits()],
-  ['activity history',data.profileEvents,loadProfileEvents()],
-  ['offer revisions',data.offerHistory,loadOfferHistory()],
-  ['saved terms',data.termsArchive,loadTermsArchive()]
- ];
- for(const [label,archived,live] of counterparts)
-  if(JSON.stringify(archived)!==JSON.stringify(live))throw Error('Saved '+label+' do not match this phone. Export the complete backup again.');
  if(data.prefs?.dashYear!==dashYear||data.prefs?.taxYear!==taxYear)
   throw Error('Backup preferences do not match this phone. Export a fresh backup.');
- if(data.entries?.length!==entries.length||plan.entries.length!==entries.length)throw Error('Account count differs. Export an up-to-date full backup.');
- return {verifiedAt:new Date().toISOString(),accounts:entries.length,fingerprint:fingerprint(currentData())};
+ if(plan.entries.length!==now.bt_e_v4.length)throw Error('Account count differs. Export an up-to-date full backup.');
+ return {verifiedAt:new Date().toISOString(),accounts:plan.entries.length,fingerprint:fingerprint(now)};
 }
 function chooseFile(){
  return new Promise((resolve,reject)=>{
@@ -71,11 +64,12 @@ async function verifyFile(){
 async function beforeDestructive(){
  // Confirm a recoverable file before replacing meaningful local records.
  // Never erase or replace meaningful local records without a verified matching file.
- const existing=typeof entries!=='undefined'&&Array.isArray(entries)&&entries.length>0;
- const other=Object.entries(currentData()).some(([key,value])=>key!=='bt_e_v4'&&value!=null&&value!==''&&(Array.isArray(value)?value.length>0:typeof value==='object'?Object.keys(value).length>0:true));
+ const now=currentData();validateBackupStorageShapes(now);
+ const existing=(Array.isArray(now.bt_e_v4)&&now.bt_e_v4.length>0)||(typeof entries!=='undefined'&&Array.isArray(entries)&&entries.length>0);
+ const other=Object.entries(now).some(([key,value])=>key!=='bt_e_v4'&&value!=null&&value!==''&&(Array.isArray(value)?value.length>0:typeof value==='object'?Object.keys(value).length>0:true));
  if(!existing&&!other)return;
  const receipt=readReceipt();
- if(!receipt||receipt.fingerprint!==fingerprint(currentData()))
+ if(!receipt||receipt.fingerprint!==fingerprint(now))
   throw Error('Safety backup required: save and reopen an up-to-date full file from iCloud Drive before resetting or replacing this phone\'s records.');
 }
 
@@ -88,7 +82,7 @@ function openSetup(){
  panel=document.createElement('div');panel.className='ov cloud-overlay icloud-backup-overlay';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','Backup with iCloud Drive');panel.tabIndex=-1;
  const receipt=readReceipt(),state=status();
  const last=state.exportedAt?'Last file created: '+state.exportedAt:'No backup file created yet';
- const checked=receipt?'Last file checked: '+new Date(receipt.verifiedAt).toLocaleString()+(state.changed?' · Changes since this check':''):'Check a current backup before restoring or resetting this device.';
+ const checked=state.verificationUnavailable?'Saved data could not be verified. Backup or restore may need review.':receipt?'Last file checked: '+new Date(receipt.verifiedAt).toLocaleString()+(state.changed?' · Changes since this check':''):'Check a current backup before restoring or resetting this device.';
  panel.innerHTML='<section class="modal cloud-modal"><div class="icloud-backup-heading"><h2>iCloud Drive backup</h2><button type="button" id="icloud-close" aria-label="Close iCloud backup">×</button></div><p>Save a full copy of your tracker. In the share sheet, choose <b>Save to Files → iCloud Drive</b>.</p><p id="icloud-backup-status">'+last+'</p><div class="bt360-actions"><button type="button" class="btn-p" id="icloud-save">Save backup file</button><button type="button" class="btn-s" id="icloud-restore">Restore from file</button></div><details class="icloud-file-check"><summary>Check a saved file</summary><p id="icloud-file-status">'+checked+'</p><button type="button" class="btn-s" id="icloud-verify">Choose file to check</button></details><p id="icloud-switch-feedback" role="status" aria-live="polite" hidden></p><p class="bt360-muted">Manual backups only. New changes need a new file. Check Files to confirm the file has reached iCloud Drive.</p></section>';
  document.body.append(panel);
  const statusEl=panel.querySelector('#icloud-backup-status'),switchFeedback=panel.querySelector('#icloud-switch-feedback');

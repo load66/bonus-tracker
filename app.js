@@ -1,7 +1,7 @@
 /* Version 3.5.2: retired Finance, preserved canonical BonusTracker. */
 const SK='bt_e_v4',TK='bt_t_v4',DD_KEY='bt_dd_methods',REQ_KEY='bt_bank_reqs',BK_KEY='bt_last_backup',PHONE_KEY='bt_phone_book_v1',DP_USER_KEY='bt_user_datapoints_v1',COMMUNITY_DP_KEY='bt_community_datapoints_v1',COMMUNITY_DP_SEED_KEY='bt_community_datapoints_seed_v2',PROFILE_EVT_KEY='bt_profile_events_v1';
 
-const APP_VERSION='3.8.44';
+const APP_VERSION='3.8.45';
 // Remove only obsolete Finance UI preferences; never clear Tracker or backups.
 try{localStorage.removeItem('bt_finance_hide_v2');localStorage.removeItem('bt_finance_tx_filter')}catch{}
 try{window.BT_APP_VERSION=APP_VERSION}catch{}
@@ -3775,7 +3775,7 @@ function repairEntryIds(list){
   });
   return{items:repaired,changed};
 }
-function disableProfileEventStorage(){try{localStorage.removeItem(PROFILE_EVT_KEY)}catch{}}
+function disableProfileEventStorage(){/* Retired feature: retain historical data in backups; never delete it at startup. */}
 function loadProfileEvents(){return[]}
 function saveProfileEvents(rows){}
 function setProfileEvent(bank,entryId,type,date,label){}
@@ -4374,7 +4374,7 @@ function rHealth(){
   const amber=issues.filter(x=>x.severity==='amber').length;
   const blue=issues.filter(x=>x.severity==='blue').length;
   let h='<div class="health-shell">';
-  h+='<div class="health-card '+(!issues.length?'health-ok':'')+'"><div class="health-top"><div><div class="health-title">'+(!issues.length?'Data Health: Clean':'Data Health Checker')+'</div><div class="health-sub">'+(!issues.length?'No major tracker issues found. Still export a backup before big edits.':'Review these items before tax export, account closing, or restore/import.')+'</div></div><button class="health-btn" onclick="exportBackup()">Backup</button></div></div>';
+  h+='<div class="health-card '+(!issues.length?'health-ok':'')+'"><div class="health-top"><div><div class="health-title">'+(!issues.length?'Data Health: Clean':'Data Health Checker')+'</div><div class="health-sub">'+(!issues.length?'No major tracker issues found. Still export a backup before big edits.':'Review these items before tax export, account closing, or restore/import.')+'</div></div><button class="health-btn" onclick="requestBackupExport()">Backup</button></div></div>';
   h+='<div class="health-counts"><div class="health-stat"><div class="n" style="color:var(--red)">'+red+'</div><div class="l">Fix First</div></div><div class="health-stat"><div class="n" style="color:var(--amber)">'+amber+'</div><div class="l">Review</div></div><div class="health-stat"><div class="n" style="color:var(--accent)">'+blue+'</div><div class="l">Info</div></div></div>';
   if(!issues.length){h+='<div class="health-card health-ok"><div class="health-title">Everything looks good</div><div class="health-sub">Closed bonuses have the required tax fields, churn countdowns have rules, and no duplicate record IDs were detected.</div></div>'}
   else{h+='<div class="health-card"><div class="health-title">Issues Found</div><div class="health-sub">'+issues.length+' item(s) detected.</div></div>';issues.forEach((it,i)=>{h+='<div class="health-issue '+it.severity+'"><div class="health-top"><div><div class="health-issue-title">'+esc(it.title)+'</div><div class="health-issue-msg">'+esc(it.msg)+'</div></div><span class="pf-chip '+(it.severity==='red'?'red':it.severity==='amber'?'amber':'blue')+'">'+healthSeverityLabel(it.severity)+'</span></div>';if(it.entryId)h+='<div class="health-actions"><button class="health-btn" onclick="openHealthEntry(\''+esc(it.entryId)+'\')">Open entry</button></div>';h+='</div>'})}
@@ -4930,7 +4930,7 @@ function R(){
   if(tab==='tracker')h+='<label class="bt362-year-pill">Year <select id="bt362-year" aria-label="Collected year" onchange="dashYear=Number(this.value);BT360.clearHeroMonth();R()">'+[thisYr-1,thisYr,thisYr+1].map(y=>'<option value="'+y+'"'+(dashYear===y?' selected':'')+'>'+y+'</option>').join('')+'</select></label>';
   else h+='<span class="mobile-page-caption">'+esc({bonuses:'Bank offers',tax:'Tax',tips:'Datapoints',storage:'Terms archive',archive:'Account archive'}[tab]||'')+'</span>';
   h+='<button type="button" class="bt360-header-bell" aria-label="Notifications" onclick="BT360.openNotifications()"><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></button><button type="button" class="bt360-header-settings" aria-label="Settings" onclick="BT360.openSettings()">•••</button>';
-  h+='<details id="bt-data-menu" class="header-data-menu"><summary aria-label="Data and backup menu" title="Data and backup menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></summary><div class="header-data-panel" role="group" aria-label="Data and recovery actions"><h3>Data & recovery</h3><button onclick="this.closest(\'details\').open=false;switchMainTab(\'archive\')"><strong>Archived accounts</strong><small>Completed, non-repeatable offers and their history</small></button><button onclick="this.closest(\'details\').open=false;btOpenCloudBackup()"><strong>'+(window.BTICloudBackup?.isManualBackup?.()?'iCloud Drive backup':'Cloud backup & recovery')+'</strong><small>'+(window.BTICloudBackup?.isManualBackup?.()?'Save or restore a full backup file':'Automatic protection and recovery versions')+'</small></button><button onclick="this.closest(\'details\').open=false;exportBackup()"><strong>Export backup file</strong><small>Save a dated full copy to iCloud Drive</small></button><button onclick="this.closest(\'details\').open=false;importBackup()"><strong>Import backup file</strong><small>Review and restore a downloaded copy</small></button><button class="data-menu-danger" onclick="this.closest(\'details\').open=false;resetAllData()"><strong>Reset this device</strong><small>Requires confirmation and a safety backup</small></button></div></details></div>';
+  h+='<details id="bt-data-menu" class="header-data-menu"><summary aria-label="Data and backup menu" title="Data and backup menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></summary><div class="header-data-panel" role="group" aria-label="Data and recovery actions"><h3>Data & recovery</h3><button onclick="this.closest(\'details\').open=false;switchMainTab(\'archive\')"><strong>Archived accounts</strong><small>Completed, non-repeatable offers and their history</small></button><button onclick="this.closest(\'details\').open=false;btOpenCloudBackup()"><strong>'+(window.BTICloudBackup?.isManualBackup?.()?'iCloud Drive backup':'Cloud backup & recovery')+'</strong><small>'+(window.BTICloudBackup?.isManualBackup?.()?'Save or restore a full backup file':'Automatic protection and recovery versions')+'</small></button><button onclick="this.closest(\'details\').open=false;requestBackupExport()"><strong>Export backup file</strong><small>Save a dated full copy to iCloud Drive</small></button><button onclick="this.closest(\'details\').open=false;importBackup()"><strong>Import backup file</strong><small>Review and restore a downloaded copy</small></button><button class="data-menu-danger" onclick="this.closest(\'details\').open=false;resetAllData()"><strong>Reset this device</strong><small>Requires confirmation and a safety backup</small></button></div></details></div>';
 
   if(tab==='tracker'&&!bt360Detail&&!showTemplates&&!showAnalyzer){
     overview=window.BT360?window.BT360.home(sorted,dashYear,metrics):'<div class="hero ops-hero"><div class="hero-value">'+fM(metrics.active)+'</div></div>';
@@ -4978,7 +4978,7 @@ function rTrackerLegacy(sorted){
   const bkd=daysSinceBk();
 
   h += '<div class="qbar">';
-  h += quickBtn('blue',I.backup,'Backup','exportBackup()');
+  h += quickBtn('blue',I.backup,'Backup','requestBackupExport()');
   h += quickBtn('green',I.restore,'Restore','importBackup()');
   h += quickBtn('purple',I.quick,'Quick Add','showTemplates=!showTemplates;R()');
   h += quickBtn('red',I.trash,'Reset','resetAllData()');
@@ -6331,8 +6331,30 @@ function countBackupProfileEvents(d){if(Array.isArray(d?.profileEvents))return d
 function countBackupReqs(d){if(d?.bankReqs&&typeof d.bankReqs==='object')return Object.keys(d.bankReqs).length;const obj=backupObjectFromStorage(d,REQ_KEY);return Object.keys(obj).length}
 function countBackupOfferHistory(d){if(d?.offerHistory&&typeof d.offerHistory==='object')return Object.values(d.offerHistory).reduce((s,v)=>s+(Array.isArray(v)?v.length:0),0);const obj=backupObjectFromStorage(d,OFFER_HIST_KEY);return Object.values(obj||{}).reduce((s,v)=>s+(Array.isArray(v)?v.length:0),0)}
 function countBackupPhones(d){if(Array.isArray(d?.phoneBook))return d.phoneBook.length;return backupArrayFromStorage(d,PHONE_KEY).length}
-function buildStorageSnapshot(){const snap={};getBackupStorageKeys().forEach(key=>{try{const raw=localStorage.getItem(key);if(raw===null)return;snap[key]=parseBackupStorageValue(raw)}catch{}});return snap}
-function restoreStorageSnapshot(snapshot){if(!snapshot||typeof snapshot!=='object')return;Object.entries(snapshot).forEach(([key,val])=>{if(!getBackupStorageKeys().includes(key))return;try{localStorage.setItem(key,storageValueForRestore(val))}catch{}})}
+function captureBackupStorage(){
+  const snap={};
+  // A read failure is never an absent key. A complete file must not be
+  // created from only the accessible subset of persisted records.
+  for(const key of getBackupStorageKeys()){
+    let raw;try{raw=localStorage.getItem(key)}catch{throw Error('Backup stopped: saved tracker storage could not be read. No complete file was created.')}
+    if(raw!==null)snap[key]=raw;
+  }
+  if(!Object.hasOwn(snap,SK)){
+    if(Array.isArray(entries)&&entries.length===0)snap[SK]='[]';
+    else throw Error('Backup stopped: saved account storage is missing. Do not overwrite your records.');
+  }
+  return snap;
+}
+function buildStorageSnapshot(){return Object.fromEntries(Object.entries(captureBackupStorage()).map(([key,raw])=>[key,parseBackupStorageValue(raw)]))}
+function restoreStorageSnapshot(snapshot){
+  // Compatibility helper is additive and transactional, not a second restore
+  // implementation. Unknown keys and private device preferences never enter it.
+  if(!backupObject(snapshot))throw Error('Invalid backup storage snapshot.');
+  const known=normalizeBackupStorageSnapshot({storageSnapshot:snapshot});
+  validateBackupStorageShapes(known);
+  const writes=Object.fromEntries(Object.entries(known).map(([key,value])=>[key,storageValueForRestore(value)]));
+  return window.BTPersistence.commit(localStorage,writes);
+}
 function backupTimestamp(){const dt=new Date();const pad=n=>String(n).padStart(2,'0');return dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+'_'+pad(dt.getHours())+pad(dt.getMinutes())+pad(dt.getSeconds())}
 function downloadBlob(blob,filename){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url)}
 async function deliverBackupFile(blob,filename,preferShare){if(preferShare&&typeof File!=='undefined'&&navigator?.share){try{const file=new File([blob],filename,{type:'application/json'});if(!navigator.canShare||navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Bank Bonus Tracker backup',text:'Save this full backup to Files, iCloud Drive, Google Drive, or email so you can restore later on any device.'});return 'shared'}}catch(err){if(err?.name==='AbortError')throw err;}}downloadBlob(blob,filename);return 'downloaded'}
@@ -6435,7 +6457,8 @@ async function exportEligibilitySummary(){
   }catch(error){window.btNotify?.('Could not export the eligibility summary. Your records were not changed.',{title:'Export failed',tone:'danger'});}
 }
 function buildResetSafetyBackupPayload(){const data=buildPortableBackupPayload();data.reason='pre-reset-safety-backup';return data}
-async function exportBackup(preferShare=true,customData=null,customFilename=''){const data=customData||buildPortableBackupPayload();const filename=customFilename||('BankBonusTracker_FullBackup_'+backupTimestamp()+'.json');const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const mode=await deliverBackupFile(blob,filename,preferShare);setLastBk();return{mode,filename,data}}
+async function requestBackupExport(){try{return await exportBackup(true)}catch(error){if(error?.name!=='AbortError')window.btNotify?.('Backup stopped. Saved data could not be verified or the file was not created.',{title:'Backup not saved',tone:'danger'});return null}}
+async function exportBackup(preferShare=true,customData=null,customFilename=''){const data=customData||buildPortableBackupPayload();validateFullPortableBackup(data);const filename=customFilename||('BankBonusTracker_FullBackup_'+backupTimestamp()+'.json');const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const mode=await deliverBackupFile(blob,filename,preferShare);setLastBk();return{mode,filename,data}}
 function performHardReset(){entries=[];profileSectionUiState={};sv(SK,[]);try{getBackupStorageKeys().forEach(k=>localStorage.removeItem(k));localStorage.removeItem(PROFILE_EVT_KEY);localStorage.removeItem(BK_KEY);localStorage.removeItem('bt_cloud_recovery_v1');localStorage.removeItem(ELIGIBILITY_EXPORT_RECEIPT);localStorage.removeItem(TAX_ESTIMATE_PROFILE_KEY);for(const y of Object.keys(taxEstimateDrafts))delete taxEstimateDrafts[y];taxReturnDraft={year:'',filingStatus:'',federalTaxable:'',state:'',stateTaxable:'',stateRate:''};taxQuickNotice='';taxSetupLinkReview=null;taxSetupLinkNotice='';window.btTaxLinkPending=false;for(const y of Object.keys(taxPayAccepted))delete taxPayAccepted[y];taxPayImportState=null}catch{}dashYear=new Date().getFullYear();taxYear=new Date().getFullYear();expanded=null;modal=null;search='';showTemplates=false;showAnalyzer=false;analyzerText='';analyzerResult=null;inlineResult=null;showInlineAZ=false;phoneSearch='';showPhoneAdd=false;storageSearch='';dpSearch='';dpExpandedBankKey='';dpEditor=null;profileSearch='';activeProfileKey='';overwritePrompt=null;matchPickerPrompt=null;ddPrompt=null;rcvPrompt=null;closePrompt=null;undoState=null;if(undoTimer)clearTimeout(undoTimer);R()}
 function resetAllData(){cfm={title:'⚠️ Reset All Data',msg:'This will permanently delete ALL tracker rows, datapoints, saved bank requirements, and saved phone data from this device.\n\nFor safety, the app will export one final full backup first so you can save it to Files/iCloud/Drive before the wipe finishes.',action:()=>{cfm={title:'🚨 Final confirmation',msg:'Continue with the full reset? A recovery backup file will be created first, then this device will be wiped.',action:async()=>{cfm=null;R();try{await window.btCloudBeforeDestructive?.('pre-reset');await exportBackup(false,buildResetSafetyBackupPayload(),'BankBonusTracker_PreReset_'+backupTimestamp()+'.json')}catch(err){alert('Reset stopped: the recovery backup was not confirmed. '+err.message);return}performHardReset();cfm={title:'Reset Complete',msg:'This device has been cleared. Keep the exported pre-reset backup file somewhere safe so you can restore later.',green:true,action:()=>{cfm=null;R()}};R()}};R()}};R()}
 function delEntry(id){const e=entries.find(x=>x.id===id);if(!e)return;cfm={title:'Delete account Entry?',msg:'Delete '+e.bank+' '+(e.id||'')+' from the tracker?\n\nThis cannot be undone.',action:()=>{entries=entries.filter(x=>x.id!==id);Object.keys(profileSectionUiState).forEach(k=>{if(k.startsWith(id+'::'))delete profileSectionUiState[k]});sv(SK,entries);expanded=null;cfm={title:'Bank Entry Deleted',msg:e.bank+' was deleted from the tracker.',green:true,action:()=>{cfm=null;R()}};R()}};R()}
@@ -7290,10 +7313,12 @@ function backupIntegrityReport(data){
   if(closedNoChurn)warnings.push(closedNoChurn+' closed entr'+(closedNoChurn===1?'y':'ies')+' missing churn rule');
   if(receivedNoReq)warnings.push(receivedNoReq+' entr'+(receivedNoReq===1?'y':'ies')+' has bonus received but missing Req Met date');
   if(monthlyFeeNeedsReview)warnings.push(monthlyFeeNeedsReview+' entr'+(monthlyFeeNeedsReview===1?'y':'ies')+' may need monthly fee waiver review');
-  const reqs=loadReqs();
-  const userDatapoints=loadUserDatapoints();
-  const profileEvents=loadProfileEvents();
-  const offerHistory=loadOfferHistory();
+  // Report only on the supplied file or record projection. Previewing or
+  // exporting a backup must not run live loaders that can migrate storage.
+  const reqs=backupObject(data?.bankReqs)?data.bankReqs:{};
+  const userDatapoints=Array.isArray(data?.userDatapoints)?data.userDatapoints:[];
+  const profileEvents=Array.isArray(data?.profileEvents)?data.profileEvents:[];
+  const offerHistory=backupObject(data?.offerHistory)?data.offerHistory:{};
   return{
     ok:warnings.length===0,
     warnings,
@@ -7312,64 +7337,45 @@ function backupIntegritySummary(data){
   if(!r)return'Backup integrity: not checked';
   return r.ok?'Backup integrity: looks complete':('Backup warnings: '+(r.warnings||[]).slice(0,4).join('; '))
 }
+// Version 12 exports exact saved copies from one read-only captured snapshot.
+// Legacy logical views can normalize records for display, but an export must
+// not run a migration, assign a date, or silently drop an unreadable key.
+function backupCopiesFromSnapshot(snapshot){
+  return {
+    entries:snapshot[SK]||[],userDatapoints:snapshot[DP_USER_KEY]?.length?snapshot[DP_USER_KEY]:(snapshot[DD_KEY]||[]),
+    ddMethods:snapshot[DD_KEY]||[],communityDatapoints:snapshot[COMMUNITY_DP_KEY]||[],
+    bankReqs:snapshot[REQ_KEY]||{},phoneBook:snapshot[PHONE_KEY]||[],profileEvents:snapshot[PROFILE_EVT_KEY]||[],
+    offerHistory:snapshot[OFFER_HIST_KEY]||{},termsArchive:snapshot[TC_ARCHIVE_KEY]||{}
+  };
+}
 function buildPortableBackupPayload(){
-  const userDatapoints=loadUserDatapoints();
-  const communityDatapoints=loadCommunityDatapoints();
-  const phoneEdits=loadPhoneEdits();
-  const reqs=loadReqs();
-  const profileEvents=loadProfileEvents();
-  const offerHistory=loadOfferHistory();
-  const termsArchive=loadTermsArchive();
   const snapshot=buildStorageSnapshot();
-  return{
-    app:'Bank Bonus Tracker',
-    appVersion:APP_VERSION,
-    backupType:'full-fidelity-portable',
-    schemaVersion:'v11-backup-restore-hardened',
-    exportedAt:new Date().toISOString(),
-    entryCount:Array.isArray(entries)?entries.length:0,
-    userDatapointCount:userDatapoints.length,
-    communityDatapointCount:communityDatapoints.length,
-    requirementCount:Object.keys(reqs||{}).length,
-    phoneCount:phoneEdits.length,
-    profileEventCount:profileEvents.length,
-    offerHistoryCount:countBackupOfferHistory({offerHistory}),
-    backupIntegrity:backupIntegrityReport({entries}),
-    prefs:{
-      dashYear,taxYear
-    },
-    entries:(entries||[]).map(e=>({...e})),
-    userDatapoints:[...userDatapoints],
-    ddMethods:[...loadDD()],
-    communityDatapoints:[...communityDatapoints],
-    bankReqs:{
-      ...reqs
-    },
-    phoneBook:[...phoneEdits],
-    profileEvents:[...profileEvents],
-    offerHistory:{...offerHistory},
-    termsArchive:{...termsArchive},
-    storageSnapshot:snapshot,
+  validateBackupStorageShapes(snapshot);
+  const copies=backupCopiesFromSnapshot(snapshot);
+  const data={
+    app:'Bank Bonus Tracker',appVersion:APP_VERSION,backupType:'full-fidelity-portable',
+    schemaVersion:'v12-backup-integrity',exportedAt:new Date().toISOString(),
+    entryCount:copies.entries.length,userDatapointCount:copies.userDatapoints.length,
+    communityDatapointCount:copies.communityDatapoints.length,requirementCount:Object.keys(copies.bankReqs).length,
+    phoneCount:copies.phoneBook.length,profileEventCount:copies.profileEvents.length,
+    offerHistoryCount:countBackupOfferHistory(copies),
+    backupIntegrity:backupIntegrityReport(copies),prefs:{dashYear,taxYear},
+    ...deepCopy(copies),storageSnapshot:snapshot,
     manifest:{
-      includesProfiles:false,
-      includesProfileHistory:true,
-      includesTrackerEntries:true,
-      includesUserDatapoints:true,
-      includesCommunityDatapoints:true,
-      includesSavedRequirements:true,
-      includesPhoneBook:true,
-      includesProfileEvents:true,
-      includesOfferHistory:true,
-      includesTermsArchive:true,
-      includesStorageSnapshot:true,
-      storageKeys:Object.keys(snapshot)
+      includesProfiles:false,includesProfileHistory:true,includesTrackerEntries:true,
+      includesUserDatapoints:true,includesCommunityDatapoints:true,includesSavedRequirements:true,
+      includesPhoneBook:true,includesProfileEvents:true,includesOfferHistory:true,
+      includesTermsArchive:true,includesStorageSnapshot:true,storageKeys:Object.keys(snapshot)
     }
-
-  }
-
+  };
+  // Fail before any share/download dialog or last-backup timestamp.
+  validateFullPortableBackup(data);
+  return data;
 }
 
+
 function describeBackupPayload(d){
+  if(isFullPortableBackup(d))d={...d,...backupCopiesFromSnapshot(normalizeBackupStorageSnapshot(d)),backupIntegrity:null};
   const when=(d?.exportedAt||d?.createdAt)?new Date(d.exportedAt||d.createdAt).toLocaleString():'';
   const type=d?.backupType||d?.backupVersion||d?.kind||'unknown';
   return['Backup date: '+(when||'Unknown'),'Backup type: '+type,'Entries: '+countBackupEntries(d),'Your datapoints: '+countBackupUserDatapoints(d),'Community datapoints: '+countBackupCommunityDatapoints(d),'Saved bank requirements: '+countBackupReqs(d),'Offer history versions: '+countBackupOfferHistory(d),'Saved phone entries: '+countBackupPhones(d),'Profile events: '+countBackupProfileEvents(d),backupIntegritySummary(d)].join('\\n')
@@ -7379,7 +7385,7 @@ function describeBackupPayload(d){
 function normalizeBackupStorageSnapshot(d){
   const source=(d&&typeof d==='object')?(d.storageSnapshot||d.localStorage||d.storage||null):null;
   const out={};
-  if(!source||typeof source!=='object')return out;
+  if(!backupObject(source))return out;
   Object.entries(source).forEach(([key,val])=>{
     if(!getBackupStorageKeys().includes(key))return;
     out[key]=typeof val==='string'?parseBackupStorageValue(val):val;
@@ -7400,8 +7406,159 @@ function backupObjectFromStorage(d,key){
   if(typeof v==='string'){try{const p=JSON.parse(v);return p&&typeof p==='object'&&!Array.isArray(p)?p:{}}catch{}}
   return {};
 }
+function backupObject(value){return !!value&&typeof value==='object'&&!Array.isArray(value)}
+function backupInvalid(message){throw Object.assign(Error(message),{code:'BACKUP_INVALID'})}
+function backupEqual(a,b){
+  if(a===b)return true;
+  if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>backupEqual(x,b[i]));
+  if(!backupObject(a)||!backupObject(b))return false;
+  const keys=Object.keys(a);
+  return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&backupEqual(a[k],b[k]));
+}
+function validateBackupStorageShapes(snapshot){
+  if(!backupObject(snapshot))backupInvalid('Backup storage snapshot is invalid.');
+  const arrays=new Set([SK,DD_KEY,DP_USER_KEY,COMMUNITY_DP_KEY,PROFILE_EVT_KEY,ANALYZER_TRAINING_KEY,ANALYZER_RULES_KEY]);
+  const objects=new Set([REQ_KEY,OFFER_HIST_KEY,TC_ARCHIVE_KEY,ANALYZER_MEMORY_KEY,'bt_hosting_usage_settings_v1','bt_tc_entry_sources_v3']);
+  // Retired timers and credit-card history have had multiple structured shapes;
+  // they remain opaque preserved data rather than newly interpreted records.
+  const opaque=new Set([TK,'bt_credit_cards_v1']);
+  for(const [key,value] of Object.entries(snapshot)){
+    if(!getBackupStorageKeys().includes(key))continue;
+    let valid=true;
+    if(arrays.has(key))valid=Array.isArray(value)&&value.every(backupObject);
+    else if(objects.has(key))valid=backupObject(value);
+    else if(opaque.has(key))valid=Array.isArray(value)||backupObject(value);
+    else if(key===PHONE_KEY)valid=Array.isArray(value)&&value.every(row=>backupObject(row)||(Array.isArray(row)&&row.length>0&&typeof row[0]==='string'));
+    else if(key===BK_KEY||key===COMMUNITY_DP_SEED_KEY)valid=typeof value==='string';
+    if(valid&&key===REQ_KEY)valid=Object.values(value).every(backupObject);
+    if(valid&&key===OFFER_HIST_KEY)valid=Object.values(value).every(rows=>Array.isArray(rows)&&rows.every(backupObject));
+    if(valid&&key===TC_ARCHIVE_KEY)valid=Object.values(value).every(bucket=>backupObject(bucket)&&(bucket.current==null||backupObject(bucket.current))&&(bucket.versions===undefined||Array.isArray(bucket.versions)&&bucket.versions.every(backupObject)));
+    if(valid&&key==='bt_tc_entry_sources_v3')valid=Object.values(value).every(backupObject);
+    if(!valid)backupInvalid('Backup has invalid saved '+(({
+      [SK]:'account records',[DD_KEY]:'direct-deposit methods',[DP_USER_KEY]:'personal datapoints',[COMMUNITY_DP_KEY]:'community datapoints',
+      [PROFILE_EVT_KEY]:'activity history',[REQ_KEY]:'bank requirements',[OFFER_HIST_KEY]:'offer history',[TC_ARCHIVE_KEY]:'terms archive',
+      [PHONE_KEY]:'phone book',[ANALYZER_TRAINING_KEY]:'analyzer examples',[ANALYZER_RULES_KEY]:'analyzer rules',
+      'bt_tc_entry_sources_v3':'source documents'
+    })[key]||'backup data')+'.');
+  }
+}
+function isFullPortableBackup(d){
+  return backupObject(d)&&(d.backupType==='full-fidelity-portable'||d.manifest?.includesStorageSnapshot===true||/^v(?:10-no-profile|11-backup-restore-hardened|12-backup-integrity)$/.test(String(d.schemaVersion||'')));
+}
+function backupAccountCopiesMatch(saved,copy){
+  if(!Array.isArray(saved)||!Array.isArray(copy)||saved.length!==copy.length)return false;
+  const byId=new Map(copy.map(row=>[row?.id,row]));
+  return byId.size===copy.length&&saved.every(row=>backupEqual(row,byId.get(row.id)));
+}
+function legacyBackupText(value){return String(value||'').trim()}
+function legacyBackupRowsMatch(raw,copy,kind,asOf){
+  if(!Array.isArray(raw)||!Array.isArray(copy)||!copy.every(backupObject))return false;
+  const text=legacyBackupText;
+  const clean=raw.filter(x=>kind==='profile'?text(x.bank)&&text(x.type):text(x.bank)&&text(x.method||(kind==='community'?'':x.text)));
+  if(clean.length!==copy.length)return false;
+  // Normalization in v10/v11 was a presentation projection. Compare factual
+  // fields without materializing random IDs, today dates, or inferred
+  // confirmations. New v12 requires exact structural copies instead.
+  return clean.every((x,i)=>{
+    const y=copy[i],has=(key)=>Object.hasOwn(y,key);
+    if(text(x.bank)!==text(y.bank)||(x.id&&String(x.id)!==String(y.id||'')))return false;
+    if(kind==='profile'){
+      return ['entryId','type','date','label'].every(k=>text(x[k])===text(y[k]))&&(!x.createdAt||String(x.createdAt)===String(y.createdAt||''));
+    }
+    if(text(x.method||x.text)!==text(y.method||y.text))return false;
+    if(kind==='community'){
+      if(text(x.result||x.note)!==text(y.result||y.note)||text(x.link)!==text(y.link))return false;
+      for(const k of ['product','accountType','reportedAt','eventDate','threadDate','checkedAt','sourceName','evidenceKind','dateLabel'])if(has(k)&&text(x[k])!==text(y[k]))return false;
+    }else {
+      if(text(x.note||x.notes)!==text(y.note||y.notes)||text(x.entryId)!==text(y.entryId))return false;
+      const created=x.createdAt||x.date,updated=x.updatedAt||created,last=x.lastConfirmedAt||x.date||created;
+      if(kind==='dd'){
+        if((last||updated)&&String(last||updated)!==String(y.date||''))return false;
+        if(has('bonus')&&Number(y.bonus)!==0)return false;
+      }else {
+        for(const [key,value] of [['createdAt',created],['updatedAt',updated],['lastConfirmedAt',last]])if(value&&String(value)!==String(y[key]||''))return false;
+      }
+      for(const k of ['eventDate','cycleOpened','confirmedAt'])if(has(k)&&dpValidDate(x[k])!==dpValidDate(y[k]))return false;
+      if(has('accountType')&&(['personal','business'].includes(x.accountType)?x.accountType:'')!==text(y.accountType))return false;
+      if(has('product')&&String(x.product||'')!==String(y.product||''))return false;
+      if(has('confirmedByUser')){
+        const event=dpValidDate(x.eventDate),applicable=x.confirmedByUser===true&&['worked','failed','mixed'].includes(x.outcome)&&!!event;
+        const boundary=applicable&&Math.abs(dB(event,asOf))<=1;
+        if(typeof y.confirmedByUser!=='boolean'||(!boundary&&y.confirmedByUser!==(applicable&&event<=asOf)))return false;
+      }
+    }
+    if(has('outcome')){
+      const outcomes=kind==='community'?['worked','failed','mixed','pending','unknown']:['worked','failed','pending','mixed'];
+      if((outcomes.includes(x.outcome)?x.outcome:'unknown')!==y.outcome)return false;
+    }
+    // Current normalized views spread unknown saved fields; older versions
+    // omitted them. A field present in both copies must never contradict.
+    const normalized=new Set(['id','bank','method','text','note','notes','entryId','result','link','createdAt','updatedAt','lastConfirmedAt','date','source','outcome','confirmedByUser','eventDate','cycleOpened','confirmedAt','accountType','product','reportedAt','threadDate','checkedAt','sourceName','evidenceKind','dateLabel']);
+    if(kind==='dd')normalized.add('bonus');
+    return Object.keys(x).every(k=>normalized.has(k)||!has(k)||backupEqual(x[k],y[k]));
+  });
+}
+function verifyLegacyFullCopies(d,snapshot){
+  const copies=backupCopiesFromSnapshot(snapshot),manifest=d.manifest;
+  const need=(field,flag)=>Object.hasOwn(d,field)||manifest?.[flag]===true;
+  const asOf=archiveDateValid(String(d.exportedAt||'').slice(0,10))?String(d.exportedAt).slice(0,10):td();
+  const fail=()=>backupInvalid('Backup logical copies do not match. Choose a consistent full backup.');
+  if(['userDatapoints','ddMethods','communityDatapoints','bankReqs','phoneBook'].some(key=>!Object.hasOwn(d,key)))fail();
+  if(need('userDatapoints','includesUserDatapoints')&&!backupEqual(d.userDatapoints,copies.userDatapoints)&&!legacyBackupRowsMatch(copies.userDatapoints,d.userDatapoints,'user',asOf))fail();
+  if(Object.hasOwn(d,'ddMethods')&&!backupEqual(d.ddMethods,copies.ddMethods)&&!legacyBackupRowsMatch(copies.userDatapoints,d.ddMethods,'dd',asOf))fail();
+  if(need('communityDatapoints','includesCommunityDatapoints')&&!backupEqual(d.communityDatapoints,copies.communityDatapoints)&&!legacyBackupRowsMatch(copies.communityDatapoints,d.communityDatapoints,'community',asOf))fail();
+  if(need('phoneBook','includesPhoneBook')){
+    if(!Array.isArray(d.phoneBook)||!d.phoneBook.every(row=>backupObject(row)||(Array.isArray(row)&&row.length>0))||!backupEqual(copies.phoneBook.map(normalizePhoneRow).filter(x=>x.bank),d.phoneBook.map(normalizePhoneRow).filter(x=>x.bank)))fail();
+  }
+  for(const [field,flag] of [['bankReqs','includesSavedRequirements'],['offerHistory','includesOfferHistory'],['termsArchive','includesTermsArchive']])if(need(field,flag)&&!backupEqual(copies[field],d[field]))fail();
+  if(need('profileEvents','includesProfileEvents')){
+    // The retired v11 UI intentionally returned [] while retaining the raw
+    // activity key. Preserve that raw history; never re-enable the UI.
+    if(!Array.isArray(d.profileEvents)||(!backupEqual(d.profileEvents,copies.profileEvents)&&d.profileEvents.length!==0&&!legacyBackupRowsMatch(copies.profileEvents,d.profileEvents,'profile',asOf)))fail();
+  }
+}
+function validateFullPortableBackup(d){
+  if(!backupObject(d)||d.backupType!=='full-fidelity-portable'||!backupObject(d.manifest)||!backupObject(d.storageSnapshot))backupInvalid('Full backup manifest or storage snapshot is missing.');
+  const version=String(d.schemaVersion||'');
+  if(version==='v10-no-profile'&&d.manifest.includesStorageSnapshot===undefined){
+    // v10 exported the manifest key list but not the inclusion flag.
+  }else if(d.manifest.includesStorageSnapshot!==true)backupInvalid('Full backup storage manifest is incomplete.');
+  const declared=d.manifest.storageKeys,actual=Object.keys(d.storageSnapshot);
+  if(!Array.isArray(declared)||declared.some(k=>typeof k!=='string'||!k)||new Set(declared).size!==declared.length||declared.length!==actual.length||actual.some(k=>!declared.includes(k))||!declared.includes(SK))
+    backupInvalid('Full backup manifest does not match its saved storage keys.');
+  // Compare the raw manifest first, including retired/unknown historical keys.
+  // Only the explicit allowlist is decoded and restored, never credentials,
+  // private tax profiles, unknown keys, or arbitrary localStorage properties.
+  const snapshot=normalizeBackupStorageSnapshot(d),saved=snapshot[SK];
+  validateBackupStorageShapes(snapshot);
+  if(!Array.isArray(saved)||!Array.isArray(d.entries))backupInvalid('Full backup account records are missing.');
+  const ids=new Set();
+  for(const e of saved){
+    if(!backupObject(e)||typeof e.bank!=='string'||!e.bank.trim()||typeof e.id!=='string'||!e.id.trim()||ids.has(e.id))backupInvalid('Full backup contains invalid or duplicate account identities.');
+    ids.add(e.id);
+  }
+  if(!backupAccountCopiesMatch(saved,d.entries))backupInvalid('Backup account copies do not match. Choose a consistent full backup.');
+  if(version==='v12-backup-integrity'){
+    const copies=backupCopiesFromSnapshot(snapshot);
+    if(Object.keys(copies).some(key=>!backupEqual(copies[key],d[key])))backupInvalid('Backup logical copies do not match. Choose a consistent full backup.');
+  }else verifyLegacyFullCopies(d,snapshot);
+  for(const [field,copy] of [['entryCount','entries'],['userDatapointCount','userDatapoints'],['communityDatapointCount','communityDatapoints'],['phoneCount','phoneBook'],['profileEventCount','profileEvents']]){
+    if(Object.hasOwn(d,field)&&(!Array.isArray(d[copy])||d[field]!==d[copy].length))backupInvalid('Backup record counts do not match its saved data.');
+  }
+  if(Object.hasOwn(d,'requirementCount')&&(!backupObject(d.bankReqs)||d.requirementCount!==Object.keys(d.bankReqs).length))backupInvalid('Backup requirement count does not match its saved data.');
+  if(Object.hasOwn(d,'offerHistoryCount')&&(!backupObject(d.offerHistory)||d.offerHistoryCount!==countBackupOfferHistory(d)))backupInvalid('Backup offer history count does not match its saved data.');
+  return snapshot;
+}
+function validateLegacyPortableInput(d){
+  if(!backupObject(d)||!Array.isArray(d.entries)||d.entries.some(x=>!backupObject(x)||typeof x.bank!=='string'||!x.bank.trim()))backupInvalid('Backup contains invalid account records.');
+  for(const key of ['storageSnapshot','localStorage','storage'])if(Object.hasOwn(d,key)&&!backupObject(d[key]))backupInvalid('Backup storage snapshot is invalid.');
+  validateBackupStorageShapes(normalizeBackupStorageSnapshot(d));
+  const listed={userDatapoints:DP_USER_KEY,ddMethods:DD_KEY,communityDatapoints:COMMUNITY_DP_KEY,bankReqs:REQ_KEY,phoneBook:PHONE_KEY,profileEvents:PROFILE_EVT_KEY,offerHistory:OFFER_HIST_KEY,termsArchive:TC_ARCHIVE_KEY};
+  validateBackupStorageShapes(Object.fromEntries(Object.entries(listed).filter(([key])=>Object.hasOwn(d,key)).map(([key,storageKey])=>[storageKey,d[key]])));
+}
 function normalizePortableBackupInput(d){
-  if(!d||typeof d!=='object')throw new Error('Invalid backup file.');
+  if(!backupObject(d))backupInvalid('Invalid backup file.');
+  for(const key of ['storageSnapshot','localStorage','storage'])if(Object.hasOwn(d,key)&&!backupObject(d[key]))backupInvalid('Backup storage snapshot is invalid.');
   if(Array.isArray(d.entries))return d;
   const snapshot=normalizeBackupStorageSnapshot(d);
   if(Array.isArray(snapshot[SK])){
@@ -7431,17 +7588,11 @@ function normalizedRestoreProfileEvents(rows){
   return (rows||[]).map(x=>({id:String(x?.id||('evt_'+Math.random().toString(36).slice(2,8))),bank:String(x?.bank||'').trim(),entryId:String(x?.entryId||''),type:String(x?.type||'').trim(),date:String(x?.date||''),label:String(x?.label||'').trim(),createdAt:String(x?.createdAt||td())})).filter(x=>x.bank&&x.type)
 }
 function stagePortableRestore(d){
-  d=normalizePortableBackupInput(d);
-  // Complete app-generated files restore their saved values; legacy files retain
-  // the conversion path below. Never round money or refresh historical profiles.
-  if(d.backupType==='full-fidelity-portable'&&d.manifest?.includesStorageSnapshot===true){
-    const snapshot=normalizeBackupStorageSnapshot(d),saved=snapshot[SK];
-    if(!Array.isArray(saved)||!Array.isArray(d.entries)||JSON.stringify(saved)!==JSON.stringify(d.entries))throw Error('Backup account copies do not match. Choose a consistent full backup.');
-    const ids=new Set();
-    for(const e of saved){
-      if(!e||typeof e!=='object'||Array.isArray(e)||typeof e.bank!=='string'||!e.bank.trim()||typeof e.id!=='string'||!e.id.trim()||ids.has(e.id))throw Error('Full backup contains invalid or duplicate account identities.');
-      ids.add(e.id);
-    }
+  // Complete app-generated files restore saved values, not legacy defaults.
+  // Recognize full files before normalization, so a damaged manifest cannot
+  // send them through the permissive legacy conversion path.
+  if(isFullPortableBackup(d)){
+    const snapshot=validateFullPortableBackup(d),saved=snapshot[SK];
     const writes=Object.fromEntries(getBackupStorageKeys().map(key=>[key,null]));
     Object.entries(snapshot).forEach(([key,value])=>{writes[key]=storageValueForRestore(value)});
     writes[BK_KEY]=td();writes.bt_last_restore=new Date().toISOString();
@@ -7451,6 +7602,8 @@ function stagePortableRestore(d){
       taxYear:Number.isFinite(Number(d.prefs?.taxYear))?Number(d.prefs.taxYear):nowYear
     },idRepairs:0};
   }
+  d=normalizePortableBackupInput(d);
+  validateLegacyPortableInput(d);
   const restoredEntries=Array.isArray(d.entries)?d.entries:(Array.isArray(d?.storageSnapshot?.[SK])?d.storageSnapshot[SK]:null);
   if(!Array.isArray(restoredEntries))throw new Error('Backup file is missing entries.');
   const cleaned=restoredEntries.map(normalizeRestoredEntry).filter(e=>e.bank);
@@ -7518,8 +7671,9 @@ function applyPortableRestore(d){
     throw err;
   }
   clearLifecycleUndo();
+  const restoredCopies=backupCopiesFromSnapshot(Object.fromEntries(Object.entries(plan.writes).filter(([key,value])=>value!==null&&getBackupStorageKeys().includes(key)).map(([key,value])=>[key,parseBackupStorageValue(value)])));
   cfm={
-    title:'Restore Complete',msg:`${entries.length} entries restored.\n${countBackupUserDatapoints(plan.source)} datapoints restored.\n${countBackupProfileEvents(plan.source)} profile events restored.\n${backupIntegritySummary({entries,backupIntegrity:backupIntegrityReport({entries})})}\n\nAll restore writes were verified before the tracker switched to this backup.`,green:true,action:()=>{
+    title:'Restore Complete',msg:`${entries.length} entries restored.\n${restoredCopies.userDatapoints.length} datapoints restored.\n${restoredCopies.profileEvents.length} profile events restored.\n${backupIntegritySummary(restoredCopies)}\n\nAll restore writes were verified before the tracker switched to this backup.`,green:true,action:()=>{
       cfm=null;
       R()
     }
@@ -7530,6 +7684,20 @@ function applyPortableRestore(d){
 }
 try{Object.assign(window,{stagePortableRestore,commitPortableRestorePlan})}catch{}
 
+async function restoreFromObject(obj){
+  stagePortableRestore(obj);
+  const ok=await window.btConfirmDialog(`Restore this full backup?\n\n${describeBackupPayload(obj)}\n\nA safety backup of the current device data will be exported first.`,{title:'Restore Backup',kicker:'Data safety',confirmLabel:'Restore Backup',danger:true});
+  if(!ok)return false;
+  try{
+    await window.btCloudBeforeDestructive?.('pre-restore');
+    await exportBackup(false,buildPortableBackupPayload(),'BankBonusTracker_PreRestore_'+backupTimestamp()+'.json');
+  }catch(err){
+    alert('Restore stopped. '+(err.message||'The safety backup could not be completed.')+' Your existing data was not replaced.');
+    return false;
+  }
+  return applyPortableRestore(obj)
+}
+
 function importBackup(){
   const inp=document.createElement('input');
   inp.type='file';
@@ -7537,29 +7705,22 @@ function importBackup(){
   inp.onchange=function(ev){
     const f=ev.target.files&&ev.target.files[0];
     if(!f)return;
+    if(Number.isFinite(f.size)&&f.size>20*1024*1024){alert('Backup file is too large. Existing data was not changed.');return;}
     const reader=new FileReader();
     reader.onload=async function(e){
       try{
         const data=JSON.parse(e.target.result);
-        const ok=await window.btConfirmDialog(`Restore this full backup?\n\n${describeBackupPayload(data)}\n\nA safety backup of the current device data will be exported first.`,{title:'Restore Backup',kicker:'Data safety',confirmLabel:'Restore Backup',danger:true});
-        if(!ok)return;
-        try{
-          await window.btCloudBeforeDestructive?.('pre-restore');
-          await exportBackup(false,buildPortableBackupPayload(),'BankBonusTracker_PreRestore_'+backupTimestamp()+'.json');
-        }catch(err){
-          alert('Restore stopped. '+(err.message||'The safety backup could not be completed.')+' Your existing data was not replaced.');
-          return;
-        }
-        applyPortableRestore(data)
+        await restoreFromObject(data)
       }
       catch(err){
-        console.error('Backup restore failed',err);
         const msg=String(err&&err.message||err||'');
-        if(/storage|transaction|rollback|persistence|write verification/i.test(msg))alert('Restore failed safely. The app could not verify every storage write, so the previous device data was restored. No partial restore was kept.');
-        else alert('Invalid or unsupported backup file.')
+        if(err?.code==='BACKUP_INVALID')alert(msg+' Existing data was not changed.');
+        else if(/transaction|rollback|persistence|write verification/i.test(msg))alert('Restore failed safely. The app could not verify every storage write, so the previous device data was restored. No partial restore was kept.');
+        else alert('Invalid or unsupported backup file. Existing data was not changed.')
       }
       
     };
+    reader.onerror=()=>alert('Backup file could not be read. Existing data was not changed.');
     reader.readAsText(f)
   };
   inp.click()
@@ -7873,10 +8034,6 @@ entries=sortE(entries); // First visible render is owned by BT360 at the end of 
 (function(){
   const VER='3.3.46';
   const BACKUP_KIND='bonus-tracker-full-device-backup';
-  const APP_PREFIX='bt_';
-  const KNOWN_KEYS=[
-    'bt_e_v4','bt_t_v4','bt_dd_methods','bt_bank_reqs','bt_last_backup','bt_last_restore','bt_phone_book_v1','bt_user_datapoints_v1','bt_community_datapoints_v1','bt_community_datapoints_seed_v2','bt_profile_events_v1'
-  ];
 
   function addStyle(){
     let st=document.getElementById('bt_action_button_safety_style');
@@ -7900,10 +8057,11 @@ entries=sortE(entries); // First visible render is owned by BT360 at the end of 
   function hashString(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h+=(h<<1)+(h<<4)+(h<<7)+(h<<8)+(h<<24);}return (h>>>0).toString(16).padStart(8,'0');}
   function safeJson(v,d){try{return JSON.parse(v)}catch{return d}}
   function storageSnapshot(){
-    const out={};
-    for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k!=='bonus-ai-auth'&&k!=='bt_tc_learning_inbox_v320'&&k!==TAX_ESTIMATE_PROFILE_KEY)out[k]=localStorage.getItem(k);}
-    try{if(Array.isArray(entries))out.bt_e_v4=JSON.stringify(entries)}catch{}
-    return out;
+    // Compatibility health payload only: read exact allowlisted storage, not
+    // the browser's arbitrary keys, session tokens, URL fragment, or tax profile.
+    const raw=captureBackupStorage();
+    validateBackupStorageShapes(Object.fromEntries(Object.entries(raw).map(([key,value])=>[key,parseBackupStorageValue(value)])));
+    return raw;
   }
   function countFrom(storage,key){const parsed=safeJson(storage[key],null);if(Array.isArray(parsed))return parsed.length;if(parsed&&typeof parsed==='object')return Object.keys(parsed).length;return 0;}
   function makeBackupPayload(reason='manual'){
@@ -7916,7 +8074,7 @@ entries=sortE(entries); // First visible render is owned by BT360 at the end of 
       profileEvents:countFrom(localStorageData,'bt_profile_events_v1'),
       totalStorageKeys:Object.keys(localStorageData).length
     };
-    const payload={kind:BACKUP_KIND,backupVersion:'full-v1',app:'BonusTracker',appVersion:(window.BT_APP_VERSION||(typeof APP_VERSION!=='undefined'?APP_VERSION:VER)),createdAt:new Date().toISOString(),reason,url:location.href,userAgent:navigator.userAgent,summary,localStorage:localStorageData};
+    const payload={kind:BACKUP_KIND,backupVersion:'full-v1',app:'BonusTracker',appVersion:(window.BT_APP_VERSION||(typeof APP_VERSION!=='undefined'?APP_VERSION:VER)),createdAt:new Date().toISOString(),reason,summary,localStorage:localStorageData};
     payload.checksum=hashString(JSON.stringify(payload));
     return payload;
   }
@@ -7927,47 +8085,12 @@ entries=sortE(entries); // First visible render is owned by BT360 at the end of 
     setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},1500);
   }
   function exportFullBackup(reason='manual'){
-    const payload=makeBackupPayload(reason);
-    try{localStorage.setItem('bt_last_backup',new Date().toISOString().split('T')[0])}catch{}
-    downloadJson(payload,'bonus-tracker-full-backup-'+todayStamp()+'.json');
-    setTimeout(()=>alert('Full backup saved. Keep this JSON file in iCloud Drive, Google Drive, or Files.\n\nSaved: '+payload.summary.entries+' banks and '+payload.summary.datapoints+' datapoints.'),250);
-    return payload;
-  }
-  function validateBackup(obj){
-    if(!obj||typeof obj!=='object')return {ok:false,error:'Backup file is not valid JSON.'};
-    const storage=obj.localStorage||obj.storage||null;
-    if(!storage||typeof storage!=='object')return {ok:false,error:'No localStorage data found in this backup.'};
-    if(obj.kind&&obj.kind!==BACKUP_KIND)return {ok:false,error:'This JSON is not a BonusTracker full backup.'};
-    const hasEntries=Object.prototype.hasOwnProperty.call(storage,'bt_e_v4');
-    const hasAny=Object.keys(storage).some(k=>k.startsWith(APP_PREFIX)||KNOWN_KEYS.includes(k));
-    if(!hasEntries&&!hasAny)return {ok:false,error:'This backup does not contain BonusTracker app keys.'};
-    return {ok:true,storage};
-  }
-  async function restoreFromObject(obj){
-    const v=validateBackup(obj);
-    if(!v.ok){alert(v.error);return false;}
-    const storage=v.storage;
-    const entryCount=countFrom(storage,'bt_e_v4');
-    const msg='Restore this backup?\n\nThis will replace the current app data on this phone.\n\nBackup contains:\n• '+entryCount+' bank entries\n• '+Object.keys(storage).length+' storage keys\n\nA current backup will download first as a safety copy.';
-    if(!(await window.btConfirmDialog(msg,{title:'Restore Backup',kicker:'Data safety',confirmLabel:'Restore Backup',danger:true})))return false;
-    try{exportFullBackup('pre-restore-safety-copy')}catch{}
-    setTimeout(()=>{
-      try{
-        const existing=[];
-        for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k)existing.push(k);}
-        existing.forEach(k=>{if(k!=='bt_tc_learning_inbox_v320'&&k!==TAX_ESTIMATE_PROFILE_KEY&&(k.startsWith(APP_PREFIX)||KNOWN_KEYS.includes(k)))localStorage.removeItem(k);});
-        Object.entries(storage).forEach(([k,val])=>{if(k==='bonus-ai-auth'||k==='bt_tc_learning_inbox_v320'||k===TAX_ESTIMATE_PROFILE_KEY)return;try{localStorage.setItem(k,String(val??''))}catch{}});
-        localStorage.setItem('bt_last_restore',new Date().toISOString());
-        alert('Restore complete. The app will reload now.');
-        location.reload();
-      }catch(e){alert('Restore failed: '+(e&&e.message?e.message:e));}
-    },650);
-    return true;
+    if(typeof exportBackup!=='function')throw Error('Verified backup export is unavailable.');
+    return exportBackup(true);
   }
   function chooseRestoreFile(){
-    const input=document.createElement('input');input.type='file';input.accept='application/json,.json';input.style.display='none';
-    input.onchange=()=>{const file=input.files&&input.files[0];if(!file)return;const reader=new FileReader();reader.onload=async()=>{try{await restoreFromObject(JSON.parse(String(reader.result||'')))}catch(e){alert('Could not read backup JSON: '+(e&&e.message?e.message:e));}};reader.readAsText(file);setTimeout(()=>input.remove(),3000);};
-    document.body.appendChild(input);input.click();
+    if(typeof importBackup!=='function')throw Error('Verified backup restore is unavailable.');
+    return importBackup();
   }
   function buttonText(el){return (el.textContent||el.value||el.getAttribute('aria-label')||el.getAttribute('title')||'').trim().replace(/\s+/g,' ');}
   function hookBackupRestoreButtons(){
@@ -7976,7 +8099,7 @@ entries=sortE(entries); // First visible render is owned by BT360 at the end of 
       const btn=e.target?.closest?.('button,a,[role="button"],input[type="button"],input[type="submit"]');
       if(!btn||btn.closest?.('#bt_confirm_overlay,.cloud-overlay'))return;
       const txt=buttonText(btn).toLowerCase();
-      if(txt==='backup'){e.preventDefault();e.stopImmediatePropagation();if(typeof exportBackup==='function')exportBackup(true);else exportFullBackup('manual-button');return;}
+      if(txt==='backup'){e.preventDefault();e.stopImmediatePropagation();if(typeof requestBackupExport==='function')requestBackupExport();else exportFullBackup('manual-button');return;}
       if(txt==='restore'){e.preventDefault();e.stopImmediatePropagation();if(typeof importBackup==='function')importBackup();else chooseRestoreFile();return;}
     },true);
     window.__btFullBackupButtonsHooked=true;
