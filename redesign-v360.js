@@ -1277,6 +1277,7 @@ function detailPanels(e){
   html+='<p class="bt3810-closing-note">'+(future?'Review closing restrictions through '+safe(date(hold))+'. ':'')
    +'Before closing, check fees, pending transfers, and your account balance. Recording closure only updates this tracker.</p>';
  }
+ if(e.schemaVersion===3&&e.financialRules&&window.btVerifiedImportOpenReceipt)html+='<button type="button" class="btn-s" onclick="btVerifiedImportOpenReceipt('+arg(e.id)+')">View saved terms receipt</button>';
  // Future eligibility belongs in Archive, not the current bank detail.
  return html+'</div>';
 }

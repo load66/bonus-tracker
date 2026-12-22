@@ -1,7 +1,7 @@
 /* Version 3.5.2: retired Finance, preserved canonical BonusTracker. */
 const SK='bt_e_v4',TK='bt_t_v4',DD_KEY='bt_dd_methods',REQ_KEY='bt_bank_reqs',BK_KEY='bt_last_backup',PHONE_KEY='bt_phone_book_v1',DP_USER_KEY='bt_user_datapoints_v1',COMMUNITY_DP_KEY='bt_community_datapoints_v1',COMMUNITY_DP_SEED_KEY='bt_community_datapoints_seed_v2',PROFILE_EVT_KEY='bt_profile_events_v1';
 
-const APP_VERSION='3.8.46';
+const APP_VERSION='3.8.47';
 // Remove only obsolete Finance UI preferences; never clear Tracker or backups.
 try{localStorage.removeItem('bt_finance_hide_v2');localStorage.removeItem('bt_finance_tx_filter')}catch{}
 try{window.BT_APP_VERSION=APP_VERSION}catch{}
@@ -2629,13 +2629,16 @@ function doReplacementPickerCreateSeparate(){
   const d={...p.newData};
   const next=assignEntryIdForCreate({...d,checklist:[],customTimers:normalizeTimerList(d.customTimers||[]),feeChecked:false});
   hydrateTimersFromOpened(next);Object.assign(next,normalizeLifecycleEntry(next));
+  if(window.btVerifiedImportReplacementCheck?.(next)===false){alert('Saved records or terms changed. Nothing was imported; reopen the verified link.');return;}
   entries.push(next);entries=sortE(entries);sv(SK,entries);
   syncProfileEventsFromEntry(next);refreshSavedReqFromEntry(next);learnAnalyzerMemoryFromEntry(next);saveTermsArchiveForNewCycle(next,'new-separate-cycle');
   replacementPickerPrompt=null;modal=null;expanded=next.id;tab='tracker';search='';showInlineAZ=false;inlineResult=null;
-  R()
+  R();
+  window.btVerifiedImportSaved?.(next);
 }
 function doReplacementPickerBack(){
   if(!replacementPickerPrompt)return;
+  window.btVerifiedImportCancel?.();
   const p=replacementPickerPrompt;
   modal={...p.newData,checklist:Array.isArray(p.newData?.checklist)?p.newData.checklist:[],_edit:!!p.currentId,id:p.currentId||p.newData.id||'',_skipManualReplacePrompt:true};
   replacementPickerPrompt=null;
@@ -5036,7 +5039,7 @@ function R(){
   if(window.bt360PhonebookOpen)h+='<div class="bt360-sheet-backdrop" onclick="BT360.closePhonebook()"><section class="bt360-sheet" onclick="event.stopPropagation()"><button onclick="BT360.closePhonebook()">← Settings</button>'+rPhone()+'</section></div>';
   if(window.bt360SettingsOpen&&window.BT360)h+=window.BT360.settings();
   if(window.BT360?.notificationsOpen)h+=window.BT360.notifications(sorted);
-  if(modal)h+=rModal();if(cfm)h+=rCfm();if(ddPrompt)h+=rDD();if(rcvPrompt)h+=rRcv();if(reqPrompt)h+=rReqMet();if(depositPrompt)h+=rDepositRecord();if(closePrompt)h+=rClose();if(overwritePrompt)h+=rOverwrite();if(matchPickerPrompt)h+=rMatchPicker();if(replacementPickerPrompt)h+=rReplacementPicker();if(timerEditModal)h+=rTimerEdit();if(dpEditor)h+=rDpEditor();if(timerChoicePrompt)h+=rTimerChoicePrompt();
+  if(modal)h+=(modal._verifiedLink&&window.btVerifiedImportReview?window.btVerifiedImportReview(modal):rModal());if(cfm)h+=rCfm();if(ddPrompt)h+=rDD();if(rcvPrompt)h+=rRcv();if(reqPrompt)h+=rReqMet();if(depositPrompt)h+=rDepositRecord();if(closePrompt)h+=rClose();if(overwritePrompt)h+=rOverwrite();if(matchPickerPrompt)h+=rMatchPicker();if(replacementPickerPrompt)h+=rReplacementPicker();if(timerEditModal)h+=rTimerEdit();if(dpEditor)h+=rDpEditor();if(timerChoicePrompt)h+=rTimerChoicePrompt();
   if(undoState)h+='<div class="undo-bar"><span>'+esc(undoState.undoLabel||('Change saved for '+undoState.bank+' — Undo restores everything for 60 seconds.'))+'</span><button onclick="undoClose()">Undo</button></div>';
   const root=document.getElementById('app');
   const keptSearch=!!searchFocus&&btRenderWithConnectedSearch(root,h,focusedBeforeRender);
@@ -6024,7 +6027,7 @@ function replacementAccountCard(e){
 function rOverwrite(){
   if(!overwritePrompt)return'';
   const p=overwritePrompt,ex=p.existingEntry,isHistory=!isActiveEntry(ex);
-  let h='<div class="cbg" onclick="overwritePrompt=null;R()"><div class="ow-box replacement-dialog" role="dialog" aria-modal="true" aria-labelledby="replacement-confirm-title" onclick="event.stopPropagation()">';
+  let h='<div class="cbg" onclick="window.btVerifiedImportCancel?.();overwritePrompt=null;R()"><div class="ow-box replacement-dialog" role="dialog" aria-modal="true" aria-labelledby="replacement-confirm-title" onclick="event.stopPropagation()">';
   h+='<h3 id="replacement-confirm-title">'+(p.removeEntryId?'Replace and remove duplicate?':isHistory?'Start a new cycle?':'Replace this account?')+'</h3>';
   h+='<div class="sub">'+(p.removeEntryId?'Replace the account below and remove the duplicate you were editing.':isHistory?'Use your new offer details for this account. The previous cycle will be retained in its history.':'Replace the account below with your new offer details. Review the existing account before confirming.')+'</div>';
   h+=replacementAccountCard(ex);
@@ -6033,7 +6036,7 @@ function rOverwrite(){
   h+='<button type="button" class="btn-p" onclick="doOverwrite()">'+(isHistory?'Start new cycle':'Confirm replacement')+'</button>';
   h+='<button type="button" class="btn-s" onclick="doOpenExisting()">View existing account</button>';
   h+='<button type="button" class="btn-s" onclick="doAddNew()">Add separate account</button>';
-  h+='<button type="button" class="replacement-back" onclick="overwritePrompt=null;R()">Cancel</button>';
+  h+='<button type="button" class="replacement-back" onclick="window.btVerifiedImportCancel?.();overwritePrompt=null;R()">Cancel</button>';
   return h+'</div></div></div>';
 }
 function rMatchPicker(){
@@ -6048,7 +6051,7 @@ function rMatchPicker(){
 function rReplacementPicker(){
   if(!replacementPickerPrompt)return'';
   const p=replacementPickerPrompt,selected=p.selectedId||p.candidates[0]?.id||'';
-  let h='<div class="cbg" onclick="replacementPickerPrompt=null;R()"><div class="ow-box replacement-dialog" role="dialog" aria-modal="true" aria-labelledby="replacement-picker-title" onclick="event.stopPropagation()">';
+  let h='<div class="cbg" onclick="window.btVerifiedImportCancel?.();replacementPickerPrompt=null;R()"><div class="ow-box replacement-dialog" role="dialog" aria-modal="true" aria-labelledby="replacement-picker-title" onclick="event.stopPropagation()">';
   h+='<h3 id="replacement-picker-title">Replace an old entry?</h3><div class="sub">'+(p.currentId?'Choose the account to replace. The duplicate you were editing will be removed after confirmation.':'Choose the account for your new offer. Review the replacement before saving.')+'</div>';
   h+='<fieldset class="replacement-options"><legend>Matching account'+(p.candidates.length===1?'':'s')+'</legend>';
   p.candidates.forEach(c=>{
@@ -6060,11 +6063,11 @@ function rReplacementPicker(){
   return h+'</div></div></div>';
 }
 function rAnalyzer(){let h='<div class="bt3651-terms-review"><div class="bt3651-tool-head"><div><h2>Review promo terms</h2><p>Paste the full offer terms to review the requirements.</p></div><button type="button" class="bt3651-tool-close" aria-label="Close promo terms" onclick="closeTrackerTool(\'promo-terms\')">×</button></div><label class="bt3651-input-label" for="az_input">Offer terms</label><textarea id="az_input" class="bt3651-terms-input" oninput="analyzerText=this.value" placeholder="Paste the promotion terms and conditions…">'+esc(analyzerText)+'</textarea><div class="bt3651-tool-actions"><button type="button" class="bt360-secondary" onclick="closeTrackerTool(\'promo-terms\')">Close</button><button type="button" class="bt360-primary" onclick="runMainAnalyze()">Review terms</button></div>';if(analyzerResult){const r=analyzerResult;h+='<div style="margin-top:8px">';if(r.notesForTracker){h+='<div class="tc-box" style="padding:12px;border-radius:12px"><div class="tc-body" style="font-size:13px;line-height:1.8">'+highlightTC(r.notesForTracker)+'</div></div>'}else{h+='<div style="padding:12px;background:var(--bg);border-radius:12px;font-size:13px;line-height:1.8">';if(r.bonusAmount)h+='<div>* Bonus: '+esc(r.bonusAmount)+'</div>';if(r.ddAmount)h+='<div>* DD: '+esc(r.ddAmount)+(r.ddCount?' (x'+r.ddCount+')':'')+'</div>';if(r.debitTxns)h+='<div>* Debit Txns: '+esc(r.debitTxns)+'</div>';if(r.timeline)h+='<div>* Timeline: '+esc(r.timeline)+'</div>';if(r.monthlyFee)h+='<div>* Monthly Fee: '+esc(r.monthlyFee)+'</div>';if(r.promoCode)h+='<div>* Promo: '+esc(r.promoCode)+'</div>';if(r.churnRule)h+='<div>* Churn: '+esc(r.churnRule)+'</div>';if(r.earlyCloseFee)h+='<div>* Close Fee: '+esc(r.earlyCloseFee)+'</div>';h+='</div>'}h+='<button class="btn-p" style="margin-top:8px;font-size:13px;padding:12px" onclick="fillFromAI()">\u2B07 Review & Create Entry</button>';h+='</div>'}h+='</div>';return h}
-function openAdd(){resetModalValidation();modal={bank:'',accountType:'unknown',bonus:0,churn:'',churnable:null,churnability:'',churnReason:'',churnDecisionSource:'',opened:'',closed:'',bonusRecd:'',reqMet:'',notes:'',analyzedTC:'',minHoldDays:0,earlyCloseFee:null,closeFeeCountdownDays:'',dataPoint:'',reqDays:0,referralBonus:0,checklist:[],phoneNum:'',feeChecked:false,monthlyFeeYNText:'',promoCodeText:'',avoidMonthlyFeeText:'',eligibilityText:'',expirationDateText:'',requiredDaysText:'',completeBonusText:'',earlyTerminationFeeText:'',fundedDays:0,fundingAmount:0,fundingAmountText:'',payoutTimingText:'',customTimers:[],analysis:null,analyzerHistory:[],history:[]};overwritePrompt=null;matchPickerPrompt=null;replacementPickerPrompt=null;showInlineAZ=false;inlineResult=null;R()}
+function openAdd(){window.btVerifiedImportCancel?.();resetModalValidation();modal={bank:'',accountType:'unknown',bonus:0,churn:'',churnable:null,churnability:'',churnReason:'',churnDecisionSource:'',opened:'',closed:'',bonusRecd:'',reqMet:'',notes:'',analyzedTC:'',minHoldDays:0,earlyCloseFee:null,closeFeeCountdownDays:'',dataPoint:'',reqDays:0,referralBonus:0,checklist:[],phoneNum:'',feeChecked:false,monthlyFeeYNText:'',promoCodeText:'',avoidMonthlyFeeText:'',eligibilityText:'',expirationDateText:'',requiredDaysText:'',completeBonusText:'',earlyTerminationFeeText:'',fundedDays:0,fundingAmount:0,fundingAmountText:'',payoutTimingText:'',customTimers:[],analysis:null,analyzerHistory:[],history:[]};overwritePrompt=null;matchPickerPrompt=null;replacementPickerPrompt=null;showInlineAZ=false;inlineResult=null;R()}
 try{window.openAdd=openAdd}catch{}
 function formatAnalyzedBankName(name,isBiz){let bank=(name||'').trim();if(!bank)return isBiz?'Biz':'';bank=bank.replace(/\s+/g,' ').trim();if(isBiz){if(/\bbiz\b/i.test(bank))return bank;if(/\bbusiness\b/i.test(bank))return bank.replace(/\bbusiness\b/i,'Biz').replace(/\s+/g,' ').trim();return bank+' Biz'}return bank}
 function openEdit(id){const e=entries.find(x=>x.id===id);if(e){resetModalValidation();modal={...e,analysis:e.analysis||null,analyzerHistory:normalizeAnalyzerHistoryList(e.analyzerHistory),history:normalizeEntryHistoryList(e.history),analyzedTC:e.analyzedTC||'',requiredDaysText:e.requiredDaysText||(e.reqDays>0?String(e.reqDays):''),earlyTerminationFeeText:e.earlyTerminationFeeText||(e.earlyCloseFee>0?String(e.earlyCloseFee):''),closeFeeCountdownDays:closeHoldDisplayValue(e),_manualReplaceTarget:'',_edit:true};showInlineAZ=false;inlineResult=null;R()}}
-function closeModal(){resetModalValidation();modal=null;showInlineAZ=false;inlineResult=null;R()}
+function closeModal(){if(!entrySaveBusy&&!replacementPickerPrompt&&!overwritePrompt)window.btVerifiedImportCancel?.();resetModalValidation();modal=null;showInlineAZ=false;inlineResult=null;R()}
 function clearFields(){if(!modal)return;modal.accountType='personal';delete modal.productType;['bonus','churn','churnability','churnReason','churnDecisionSource','opened','closed','bonusRecd','reqMet','dataPoint','notes','phoneNum','monthlyFeeYNText','promoCodeText','avoidMonthlyFeeText','completeBonusText','earlyTerminationFeeText','eligibilityText','expirationDateText','requiredDaysText','closeFeeCountdownDays'].forEach(k=>{modal[k]=''});modal.customTimers=[];['reqDays','minHoldDays','earlyCloseFee','referralBonus'].forEach(k=>{modal[k]=0});modal.bonus=0;modal.churnable=null;modal.feeChecked=false;R()}
 function parseCloseFeeAmount(text){const raw=String(text||'').trim();if(!raw)return 0;if(/^(none|no|n\/a)$/i.test(raw))return 0;const m=raw.match(/\$?([\d,]+(?:\.\d+)?)/);return m?parseInt(String(m[1]).replace(/,/g,''),10)||0:0}
 function parseRequirementDaysText(v){
@@ -6251,6 +6254,7 @@ function collectModalEntryData(){
 function saveEntry(){
   const d=collectModalEntryData();
   if(!d)return false;
+  if(modal._verifiedLink&&window.btVerifiedImportCheck?.(d)===false){alert('Reviewed terms changed during save projection. No entry was saved; use the regular JSON review.');return false;}
   const financial=window.BTFinancialRules?.validate(d);
   if(d.schemaVersion===3&&!d.financialRules||financial&&!financial.ok)return modalError('general','Financial rules need verification before saving. '+(financial?.issues.map(x=>x.message).join(' ')||'Structured rules are missing.'))
   if(!modal._edit){
@@ -6273,7 +6277,9 @@ function saveEntry(){
   entries=sortE(entries);
   if(!saveEntriesStrict(entries)){entries=beforeEntries;return false}
   if(savedEntry){syncProfileEventsFromEntry(savedEntry);refreshSavedReqFromEntry(savedEntry);learnAnalyzerMemoryFromEntry(savedEntry);saveTermsArchiveForNewCycle(savedEntry,modal._edit?'updated-enrolled-terms':modal._entryFileImport?'verified-json-new-cycle':'new-cycle')}
+  const verifiedLinkSave=!!modal._verifiedLink;
   closeModal();
+  if(verifiedLinkSave)window.btVerifiedImportSaved?.(savedEntry);
   return true;
   }catch(error){
     try{window.BTPersistence.rollback(localStorage,beforeStorage);}catch(rollbackError){alert('Save recovery needs attention. Keep this page open and export a backup.');}
@@ -6371,6 +6377,7 @@ function doOverwrite(){
   if(!overwritePrompt)return;
   const p=overwritePrompt;
   const d=p.newData||{};
+  if(window.btVerifiedImportReplacementCheck?.(normalizeNewCycleData(d,p.existingEntry))===false){alert('Saved records or terms changed. Nothing was replaced; reopen the verified link.');return;}
   const removeId=p.removeEntryId&&p.removeEntryId!==p.existingEntry.id?p.removeEntryId:'';
   let savedId=p.existingEntry.id;
   entries=entries.filter(e=>!removeId||e.id!==removeId).map(e=>{
@@ -6388,16 +6395,19 @@ function doOverwrite(){
   if(saved){syncProfileEventsFromEntry(saved);refreshSavedReqFromEntry(saved);learnAnalyzerMemoryFromEntry(saved);saveTermsArchiveForNewCycle(saved,'replacement-cycle')}
   overwritePrompt=null;modal=null;expanded=savedId;tab='tracker';search='';showInlineAZ=false;inlineResult=null;
   R();
+  window.btVerifiedImportSaved?.(saved);
 }
 function doAddNew(){
   if(!overwritePrompt)return;
   const p=overwritePrompt;
   const d={...p.newData};
   const next=assignEntryIdForCreate({...d,checklist:[],customTimers:normalizeTimerList(d.customTimers||[]),feeChecked:false});
+  if(window.btVerifiedImportReplacementCheck?.(next)===false){alert('Saved records or terms changed. Nothing was imported; reopen the verified link.');return;}
   entries.push(next);entries=sortE(entries);sv(SK,entries);
   syncProfileEventsFromEntry(next);refreshSavedReqFromEntry(next);learnAnalyzerMemoryFromEntry(next);saveTermsArchiveForNewCycle(next,'new-separate-cycle');
   overwritePrompt=null;modal=null;expanded=next.id;tab='tracker';search='';showInlineAZ=false;inlineResult=null;
   R();
+  window.btVerifiedImportSaved?.(next);
 }
 function getBackupStorageKeys(){return[SK,TK,DD_KEY,REQ_KEY,OFFER_HIST_KEY,TC_ARCHIVE_KEY,PHONE_KEY,DP_USER_KEY,COMMUNITY_DP_KEY,COMMUNITY_DP_SEED_KEY,PROFILE_EVT_KEY,BK_KEY,ANALYZER_MEMORY_KEY,ANALYZER_TRAINING_KEY,ANALYZER_RULES_KEY,'bt_hosting_usage_settings_v1','bt_tc_entry_sources_v3','bt_credit_cards_v1']}
 function parseBackupStorageValue(raw){try{return JSON.parse(raw)}catch{return raw}}

@@ -1459,3 +1459,31 @@ body:has(.bt3652-add-dock) .app>.undo-bar{margin-bottom:0}
 .bt-record-review-actions>button{min-height:44px;flex:1 1 120px;min-width:0;padding:8px;border:1px solid #786344;border-radius:8px;background:#29251D;color:#F0D6A8;line-height:1.3;font-size:12px;font-weight:650;overflow-wrap:anywhere;white-space:normal;cursor:pointer}
 .bt-record-review>summary:focus-visible,.bt-record-review-actions>button:focus-visible{outline:2px solid #F3D6A0;outline-offset:-2px}
 .bt-record-history-notes>summary{cursor:pointer;min-height:44px;padding:11px 7px;box-sizing:border-box;font-size:12px;color:#D8C6AB}
+
+
+/* Compact source-backed import review and saved receipt. Long terms wrap, never truncate. */
+.bt-vimport{width:min(100%,640px);max-width:calc(100vw - 16px);max-height:calc(100dvh - 24px);overflow:auto;background:var(--card,#fff);color:var(--text,#0f172a);border:1px solid var(--border,#dbe3ec);border-radius:14px;padding:12px;box-sizing:border-box}
+.bt-vimport::backdrop{background:#0f172a80}
+.bt-vimport-head{display:grid;gap:2px;margin-bottom:8px}
+.bt-vimport-head>b{font-size:18px}.bt-vimport-head>span{font-size:16px;font-weight:700}.bt-vimport-head>small{font-size:11px;color:var(--muted,#64748b)}
+.bt-vimport-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.bt-vimport-grid>div{border:1px solid var(--border,#dbe3ec);border-radius:8px;padding:5px;min-width:0;overflow-wrap:anywhere}
+.bt-vimport-grid b{font-size:11px;line-height:1.2;display:block;color:var(--muted,#64748b);margin-bottom:2px}
+.bt-vimport-grid span{font-size:12px;line-height:1.3;display:block}
+.bt-vimport details{margin-top:8px;font-size:12px}.bt-vimport pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+.bt-vimport-note{font-size:11px;margin:6px 0;color:var(--muted,#64748b)}
+.bt-vimport-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.bt-vimport-actions button{min-height:44px;border:1px solid #94a3b8;border-radius:9px;background:transparent;color:inherit;font-weight:700;font-size:13px}
+.bt-vimport-actions button:last-child{background:#2563eb;color:white;border-color:#2563eb}
+
+/* On phones align facts as a table: short rows use less space, long rows
+   expand without clipping, tiny text, or side-by-side vertical blank space. */
+@media(max-width:640px){
+ .bt-vimport-grid{grid-template-columns:1fr;gap:1px}
+ .bt-vimport-grid>div{display:grid;grid-template-columns:minmax(88px,32%) minmax(0,1fr);gap:6px;align-items:start;border-radius:5px;padding:2px 5px}
+ .bt-vimport-grid b{margin:0;font-size:11px;line-height:1.3}
+ .bt-vimport-grid span{font-size:12px;line-height:1.3}
+}
+
+.bt-vimport-review-actions{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr) minmax(0,1fr)}
+.bt-vimport-review-actions button{padding:4px;line-height:1.2}
