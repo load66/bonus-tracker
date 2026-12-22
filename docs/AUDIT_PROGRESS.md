@@ -6,6 +6,8 @@ Public-safe fields only: versions, commit hashes, PR links, sanitized issue titl
 
 ## Handoff
 
+- v3.8.47: bounded local verified entry transport, strict preflight and immediate fragment removal, explicit add and existing replacement review, repeated-cycle guard, twelve-category review and persisted receipt, full local summary and legacy JSON/HTML fallback. Require all unit, Chromium/WebKit and live deployment verification.
+
 - v3.8.46: mobile search retains live input nodes during compatible renders; native history captures outgoing query, scroll, and disclosure state without new history or data writes. Restores skip stale DOM capture. Tracker-only metrics calculation and accessible phone search. Optional historical closed-cycle dates are separated from actionable missing anchors and review warnings. Require full unit/browser, and live deployment verification.
 
 - v3.8.45: snapshot-first v12 portable backups, strict manifest and known-key shape validation, logical-copy reconciliation before user confirmation or safety operations, v10/v11 file compatibility, exact allowlisted storage transactions, honest inaccessible-storage handling and inactive historical record preservation. Legacy backup helpers exclude device credentials, private tax profiles and unknown keys and use canonical file actions. Require full unit/browser and live deployment verification.

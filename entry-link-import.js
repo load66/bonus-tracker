@@ -1,7 +1,10 @@
 /* BonusTracker v3.4.74 — strict verified JSON import with professional in-app review and conditional multi-rule churn. */
 (function(){
   'use strict';
-  const VER='3.4.74';
+  const VER='3.8.47';
+  const LINK_LIMIT=24000;
+  const LINK_VERSION='v1.';
+  const fileLimit=2000000;
   const HASH_KEY='btadd=';
   const ALLOWED=[
     'bank','accountType','bonus','churn','churnable','churnability','churnBasis','churnBufferDays','churnReason','sourceEligibilityBasis','churnTrackingPolicy','churnDecisionSource','churnDecisionConfidence','churnDecisionConfirmedAt','churnPeriodValue','churnPeriodUnit','eligibilityRules','couponEnrollmentDate','offerEnrollmentDate','closedWithNegativeBalance','eligibilityScope','eligibilityEvidenceText','eligibilityAnchorEvidenceText','eligibilityEvidenceSource','eligibilityVerified','eligibilityVerifiedAt','eligibilityVerificationStatus','eligibilityVerificationReason','currentCustomerExcluded','currentCustomerEvidenceText','mustCloseBeforeReapply','reapplicationAction','promoSourceUrl','feeScheduleSourceUrl','termsVerifiedAt','schemaVersion','tcSourceRaw','tcSourceId','tcSourceUpdatedAt',
@@ -11,15 +14,42 @@
     'eligibilityText','expirationDateText','requiredDaysText','closeRuleBasis','closeBufferDays','closeRuleText','closeRestrictionType','monthlyFeeChecked','customTimers',
     'analysis','analyzerHistory','history','financialRules','feeScheduleRaw'
   ];
-  let hashHandled=false;
 
-  function decode(raw){
-    let s=String(raw||'').replace(/-/g,'+').replace(/_/g,'/');
+
+  function decode(raw,limit=LINK_LIMIT){
+    if(typeof raw!=='string'||!raw.length||raw.length>limit||!(/^[A-Za-z0-9_-]+$/).test(raw)||raw.length%4===1)throw Error('Invalid or oversized import link. Use the JSON entry file instead.');
+    let s=raw.replace(/-/g,'+').replace(/_/g,'/');
     while(s.length%4)s+='=';
     const bin=atob(s);
     const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
-    const txt=typeof TextDecoder!=='undefined'?new TextDecoder().decode(bytes):decodeURIComponent(escape(bin));
+    const txt=typeof TextDecoder==='function'?new TextDecoder('utf-8',{fatal:true}).decode(bytes):decodeURIComponent(Array.from(bytes,b=>'%'+b.toString(16).padStart(2,'0')).join(''));
     return JSON.parse(txt);
+  }
+  function strictLinkPayload(raw){
+    if(!raw.startsWith(LINK_VERSION))throw Error('Unsupported import link version.');
+    const p=decode(raw.slice(LINK_VERSION.length));
+    const object=x=>x&&typeof x==='object'&&!Array.isArray(x);
+    if(!object(p)||p.kind!=='BonusTrackerEntry'||p.schemaVersion!==3||!object(p.entry)||!object(p.verification)||Object.keys(p).some(k=>!['kind','schemaVersion','entry','verification'].includes(k)))throw Error('Verified links require the strict BonusTrackerEntry schema 3 envelope.');
+    if(Object.keys(p.verification).some(k=>!['promoSourceUrl','feeScheduleSourceUrl','termsVerifiedAt'].includes(k)))throw Error('Unsupported source verification fields.');
+    const scan=(v,depth=0)=>{
+      if(depth>20)throw Error('Import fields nested too deeply.');
+      if(v&&typeof v==='object')for(const k of Object.keys(v)){
+        if(['__proto__','constructor','prototype'].includes(k))throw Error('Unsafe import field.');
+        scan(v[k],depth+1);
+      }
+    };scan(p);
+    const e=p.entry;
+    for(const key of ['promoSourceUrl','feeScheduleSourceUrl','termsVerifiedAt'])if(e[key]!==undefined&&e[key]!==p.verification[key])throw Error('Entry and envelope source verification conflict.');
+    if(e.verification!==undefined)throw Error('Only envelope verification fields are allowed in the verified link.');
+    for(const key of ['reqMet','bonusRecd','closed','notes','phoneNum','analysis','analyzerHistory','history','closedWithNegativeBalance','feeChecked','monthlyFeeChecked']){
+      if(e[key]!==undefined&&e[key]!==null&&e[key]!==''&&e[key]!==false&&!(Array.isArray(e[key])&&!e[key].length))throw Error('One-tap links are new account terms only; private history and later account events need the file workflow.');
+    }
+    if(!['personal','business'].includes(e.accountType)||typeof e.bonus!=='number'||!Number.isFinite(e.bonus)||e.bonus<=0)throw Error('Exact account type and selected reward are required.');
+    for(const key of ['opened','couponEnrollmentDate','offerEnrollmentDate'])if(key==='opened'||e[key]){
+      const d=e[key];
+      if(typeof d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d)||!Number.isFinite(+new Date(d+'T00:00:00Z'))||new Date(d+'T00:00:00Z').toISOString().slice(0,10)!==d||d>(typeof td==='function'?td():new Date().toISOString().slice(0,10)))throw Error('Use confirmed actual opening/enrollment dates, not future projections.');
+    }
+    return p;
   }
   function cleanPayload(p){
     const envelope=(p&&typeof p==='object'&&!Array.isArray(p))?p:{};
@@ -93,8 +123,8 @@
   }
   function extractHashPayload(text){
     const raw=String(text||'');
-    const m=raw.match(/#btadd=([A-Za-z0-9_-]+)/i);
-    return m?decode(m[1]):null;
+    const m=raw.match(/#btadd=([A-Za-z0-9_.-]+)/i);
+    return m?(m[1].startsWith(LINK_VERSION)?strictLinkPayload(m[1]):decode(m[1],fileLimit)):null;
   }
   function readEntryFilePayload(text){
     const raw=String(text||'').trim();
@@ -111,7 +141,7 @@
     return out;
   }
   function clearHash(){
-    try{history.replaceState(null,'',location.pathname+location.search)}catch{try{location.hash=''}catch{}}
+    try{history.replaceState(history.state,'',location.pathname+location.search)}catch{try{location.hash=''}catch{}}
   }
   function stageEntryForReview(payload,source='entry-file',fileName=''){
     const next=validatePayload(payload);
@@ -127,6 +157,7 @@
     modal._entryFileImport=true;
     modal._entryFileName=String(fileName||next._importFileName||'').trim();
     modal.importSource=source;
+    if(source==='verified-link'){modal._verifiedLink=true;reviewStorage=localStorage.getItem(SK);window.btVerifiedLinkPending=true;}
     modal.importedAt=typeof td==='function'?td():new Date().toISOString().slice(0,10);
     // A generated/imported file may carry fee facts, but "Checked" is a user verification action.
     // Always require the user to confirm the monthly-fee review in the New Entry screen.
@@ -166,7 +197,9 @@
   }
   async function importEntryFile(file){
     if(!file)throw new Error('No file selected.');
+    if(file.size>fileLimit)throw Error('Entry file exceeds the 2 MB limit.');
     const text=await readFileText(file);
+    if(text.length>fileLimit)throw Error('Entry file exceeds the 2 MB limit.');
     const payload=parseEntryFileText(text,file.name||'');
     if(!(await confirmImportReview(payload,'entry-file')))return{status:'cancelled'};
     // Revalidate the original external data, not the normalized preview with runtime-only metadata.
@@ -205,17 +238,113 @@
     note.textContent='Strict import: the file must contain T&C-backed churn eligibility before it can open as a New Entry. Existing churn records still use the normal Replace Old Entry flow.';
     btn.insertAdjacentElement('afterend',note);
   }
+  // A single local projection of the validated terms; source text remains authoritative.
+  const U='Not specified in saved terms';
+  const txt=v=>typeof v==='string'&&v.trim()?v.trim():'';
+  const join=parts=>parts.filter(Boolean).join(' · ')||U;
+  const amount=n=>typeof n==='number'?'$'+n.toLocaleString('en-US'):U;
+  const deadline=t=>t?String(t.value)+' '+t.unit+' from '+t.basis:'';
+  function requirement(r){
+    return join([txt(r.text),deadline(r.timing)]);
+  }
+  function summaryRows(e){
+    const f=e.financialRules||{},accounts=f.accounts||[],req=f.requirements||[];
+    const primary=accounts.find(a=>a.role==='primary');
+    const kind=k=>req.filter(r=>k.includes(r.kind)).map(requirement).join('; ');
+    const summary=window.BTFinancialRules?.summarize(e)||{};
+    const elig=(e.eligibilityRules||[]).map(r=>join([txt(r.evidenceText),r.periodValue&&r.periodUnit?r.periodValue+' '+r.periodUnit+' from '+r.basis:'',txt(r.scope)])).join('; ');
+    return [
+      ['Bank / product / reward',join([e.bank,primary?.label,e.accountType,amount(e.bonus),e.promoCodeText?'Code: '+e.promoCodeText:'Code: '+U])],
+      ['Expiry / geography / targeting',join([txt(e.expirationDateText),txt(e.eligibilityText)])],
+      ['Prior accounts / bonuses',join([elig,txt(e.currentCustomerEvidenceText),txt(e.eligibilityScope)])],
+      ['Opening deposit / deadline',join([txt(e.fundingAmountText),e.fundedDays?e.fundedDays+' days (see terms)':'',kind(['new-money']),...(summary.minimums||[])])],
+      ['Direct deposits',kind(['direct-deposit'])||U],
+      ['Balance / maintenance period',kind(['balance-hold'])||U],
+      ['Other activity',kind(['transactions','enrollment','relationship','other'])||U],
+      ['Fees / waivers / companion',join([...(summary.fees||[]),...(summary.waivers||[])])],
+      ['Payout timing / trigger',join([txt(f.payout?.text),txt(e.payoutTimingText)!==txt(f.payout?.text)?txt(e.payoutTimingText):''])],
+      ['Keep open / clawback',join([txt(f.closure?.text),txt(e.closeRuleText)!==txt(f.closure?.text)?txt(e.closeRuleText):''])],
+      ['Repeat eligibility anchors',join([e.churnability,...(e.eligibilityRules||[]).map(r=>join([r.periodValue&&r.periodUnit?r.periodValue+' '+r.periodUnit+' from '+r.basis:'',txt(r.scope)])),txt(e.reapplicationAction)])],
+      ['Official terms / fee sources',join([e.termsVerifiedAt,sourceDomain(e.promoSourceUrl),sourceDomain(e.feeScheduleSourceUrl)])]
+    ];
+  }
+  function sourceDomain(url){try{return new URL(url).hostname}catch{return U}}
+  const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function fullSummary(e){
+    return summaryRows(e).map(([k,v])=>k+': '+v).join('\n\n')+'\n\nConfirmed opening: '+e.opened+'\nPromotion source: '+(e.promoSourceUrl||U)+'\nFee schedule: '+(e.feeScheduleSourceUrl||U)+'\n\nStructured rules (exact saved data)\n'+JSON.stringify(e.financialRules,null,2)+'\n\nEligibility rules\n'+JSON.stringify(e.eligibilityRules,null,2)+'\n\nOriginal promotion terms\n'+(e.tcSourceRaw||U)+'\n\nOriginal fee schedule\n'+(e.feeScheduleRaw||U);
+  }
+  function downloadSummary(e){
+    const url=URL.createObjectURL(new Blob([fullSummary(e)],{type:'text/plain;charset=utf-8'}));
+    const a=document.createElement('a');a.href=url;a.download='BonusTracker-verified-terms.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  function content(e,receipt){
+    return '<div class="bt-vimport-head"><b>'+escape(receipt?'Saved entry receipt':'Review verified bonus')+'</b><span>'+escape(e.bank)+' · '+escape(amount(e.bonus))+'</span><small>Opened '+escape(e.opened)+' · '+(receipt?'Read from saved record':'No changes until you add')+'</small></div>'+
+      '<div class="bt-vimport-grid">'+summaryRows(e).map(([k,v])=>'<div><b>'+escape(k)+'</b><span>'+escape(v)+'</span></div>').join('')+'</div>'+
+      '<details><summary>Full original terms &amp; sources</summary><pre>'+escape(fullSummary(e))+'</pre></details><p class="bt-vimport-note">Source-backed terms are not confirmation of personal eligibility or completed requirements.</p>';
+  }
+  function duplicate(e){
+    if(typeof entries==='undefined'||typeof replacementIdentityCompatible!=='function')return false;
+    let stored;try{stored=JSON.parse(localStorage.getItem(SK)||'[]');if(!Array.isArray(stored))throw Error();}catch{return true}
+    return [...entries,...stored].some(old=>[old,...(old.previousCycles||[]).map(c=>({...c,bank:c.bank||old.bank,accountType:c.accountType||old.accountType}))].some(c=>c.opened===e.opened&&replacementIdentityCompatible(e,c)));
+  }
+  let pending=null,reviewStorage=null;
+  function unchanged(){try{return localStorage.getItem(SK)===reviewStorage}catch{return false}}
+  function persisted(id){
+    try{const rows=JSON.parse(localStorage.getItem(SK)||'[]');return rows.find(e=>e.id===id)||null}catch{return null}
+  }
+  function sameTerms(a,b){
+    return ['bank','accountType','bonus','opened','financialRules','eligibilityRules','tcSourceRaw','feeScheduleRaw','promoSourceUrl','feeScheduleSourceUrl','termsVerifiedAt'].every(k=>JSON.stringify(a[k])===JSON.stringify(b[k]))&&['couponEnrollmentDate','offerEnrollmentDate','promoCodeText','fundingAmountText','payoutTimingText','expirationDateText','requiredDaysText','completeBonusText','eligibilityText','closeRuleText','monthlyFeeWaiverText'].every(k=>txt(a[k])===txt(b[k]));
+  }
+  function saved(e){
+    if(!pending||!e)return;
+    const expected=pending;pending=null;window.btVerifiedLinkPending=false;
+    const actual=persisted(e.id);
+    if(!actual||!sameTerms(actual,expected)){alert('The saved terms do not match the reviewed import. Reopen the record to inspect it; no receipt was issued.');return;}
+    try{showReceipt(e.id)}catch{alert('Entry saved. Reopen the account for its persisted terms receipt.');}
+  }
+  function showReceipt(id){
+    const e=persisted(id);if(!e||e.schemaVersion!==3)return;
+    document.getElementById('bt-verified-receipt')?.remove();
+    const dialog=document.createElement('dialog');
+    dialog.id='bt-verified-receipt';dialog.className='bt-vimport';
+    dialog.innerHTML=content(e,true)+'<div class="bt-vimport-actions"><button type="button" data-download>Download full summary</button><button type="button" data-close>Done</button></div>';
+    dialog.querySelector('[data-download]').onclick=()=>downloadSummary(e);
+    dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+    dialog.addEventListener('close',()=>dialog.remove());document.body.appendChild(dialog);dialog.showModal();
+  }
+  window.btVerifiedImportSummary=summaryRows;
+  window.btVerifiedImportReadLink=raw=>validatePayload(strictLinkPayload(raw));
+  window.btVerifiedImportCheck=(d)=>!!pending&&sameTerms(d,pending)&&!duplicate(d)&&unchanged();
+  window.btVerifiedImportReplacementCheck=(d)=>!pending||(sameTerms(d,pending)&&!duplicate(d)&&unchanged());
+  window.btVerifiedImportSaved=saved;
+  window.btVerifiedImportCancel=()=>{pending=null;reviewStorage=null;window.btVerifiedLinkPending=false};
+  window.btVerifiedImportOpenReceipt=showReceipt;
+  window.btVerifiedImportDownload=()=>{if(modal?._verifiedLink)downloadSummary(modal)};
+  window.btVerifiedImportReview=e=>'<div class="ov"><div class="md bt-vimport" role="dialog" aria-modal="true" aria-label="Review verified bonus">'+content(e,false)+
+    (duplicate(e)?'<p role="alert">This account opening already exists in current or historical records. No duplicate will be created.</p><button type="button" class="btn-s" onclick="closeModal()">Close</button>':
+    '<div class="bt-vimport-actions"><button type="button" onclick="btVerifiedImportDownload()">Download summary</button><button type="button" onclick="btVerifiedImportAdd(this,event)">Add Entry</button></div><button type="button" class="btn-s" onclick="closeModal()">Cancel</button>')+'</div></div>';
+  window.btVerifiedImportAdd=(btn,event)=>{
+    if(!modal?._verifiedLink||duplicate(modal)||!unchanged()){alert('Saved records changed, cannot be read, or this opening already exists. No import was made.');return;}
+    pending=JSON.parse(JSON.stringify(modal));saveEntryFromButton(btn,event);
+  };
   async function runHash(){
-    if(hashHandled)return;
     const h=String(location.hash||'').replace(/^#/,'');
     if(!h.startsWith(HASH_KEY))return;
-    hashHandled=true;
-    try{
-      const payload=validatePayload(decode(h.slice(HASH_KEY.length)));
-      if(!(await confirmImportReview(payload,'one-click-link'))){clearHash();return}
-      stageEntryForReview(decode(h.slice(HASH_KEY.length)),'one-click-link','');
-      clearHash();
-    }catch(err){clearHash();alert('Could not load this bank entry: '+(err&&err.message?err.message:err));}
+    // Remove private payload from the URL before validation, dialogs, or rendering.
+    window.btVerifiedLinkPending=true;clearHash();
+    const load=async()=>{try{
+      const raw=h.slice(HASH_KEY.length);
+      if(raw.startsWith(LINK_VERSION)){
+        const p=strictLinkPayload(raw);
+        stageEntryForReview(p,'verified-link','');
+      }else{
+        const p=decode(raw);
+        const payload=validatePayload(p);
+        if(!(await confirmImportReview(payload,'one-click-link'))){window.btVerifiedLinkPending=false;return;}
+        stageEntryForReview(p,'one-click-link','');window.btVerifiedLinkPending=false;
+      }
+    }catch(err){window.btVerifiedLinkPending=false;alert('Could not load this bank entry: '+(err&&err.message?err.message:err));}};
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load,{once:true});else await load();
   }
 
   window.btAddEntryFromPayload=(payload)=>stageEntryForReview(payload,'payload','');
@@ -226,5 +355,5 @@
   window.btEntryLinkImportVersion=VER;
   if(typeof window.btRegisterPostRender==='function')window.btRegisterPostRender('entry-file-import',injectQuickAddImport);
   injectQuickAddImport();
-  setTimeout(runHash,80);setTimeout(runHash,700);
+  runHash();if(typeof window.addEventListener==='function')window.addEventListener('hashchange',runHash);
 })()

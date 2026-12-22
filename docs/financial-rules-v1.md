@@ -173,3 +173,7 @@ Treat an exact offer clause limiting one stated bonus per member, customer or pe
 ## Applicant actions and minimum standing periods (runtime v3.8.22)
 
 Keep explicit minimum account-open/good-standing periods in the source-backed financial requirements and closure rules. Show these as waiting-period notes, separate from applicant action checkboxes; elapsed time or checked actions never confirms qualification or payout. For an other-kind requirement, recognize only an exact source-backed opening-based calendar-day standing/open period with no amount, transaction count or recurrence. Preserve unsupported conditions as unresolved rather than guessing dates. Name the enrollment service and retain single-deposit minimums versus aggregate deposits. Keep concise action wording separate from raw terms and explanatory warnings. Conditional inactivity charges remain distinct from ordinary monthly maintenance fees and opening share deposits. Existing schema versions and stored records remain unchanged.
+
+## Verified link boundary (v3.8.47)
+
+The versioned one-tap transport uses unchanged schema 3 and this contract. It validates before review/save, projects source-backed terms without a second financial engine, and reads actual persisted terms for the receipt. Full original sources and structured rules remain available for complex offers. No account event or financial eligibility decision is inferred by the transport.
