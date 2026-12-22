@@ -1,5 +1,5 @@
-/* Federal ordinary-income estimate, tax years 2025 and 2026.
- * Sources: IRS Rev. Proc. 2025-32 (2026), IRS 2025/2026 rate and deduction tables.
+/* Federal and Missouri ordinary-income estimates. Federal tax years 2025–2027; MO 2025–2026.
+ * Sources: IRS Rev. Proc. 2025-32 (2026), 2026-35 (2027); Missouri MO-1040 2025/2026 instructions.
  * This is not a Form 1040 liability engine. Never infer personal tax facts.
  */
 (function(root){
@@ -9,7 +9,9 @@
   2025:{standard:{single:15750,mfj:31500,mfs:15750,hoh:23625},
     limits:{single:[11925,48475,103350,197300,250525,626350],mfj:[23850,96950,206700,394600,501050,751600],mfs:[11925,48475,103350,197300,250525,375800],hoh:[17000,64850,103350,197300,250500,626350]}},
   2026:{standard:{single:16100,mfj:32200,mfs:16100,hoh:24150},
-    limits:{single:[12400,50400,105700,201775,256225,640600],mfj:[24800,100800,211400,403550,512450,768700],mfs:[12400,50400,105700,201775,256225,384350],hoh:[17700,67450,105700,201750,256200,640600]}}
+    limits:{single:[12400,50400,105700,201775,256225,640600],mfj:[24800,100800,211400,403550,512450,768700],mfs:[12400,50400,105700,201775,256225,384350],hoh:[17700,67450,105700,201750,256200,640600]}},
+  2027:{standard:{single:16600,mfj:33200,mfs:16600,hoh:24925},
+    limits:{single:[12800,52025,109125,208325,264550,661375],mfj:[25600,104050,218250,416650,529100,793650],mfs:[12800,52025,109125,208325,264550,396825],hoh:[18250,69650,109100,208300,264550,661350]}}
  });
  const STATUS=Object.freeze({single:'Single',mfj:'Married filing jointly',mfs:'Married filing separately',hoh:'Head of household'});
  function money(v){
@@ -74,5 +76,55 @@
     baselineTax:before,federalTax:total,bonusTax:added,marginalRate,withholding,payments,
     balance:delta,standardDeduction:schedule.standard[filingStatus]};
  }
- root.BTFederalTax=Object.freeze({estimate,taxOnOrdinary,years:[2025,2026],status:STATUS});
+ // MO-1040 Section A/B published rate charts. The chart uses whole-dollar
+ // bases, not an invented flat marginal rate; round final tax to dollars.
+ const MO_YEARS=Object.freeze({
+  2025:{limits:[1313,2626,3939,5252,6565,7878,9191],bases:[0,26,59,98,144,197,256]},
+  2026:{limits:[1348,2696,4044,5392,6740,8088,9436],bases:[0,27,61,101,148,202,263]}
+ });
+ const MO_RATES=[.02,.025,.03,.035,.04,.045,.047];
+ function missouriTax(taxableIncome,year){
+  const schedule=MO_YEARS[year],n=money(taxableIncome);
+  if(!schedule||n===null)return null;
+  const taxable=Math.round(n);
+  if(taxable<=schedule.limits[0])return 0;
+  const i=schedule.limits.filter(limit=>taxable>limit).length-1;
+  return Math.round(schedule.bases[i]+(taxable-schedule.limits[i])*MO_RATES[i]+Number.EPSILON);
+ }
+ function moFederalDeduction(agi,federalTax){
+  // MO-1040 lines 11–13: percentage of federal tax LIABILITY, not withholding.
+  const a=Math.round(agi);
+  const rate=a<=25000?.35:a<=50000?.25:a<=100000?.15:a<=125000?.05:0;
+  return {rate,amount:Math.round(Math.min(5000,Math.max(0,federalTax)*rate))};
+ }
+ function estimateMissouri(input){
+  const year=Number(input?.year);
+  if(!MO_YEARS[year])return{ok:false,reason:'unsupported-state-year'};
+  if(input?.stateResidence!=='MO-full-year')return{ok:false,reason:'state-residency'};
+  const f=estimate(input);
+  if(!f.ok)return{ok:false,reason:f.reason};
+  // Combined MO returns compute each spouse's income separately. Do not use
+  // the single-return tax chart on an aggregate joint federal income.
+  if(f.filingStatus==='mfj')return{ok:false,reason:'joint-allocation'};
+  const supplied=input?.stateDeduction;
+  if(!f.usedStandard&&(supplied===''||supplied==null))return{ok:false,reason:'state-deduction-needed'};
+  const deduction=supplied===''||supplied==null?f.standardDeduction:money(supplied);
+  if(deduction===null)return{ok:false,reason:'state-deduction'};
+  const withhold=input?.stateWithholding===''||input?.stateWithholding==null?null:money(input.stateWithholding);
+  const payments=input?.statePayments===''||input?.statePayments==null?0:money(input.statePayments);
+  if((input?.stateWithholding!==''&&input?.stateWithholding!=null&&withhold===null)||payments===null)return{ok:false,reason:'state-prepayments'};
+  const additional=f.filingStatus==='hoh'?1400:0;
+  // Ordinary nonbonus income is an AGI proxy only. Schedule 1-A overtime
+  // deduction is below AGI federally; don't subtract it from Missouri AGI.
+  const baselineAgi=Math.round(f.otherIncome),agi=Math.round(f.otherIncome+f.taxableBonus);
+  const before=moFederalDeduction(baselineAgi,f.baselineTax),after=moFederalDeduction(agi,f.federalTax);
+  const baselineTaxable=Math.max(0,baselineAgi-Math.round(deduction)-additional-before.amount);
+  const taxable=Math.max(0,agi-Math.round(deduction)-additional-after.amount);
+  const baselineTax=missouriTax(baselineTaxable,year),stateTax=missouriTax(taxable,year);
+  if(baselineTax===null||stateTax===null)return{ok:false,reason:'state-income'};
+  return{ok:true,year,agi,baselineAgi,deduction,additional,baselineTaxable,taxable,baselineTax,stateTax,bonusTax:stateTax-baselineTax,
+    federalDeductionBefore:before.amount,federalDeduction:after.amount,federalDeductionRate:after.rate,withholding:withhold,payments,
+    balance:withhold===null?null:Math.round((stateTax-withhold-payments)*100)/100};
+ }
+ root.BTFederalTax=Object.freeze({estimate,taxOnOrdinary,estimateMissouri,missouriTax,years:[2025,2026,2027],missouriYears:[2025,2026],status:STATUS});
 })(typeof window!=='undefined'?window:globalThis);

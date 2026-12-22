@@ -6,6 +6,8 @@ Public-safe fields only: versions, commit hashes, PR links, sanitized issue titl
 
 ## Handoff
 
+- v3.8.38: result-first Tax summary, all qualifying paid receipt cycles independent of list scope, verified federal 2027 and Missouri 2025/2026 schedules, separate estimated incremental tax and balance, explicit opt-in year-specific device-only estimate profiles excluded from backups and exports. Prior pay JSON import retained. Require full unit/browser CI and Pages verification.
+
 - v3.8.37: default read-only hide-known-churn-blockers view; exact bank, audience, explicit product, future date or verified lifetime restriction, conservative new/changed terms and per-variant filtering. Blocked and Cooldown shortcuts override view hiding. Preserve financial history and require full CI and Pages verification.
 
 - v3.8.36: one public bank/product/audience/reward display card with exact-source variants and independent evidence, deadline, fee and scope. Preserve per-source filtering, existing history, and source links; regression for Commerce and HSBC duplicate reports. Require all release checks and Pages verification.
