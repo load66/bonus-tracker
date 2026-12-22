@@ -2369,6 +2369,25 @@ async function exercise(name,engine,url){
     await linkReview.getByRole('button',{name:'Close',exact:true}).click();
     await page.reload();await settleStartup();
     check('reload never replays scrubbed link',await page.evaluate(source=>location.hash===''&&entries.filter(e=>e.bank===source.bank).length===1&&JSON.stringify(entries.find(e=>e.bank===source.bank).financialRules)===JSON.stringify(source.financialRules),linkSource)&&await linkReview.count()===0);
+    // Owner facts correction: local-only link, explicit review, exact current cycle.
+    const factRestore=await page.evaluate(()=>({entries:deepCopy(entries),keys:[...getBackupStorageKeys(),BT_FACT_DEFAULTS_KEY].map(k=>[k,localStorage.getItem(k)]),expanded,tab}));
+    const correction={kind:'BonusTrackerFacts',bank:'Synthetic Fact Bank',accountType:'business',opened:'2025-01-01',closed:'2025-08-01',sameDayEnrollment:true,closedWithNegativeBalance:false,rememberDefaults:true};
+    const correctionHash='#btfix=v1.'+Buffer.from(JSON.stringify(correction),'utf8').toString('base64url');
+    await page.evaluate(p=>{entries=[{id:'SYN-FACT',bank:p.bank,accountType:p.accountType,productType:'checking',opened:p.opened,closed:p.closed,bonus:200,bonusRecd:'2025-03-01',closedWithNegativeBalance:null,notes:'Preserve me',history:[],previousCycles:[],customTimers:[],checklist:[]}];sv(SK,entries);expanded=null;tab='tracker';R()},correction);
+    const factBefore=await page.evaluate(()=>localStorage.getItem(SK));
+    await page.evaluate(hash=>location.hash=hash,correctionHash);
+    await button('Apply confirmed facts').waitFor();
+    check('private facts scrubbed before preview with no writes',await page.evaluate(raw=>location.hash===''&&localStorage.getItem(SK)===raw&&!btFactDefaults().sameDayEnrollment,factBefore));
+    await button('Cancel').click();
+    check('cancel facts leaves record untouched',await page.evaluate(raw=>localStorage.getItem(SK)===raw,factBefore));
+    await page.evaluate(hash=>location.hash=hash,correctionHash);
+    await button('Apply confirmed facts').click();
+    check('confirmed facts exact save, unrelated recorded facts and local defaults retained',await page.evaluate(()=>{const e=entries[0],saved=JSON.parse(localStorage.getItem(SK))[0];return e.offerEnrollmentDate===e.opened&&e.couponEnrollmentDate===e.opened&&e.closedWithNegativeBalance===false&&e.bonus===200&&e.bonusRecd==='2025-03-01'&&e.notes==='Preserve me'&&e.history.length===1&&JSON.stringify(e)===JSON.stringify(saved)&&btFactDefaults().positiveClosure&&!getBackupStorageKeys().includes(BT_FACT_DEFAULTS_KEY)}));
+    const factAfter=await page.evaluate(()=>localStorage.getItem(SK));
+    await page.evaluate(hash=>location.hash=hash,correctionHash);await button('Apply confirmed facts').click();
+    check('correction replay does not duplicate audit history',await page.evaluate(raw=>localStorage.getItem(SK)===raw,factAfter));
+    check('conflicting and ambiguous corrections fail closed',await page.evaluate(p=>{const original=entries;try{entries=[{...original[0],offerEnrollmentDate:'2025-01-02'}];try{btFactCorrectionPlan(p);return false}catch{}entries=[original[0],{...original[0],id:'SYN-FACT-DUP'}];try{btFactCorrectionPlan(p);return false}catch{}entries=[{...original[0],previousCycles:[{...original[0],previousCycles:[]}]}];try{btFactCorrectionPlan(p);return false}catch{}return true;}finally{entries=original}},correction));
+    await page.evaluate(before=>{before.keys.forEach(([k,v])=>{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)});entries=before.entries;expanded=before.expanded;tab=before.tab;cfm=null;R()},factRestore);
     // One complete structured lifecycle with real mobile controls: partial and final
     // payments never overwrite the selected source reward or infer completion.
     const stagedLifecycleBackup=await page.evaluate(()=>({entries:JSON.stringify(entries),keys:getBackupStorageKeys().map(k=>[k,localStorage.getItem(k)]),expanded,tab}));

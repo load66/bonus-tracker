@@ -6,6 +6,8 @@ Public-safe fields only: versions, commit hashes, PR links, sanitized issue titl
 
 ## Handoff
 
+- v3.8.49: exact-cycle device-local owner-confirmed facts link, explicit review, conflict rejection, transactional record preservation and optional remembered event suggestions. Validated on synthetic records; no current offer eligibility inferred. Require complete unit, Chromium/WebKit and live release verification.
+
 - v3.8.48: stage-specific actual opening and requirement confirmations, explicit unresolved-event exceptions, exact partial and final payment receipt ledger with tax/year and historical cycle traceability, explicit correction/void, canonical retention and fee review before normal closure, truthful out-of-order closure, actionable review and unchanged storage keys. Require all unit, Chromium/WebKit and live deployment checks.
 
 - v3.8.47: bounded local verified entry transport, strict preflight and immediate fragment removal, explicit add and existing replacement review, repeated-cycle guard, twelve-category review and persisted receipt, full local summary and legacy JSON/HTML fallback. Require all unit, Chromium/WebKit and live deployment verification.

@@ -5,7 +5,7 @@
   if(root)root.BTCloseRules=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
-  const VERSION='3.8.48';
+  const VERSION='3.8.49';
   const FIXED_TYPES=new Set(['explicit-clawback','minimum-open','manual-fixed']);
   const AUTO_CLOSE_TIMER_RE=/(?:close check after payout|close hold|early-close safety|safe to close)/i;
   const clean=v=>String(v??'').replace(/\s+/g,' ').trim();
