@@ -191,6 +191,8 @@
     h+='<div class="guided-grid">';
     h+=input('Bank name *','bank',e.bank,{placeholder:'e.g. Chase Business'});
     h+=select('Account type','accountType',e.accountType||'personal',[['personal','Personal'],['business','Business']]);
+    h+='<div class="fg"><label for="guided-deposit-product">Deposit product</label><select id="guided-deposit-product" onchange="btModalSet(\'productType\',this.value)">'+['unknown','checking','savings','money-market','combined','certificate','investment'].map(v=>'<option value="'+v+'"'+(entryProductType(e)===v?' selected':'')+'>'+html(accountProductLabel(v))+'</option>').join('')+'</select><small>Use the enrolled product; leave unknown if unsure.</small></div>';
+
     h+=input('Bonus amount $','bonus',e.bonus,{type:'number',placeholder:'400'});
     h+=select('Waiting period before another bonus','churn',e.churn||'',[['','Not saved'],['180','180 days'],['1','1 year'],['2','2 years'],['3','3 years']]);
     h+=dateInput('Opened','opened',e.opened);

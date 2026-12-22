@@ -298,10 +298,9 @@ function eligibleSoon(rows){
   .filter(x=>x.days>0&&x.days<=60).sort((a,b)=>a.days-b.days);
  if(!next.length)return'';
  const heading='<div class="bt360-panel-title bt3719-section-title"><h3>Reopening reviews soon</h3><span class="bt360-subtitle">next 60 days</span><button class="bt360-link" onclick="BT360.goArchive(\'waiting\')">View waiting accounts</button></div>';
- const list='<div class="bt360-list bt3719-soon-list">'+next.map(x=>
-  '<button class="bt360-list-row" onclick="BT360.goArchive(\'waiting\')">'+bankLogo(x.e.bank,true)
-  +'<span class="bt360-grow"><b>'+safe(x.e.bank)+'</b><small>'+safe(date(x.info.eligible))+' · '+safe(x.info.label)+'</small>'+(audience==='all'?kindTag(x.e):'')+'</span>'
-  +'<span class="bt360-chip">'+x.days+' days</span></button>').join('')+'</div>';
+ const list='<div class="bt360-list bt3719-soon-list">'+next.map(x=>{const offer=window.BTBankBonusFeed?.upcomingOfferWindow?.(x.e);return '<button class="bt360-list-row" aria-label="Review offers for '+safe(x.e.bank)+'" onclick="BT360.viewOffers('+arg(typeof normalizeBankFamily==='function'?normalizeBankFamily(x.e.bank):x.e.bank)+')">'+bankLogo(x.e.bank,true)
+  +'<span class="bt360-grow"><b>'+safe(x.e.bank)+'</b><small>'+safe(date(x.info.eligible))+' · '+safe(x.info.label)+'</small>'+(offer?'<small class="radar-window radar-window-'+safe(offer.kind)+'">'+safe(offer.text)+'</small>':'')+(audience==='all'?kindTag(x.e):'')+'</span>'
+  +'<span class="bt360-chip">'+x.days+' days</span></button>'}).join('')+'</div>';
  return '<section class="bt3719-soon">'+heading+list+'</section>';
 }
 function home(rows,year,metrics){if(!window.BTICloudBackup?.isManualBackup?.()&&!usageData&&!usageLoading&&window.BTBonusAuth?.connected?.())setTimeout(()=>refreshUsage(),0);return segments()+usageBanner()+hero(rows,year,metrics)+stages(rows)+tasks(rows)+eligibleSoon(rows)}
