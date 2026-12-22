@@ -355,3 +355,46 @@ console.log('Canonical offer UI passed: compact identity, two safe sources, extr
  assert.deepEqual(Array.from(offersAPI.reviewResults(rows,'cooldown','2027-01-01').visible,x=>x.index),[1]);
  assert.deepEqual(Array.from(offersAPI.reviewResults(rows,'ready','2027-01-01').visible,x=>x.index),[0]);
 }
+
+
+// Regression: the live feed had two HSBC names for the same unverified $3K
+// checking headline. Collapse the display only, preserving both original terms.
+const reportTime=new Date().toISOString();
+const makeReport=(title,bank,region='unknown',opts={})=>({title,bank,product:'checking',region,amount:3000,availability:'unknown',offerKey:bank+'|checking|3000|'+region,
+  url:'https://www.hustlermoneyblog.com/'+bank.replaceAll(' ','-')+'/',publishedAt:reportTime,...opts});
+const hsbcRows=[
+ makeReport('HSBC Premier Checking Bonus: Up to $3,000 Offer (Don’t Delay – Offer Ends Soon)','hsbc premier'),
+ makeReport('HSBC Bank Promotions: Up to $3000 Checking Bonus – December 2026','hsbc bank')
+];
+const reportFeed=priority.validate({schemaVersion:2,checkedAt:reportTime,offers:hsbcRows});
+const rankedReports=priority.prioritize(reportFeed.offers,[],'MO',context);
+const collapsed=priority.collapseDisplayOffers(rankedReports);
+assert.equal(collapsed.length,1,'HSBC alias duplicate must display as one card');
+assert.equal(collapsed[0].links.length,2,'Both original source URLs remain available');
+assert.equal(collapsed[0].relatedHeadlines.length,2);
+assert.equal(collapsed[0].rewardIsUpperBound,true,'Up to wording remains a ceiling');
+assert.equal(collapsed[0].geo.kind,'unknown','Alias grouping cannot invent geographic eligibility');
+assert.equal(reportFeed.offers.length,2,'Original source identity remains intact');
+const variant=(row,extra)=>({...row,...extra});
+for(const extra of [
+ {title:'[Targeted] HSBC Bank Promotions: Up to $3000 Checking Bonus'},
+ {title:'HSBC Bank Promotions: Up to $3000 Business Checking Bonus',product:'business'},
+ {title:'HSBC Bank Promotions: Up to $3000 Savings Bonus',product:'savings'},
+ {title:'HSBC Bank Promotions: Up to $3000 Checking Bonus',expiresAt:'2027-01-01'},
+ {title:'[CA] HSBC Bank Promotions: Up to $3000 Checking Bonus',region:'CA'},
+ {title:'HSBC Bank Promotions: Up to $3500 Checking Bonus',amount:3500},
+ {evidence:smartBonus(3000)}
+]){
+ const candidates=[reportFeed.offers[0],variant(reportFeed.offers[1],extra)];
+ assert.equal(priority.collapseDisplayOffers(priority.prioritize(candidates,[],'MO',context)).length,2,'Distinct or documented offer must remain separate');
+}
+assert.equal(priority.geography({title:'Regional Bank Promotions: $400 Checking Bonus (CA, NV)',region:'CA,NV'},'MO').kind,'outside','Suffix state lists must exclude Missouri');
+assert.equal(priority.geography({title:'Regional Bank Promotions: $400 Checking Bonus (MO, KS)',region:'KS,MO'},'MO').kind,'listed');
+assert.equal(priority.geography({title:'Regional Bank $400 Checking Bonus (Nationwide except MO)',region:'MO'},'MO').kind,'outside','Exclusion cannot become inclusion');
+assert.equal(priority.geography({title:'Regional Bank $400 Checking Bonus (Nationwide except CA)',region:'CA'},'MO').kind,'unknown','Exception cannot imply nationwide eligibility');
+const scopedExamples=[{title:'Regional Bank $400 Checking Bonus (CA, NV)',region:'CA,NV'}, {title:'Unknown Bank $400 Checking Bonus'}, {title:'Regional Bank $300 Checking Bonus (MO, KS)',region:'KS,MO'}].map((o,i)=>({...o,url:'https://example.test/scope'+i,publishedAt:reportTime}));
+assert.equal(priority.prioritize(scopedExamples,[],'MO',context,'area').length,2);
+assert.equal(priority.prioritize(scopedExamples,[],'MO',context,'listed').length,1);
+assert.equal(priority.prioritize(scopedExamples,[],'MO',context,'all').length,3);
+assert.equal(JSON.stringify([...storage]),before,'Dedup and scope filters never persist bank account data');
+console.log('Regional and duplicate offer presentation regression checks passed');
