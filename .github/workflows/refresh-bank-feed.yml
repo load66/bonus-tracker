@@ -3,7 +3,15 @@ name: Publish bank offers every six hours
 on:
   schedule:
     - cron: '23 */6 * * *'
+    # Separate source-index check; stagger from the offer crawler.
+    - cron: '53 12 * * *'
   workflow_dispatch:
+    inputs:
+      task:
+        description: Public snapshot to refresh
+        type: choice
+        options: [offers, community]
+        default: offers
   workflow_run:
     workflows: ['Verify and Deploy BonusTracker']
     types: [completed]
@@ -22,7 +30,7 @@ jobs:
     name: Update and commit canonical bank offers
     if: github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     environment:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
@@ -35,8 +43,10 @@ jobs:
         with:
           python-version: '3.12'
       - name: Regenerate canonical offers from RSS and retained state
+        if: github.event.schedule != '53 12 * * *' && github.event.inputs.task != 'community'
         run: python3 scripts/update-bank-feed.py
       - name: Check official Quick Add pages for unreviewed changes
+        if: github.event.schedule != '53 12 * * *' && github.event.inputs.task != 'community'
         shell: bash
         run: |
           set -euo pipefail
@@ -50,17 +60,20 @@ jobs:
             fi
           fi
           python3 scripts/watch-quick-add-sources.py
+      - name: Refresh bounded public community evidence
+        if: github.event.schedule == '53 12 * * *' || github.event.inputs.task == 'community'
+        run: python3 scripts/refresh-community-evidence.py
       - name: Publish updated offer JSON and public source-change flags to main
         shell: bash
         run: |
           set -euo pipefail
-          if git diff --quiet -- data/bank-bonuses.json data/quick-add-source-monitor.json; then
-            echo "Offer feed and official-source watch unchanged."
+          if git diff --quiet -- data/bank-bonuses.json data/quick-add-source-monitor.json data/community-evidence.json; then
+            echo "Public snapshots unchanged."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/bank-bonuses.json data/quick-add-source-monitor.json
+          git add data/bank-bonuses.json data/quick-add-source-monitor.json data/community-evidence.json
           git commit -m "data: refresh canonical bank offers"
           git pull --rebase origin main
           git push origin HEAD:main
