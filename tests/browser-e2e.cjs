@@ -1588,13 +1588,29 @@ async function exercise(name,engine,url){
         offerKey:bank+'|checking|3000|unknown',publishedAt:now,
         title:i?'HSBC Bank Promotions: Up to $3000 Checking Bonus':'HSBC Premier Checking Bonus: Up to $3,000 Offer',
         url:'https://www.hustlermoneyblog.com/'+bank.replaceAll(' ','-')+'/'}));
+      rows.push(
+        {title:'Commerce Bank Promotions: $1000 Checking, Referral Bonuses (CO, IL, KS, MN, MO, MS, NE, OK, TX)',bank:'commerce bank',product:'checking',amount:1000,region:'CO,IL,KS,MN,MO,MS,NE,OK,TX',offerKey:'commerce-variant-a',expiresAt:'2027-01-05',publishedAt:now,url:'https://www.hustlermoneyblog.com/commerce-bank-promotions/'},
+        {title:'[MO, KS, IL OK, CO] Commerce Bank $1,000 Checking Bonus',bank:'commerce bank',product:'checking',amount:1000,region:'CO,IL,KS,MO,OK',offerKey:'commerce-variant-b',publishedAt:now,url:'https://www.doctorofcredit.com/mo-ks-il-ok-co-commerce-bank-1000-checking-bonus/'}
+      );
       window.fetch=(url,opts)=>String(url).includes('data/bank-bonuses.json')?Promise.resolve(new Response(JSON.stringify({schemaVersion:2,checkedAt:now,offers:rows}),{status:200,headers:{'Content-Type':'application/json'}})):original(url,opts);
       try{await btRefreshBankBonuses()}finally{window.fetch=original}
     });
     await page.locator('.radar-card').filter({hasText:'Hsbc'}).waitFor();
-    check('duplicate HSBC alias reports collapse into one card with both source links',await page.locator('.radar-card').count()===1&&await page.locator('.radar-card .radar-offer-link').count()===2);
-    await page.locator('.radar-offer-original summary').click();
-    check('both duplicate headlines are retained for independent review',await page.locator('.radar-offer-original').innerText().then(t=>t.includes('HSBC Bank Promotions')&&t.includes('HSBC Premier')));
+    const hsbcCard=page.locator('.radar-card').filter({hasText:'Hsbc'});
+    check('duplicate HSBC alias reports collapse into one card with both source links',await hsbcCard.count()===1&&await hsbcCard.locator('.radar-offer-link').count()===2);
+    await hsbcCard.locator('.radar-offer-original summary').click();
+    check('both duplicate headlines are retained for independent review',await hsbcCard.locator('.radar-offer-original').innerText().then(t=>t.includes('HSBC Bank Promotions')&&t.includes('HSBC Premier')));
+    const commerceCard=page.locator('.radar-card').filter({hasText:'Commerce Bank'});
+    check('different Commerce source deadlines appear in one outer card',await commerceCard.count()===1&&await commerceCard.locator('.radar-variant-summary').innerText().then(t=>t.includes('2027-01-05')&&t.includes('Offer deadline not verified')));
+    await commerceCard.locator('.radar-variant-details > summary').click();
+    check('expanded related offer variants preserve distinct source terms and links',await commerceCard.locator('.radar-source-variant').count()===2&&await commerceCard.locator('.radar-offer-link').count()===2&&await commerceCard.locator('.radar-source-variant .radar-window').allInnerTexts().then(t=>t.some(x=>x.includes('2027-01-05'))&&t.some(x=>x.includes('not verified'))));
+    await page.evaluate(()=>R());
+    check('related listing disclosure remains open after rerender',await commerceCard.locator('.radar-variant-details').evaluate(el=>el.open));
+    for(const width of [320,390,430]){
+      await page.setViewportSize({width,height:844});
+      check('related offer group fits '+width+'px',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    }
+    await page.setViewportSize({width:390,height:844});
     await page.evaluate(()=>btRefreshBankBonuses());
     await page.evaluate(()=>{entries=entries.filter(e=>e.id!=='radar-us-bank');sv(SK,entries);R()});await button('Tracker').click();
     check('mobile dashboard scrolls with content',await page.locator('.tracker-overview').evaluate(e=>!!e.closest('.scroll')));

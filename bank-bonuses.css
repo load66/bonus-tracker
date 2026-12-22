@@ -49,3 +49,14 @@
 @media(max-width:330px){.radar-overview{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 .radar-scope-info{font-size:12px;line-height:1.5;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}.radar-scope-info button{min-height:44px}.radar-offer-link{overflow-wrap:anywhere}.radar-offer-original li{overflow-wrap:anywhere;line-height:1.45}
+
+.radar-variant-summary{padding:0;list-style:none;margin:10px 0;color:var(--muted);font-size:12px;line-height:1.5}
+.radar-variant-summary li{padding:7px 0;border-top:1px solid var(--border);display:grid;gap:3px;overflow-wrap:anywhere}
+.radar-variant-summary b{color:var(--text);font-size:12px}
+.radar-variant-details{border-top:1px solid var(--border);padding-top:7px;margin-top:8px}
+.radar-variant-details>summary{color:#abd5ff;cursor:pointer;min-height:44px;padding:12px 0;box-sizing:border-box;font-weight:600;font-size:13px;overflow-wrap:anywhere}
+.radar-source-variant{padding:14px 0;border-top:1px solid var(--border);min-width:0}
+.radar-source-variant h4{font-size:13px;line-height:1.45;margin:0;overflow-wrap:anywhere}
+.radar-source-variant .bt360-offer-title{gap:8px;align-items:flex-start}
+.radar-source-variant .radar-reward{flex-shrink:0}
+@media(max-width:360px){.radar-source-variant .bt360-offer-title{flex-wrap:wrap}.radar-source-variant .bt360-grow{flex-basis:100%;min-width:0}.radar-source-variant .radar-reward{text-align:left}}
