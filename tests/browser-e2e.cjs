@@ -2686,7 +2686,7 @@ async function exercise(name,engine,url){
         tab='tracker';expanded=null;search='';BT360.resetStage();BT360.setRecordReviewOpen(false);BT360.setAudience('all');R();return before;
       });
       const panel=page.locator('.bt-record-review');
-      await panel.locator('summary').click();
+      await panel.locator(':scope > summary').click();
       check('Tracker record review flags only the relevant missing milestone and possible duplicate cycle',
         await panel.locator('[data-record-issue="historical-gap"]').count()===1&&await panel.locator('[data-record-issue="possible-duplicate"]').count()===1&&await panel.locator('[data-record-issue="possible-duplicate"]').innerText().then(t=>!t.includes('Business')));
       check('closed-cycle gaps stay collapsed and excluded from actionable count',await panel.locator('.bt-record-history-notes').evaluate(e=>!e.open)&&await panel.locator(':scope > summary > b').innerText()==='1');
