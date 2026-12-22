@@ -398,3 +398,38 @@ assert.equal(priority.prioritize(scopedExamples,[],'MO',context,'listed').length
 assert.equal(priority.prioritize(scopedExamples,[],'MO',context,'all').length,3);
 assert.equal(JSON.stringify([...storage]),before,'Dedup and scope filters never persist bank account data');
 console.log('Regional and duplicate offer presentation regression checks passed');
+
+// v3.8.36: Commerce has two geographically compatible $1,000 reports,
+// different state lists and expiry wording. Render one outer card, but keep
+// separate source variants, including each deadline and proof.
+const commerce=[
+ {title:'Commerce Bank Promotions: $1000 Checking, Referral Bonuses (CO, IL, KS, MN, MO, MS, NE, OK, TX)',bank:'commerce bank',product:'checking',amount:1000,region:'CO,IL,KS,MN,MO,MS,NE,OK,TX',offerKey:'commerce-1',expiresAt:'2027-01-05',publishedAt:reportTime,url:'https://www.hustlermoneyblog.com/commerce-bank-promotions/'},
+ {title:'[MO, KS, IL OK, CO] Commerce Bank $1,000 Checking Bonus',bank:'commerce bank',product:'checking',amount:1000,region:'CO,IL,KS,MO,OK',offerKey:'commerce-2',publishedAt:reportTime,url:'https://www.doctorofcredit.com/mo-ks-il-ok-co-commerce-bank-1000-checking-bonus/'}
+];
+const commerceFeed=priority.validate({schemaVersion:2,checkedAt:reportTime,offers:commerce});
+const commerceRanked=priority.prioritize(commerceFeed.offers,[],'MO',{...context,today:'2027-01-01'},'area');
+const commerceBefore=JSON.stringify(commerceRanked);
+const exactReports=priority.collapseDisplayOffers(commerceRanked);
+assert.equal(exactReports.length,2,'Different source terms cannot be merged as one exact offer');
+const related=priority.presentationReviewResults(exactReports,'all','2027-01-01');
+assert.equal(related.visible.length,1,'One Commerce bank/product/reward display card');
+assert.equal(related.counts.all,1);
+assert.equal(related.visible[0].variants.length,2);
+assert.deepEqual(Array.from(related.visible[0].variants,o=>priority.offerDeadline(o).date).sort(),['','2027-01-05'],'Unknown date must not inherit reported date');
+assert.equal(priority.presentationReviewResults(exactReports,'soon','2027-01-01').visible[0].variants.length,1,'Ends soon filters exact sources before grouping');
+assert.equal(JSON.stringify(commerceRanked),commerceBefore,'Display grouping cannot mutate exact source context');
+const different=[
+ ...commerceRanked,
+ {...commerceRanked[0],bank:'unrelated bank'},
+ {...commerceRanked[0],title:'Commerce Bank $1000 Business Checking',product:'business'},
+ {...commerceRanked[0],title:'Commerce Bank $1000 Savings',product:'savings'},
+ {...commerceRanked[0],amount:1500,reward:{...commerceRanked[0].reward,value:1500}}
+];
+assert.equal(priority.groupDisplayVariants(different).length,5,'Distinct banks, audiences, products and rewards remain separate');
+const proofVariant={...commerceRanked[0],evidence:smartBonus(1000),officialAvailability:smartProof};
+const withProof=priority.groupDisplayVariants([proofVariant,commerceRanked[1]]);
+assert.equal(withProof.length,1);
+assert.equal(withProof[0].variants[0].evidence,proofVariant.evidence,'Official evidence stays on exact variant');
+assert.equal(withProof[0].variants[1].evidence,commerceRanked[1].evidence,'No official proof spills onto another report');
+assert.equal(JSON.stringify([...storage]),before,'Grouped cards cannot write financial storage');
+console.log('Commerce regression passed: grouped rewards, exact variants, accurate filters and no evidence borrowing');

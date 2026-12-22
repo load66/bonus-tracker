@@ -6,6 +6,8 @@ Public-safe fields only: versions, commit hashes, PR links, sanitized issue titl
 
 ## Handoff
 
+- v3.8.36: one public bank/product/audience/reward display card with exact-source variants and independent evidence, deadline, fee and scope. Preserve per-source filtering, existing history, and source links; regression for Commerce and HSBC duplicate reports. Require all release checks and Pages verification.
+
 - v3.8.35: default discovery hides explicit geographic exclusions, area-listed filter and Near me omit unclear geography, state suffix metadata recognized as reported. Related unverified source reports group by conservative display keys; original terms and evidence remain separate. Require full unit/Chromium/WebKit CI and exact Pages release verification.
 
 - v3.8.34: private versioned eligibility export with structured clocks, fee and qualification facts, device-only freshness receipt; review shortcut filters and clearer evidence-backed offer cards. No migration or private data publication. Require all unit, Chromium/WebKit and Pages verification.
