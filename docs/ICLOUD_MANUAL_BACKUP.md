@@ -27,3 +27,7 @@ All local account recording and saved rules, source data, archives, timers, date
 Railway services, R2 recovery objects, and any Trading Journal/LEAPS workloads are not deleted. This frontend migration does not stop shared Railway billing. Keep those services available until you have personally verified an off-device full backup and decided what to do with other apps.
 
 The exported JSON contains sensitive financial information and is not encrypted by BonusTracker. Store it in a private iCloud Drive folder protected by your Apple Account. iCloud upload completion must be checked in Apple's Files app; the browser cannot independently verify Apple's sync status.
+
+## Private eligibility summary
+
+In Settings → Data, choose **Export eligibility summary** to share/download a small JSON with saved bank identity, personal/business type, recorded lifecycle dates, payout and amount, structured cooldown rules and calculated review date (including the saved policy buffer). It includes current entries and prior cycles; it omits account numbers, credentials, balances, raw source documents, notes, and transactions. It is not a full backup and cannot restore records. Share it only in a private conversation or save it in private storage; it is not automatically pushed to GitHub. A reached review date does not itself prove eligibility under a new promotion. Export a fresh copy after changes. This action never changes the full backup receipt or stored account data.
