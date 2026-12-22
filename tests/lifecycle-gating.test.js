@@ -13,6 +13,7 @@ assert.equal(run('reqSubmit()'),true,'Bank confirmation of all applicable source
 assert.equal(run('entries[0].reqMet'),'2025-11-01');
 assert.equal(run('entries[0].lifecycleReview.requirements.mode'),'confirmed');
 assert.equal(run('entries[0].checklist[0].done'),false);
+assert.equal(run('BT360.primaryAction({...entries[0],reqMet:"2099-01-01"}).label'),'Review requirements');
 assert.equal(run('lifecyclePaymentIssues(entries[0],"").length'),0,'An unentered date is an ordinary form input, not an exceptional stage fact');
 assert.equal(run('entries[0].bonusRecd'),'');
 run('cfm=null;openRcv(entries[0].id);rcvPrompt.date="2025-12-22";rcvPrompt.bonus=100;rcvPrompt.paymentMode="partial";rcvPrompt.confirmed=true;rcvPrompt.component="Checking"');

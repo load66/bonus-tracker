@@ -1458,7 +1458,7 @@ async function exercise(name,engine,url){
       const original=window.btLifecycleStageForEntry,results={};
       try{
         const sample={id:'SYN-ALREADY-CONFIRMED',bank:'Synthetic Completed',opened:'2026-01-01',closeRestrictionType:'payout-only',closeRuleText:'Keep the account open until the bonus posts.',
-          reqMet:'2026-10-20',bonusRecd:'',closed:'',checklist:[]};
+          reqMet:'2026-09-20',bonusRecd:'',closed:'',checklist:[]};
         for(const [key,stage] of Object.entries({
           payout:{code:'ACTION_NEEDED',label:'Action needed',kind:'payout'},
           recurring:{code:'ACTION_NEEDED',label:'Action needed',kind:'requirement'},
@@ -1468,7 +1468,7 @@ async function exercise(name,engine,url){
           results[key]={...BT360.primaryAction(sample),footer:BT360.detailFooter(sample)};
         }
         window.btLifecycleStageForEntry=()=>({code:'ACTION_NEEDED',label:'Action needed',kind:'close-review'});
-        results.paid=BT360.primaryAction({...sample,bonusRecd:'2026-10-22'});
+        results.paid=BT360.primaryAction({...sample,bonusRecd:'2026-09-22'});
       }finally{window.btLifecycleStageForEntry=original}
       return results;
     });

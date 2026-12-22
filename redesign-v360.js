@@ -508,16 +508,16 @@ function primaryAction(e){
  const id=arg(e.id);
  // The recorded milestone, not a stale task/fee warning, selects the next action.
  if(e.closed)return {label:'Back to accounts',command:'BT360.back()'};
- if(!e.opened)return {label:'Record opening date',command:'openEdit('+id+')'};
+ if(!archiveDateValid(e.opened)||e.opened>td())return {label:'Record opening date',command:'openEdit('+id+')'};
  if(e.bonusRecd){
-  if(!e.reqMet||e.lifecycleReview?.requirements?.mode==='exception')return {label:'Review requirements',command:'openReqMet('+id+')'};
+  if(!archiveDateValid(e.reqMet)||e.reqMet>td()||e.lifecycleReview?.requirements?.mode==='exception')return {label:'Review requirements',command:'openReqMet('+id+')'};
   if(e.lifecycleReview?.payment?.mode==='exception')return {label:'Review payment',command:'openRcv('+id+')'};
   const closeState=window.btEvaluateAccount?.(e)?.close?.status;
   if(closeState==='hold')return {label:'View closing hold',command:'BT360.showHold()'};
   if(closeState!=='ready'||window.btLifecycleMonthlyFeeNeedsReview?.(e))return {label:'Review closing checks',command:'startCloseFlow('+id+',\'actual\')'};
   return {label:'Record closure',command:'startCloseFlow('+id+',\'actual\')'};
  }
- if(e.reqMet&&e.lifecycleReview?.requirements?.mode==='exception')return {label:'Review requirements',command:'openReqMet('+id+')'};
+ if(e.reqMet&&(!archiveDateValid(e.reqMet)||e.reqMet>td()||e.lifecycleReview?.requirements?.mode==='exception'))return {label:'Review requirements',command:'openReqMet('+id+')'};
  const periods=balancePeriods(e);
  const missing=periods.find(p=>p.requirementId&&!p.start);
  if(missing)return {label:'Review funding',command:'BT360.focusBalanceCountdown()'};
