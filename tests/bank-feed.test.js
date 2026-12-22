@@ -283,3 +283,68 @@ console.log('Canonical offer UI passed: compact identity, two safe sources, extr
  assert.equal(JSON.stringify([...storage]),before,'Automated discovery changed stored bank data');
  console.log('Automated churn matches passed: verified rules, official offer/fee/geography, conservative suppression and no writes');
 }
+
+// Product-scoped review and exact application window. No data is written or
+// reclassified when either the current quote or recorded product is missing.
+{
+ const api=sandbox.BTBankBonusFeed;
+ const fresh=()=>new Date().toISOString();
+ const source='https://www.usbank.com/synthetic-offer';
+ function withQuote(title,quote,expiry='2026-12-30',stamp=fresh()){
+  return {title,expiresAt:expiry,evidence:{status:'evidence-found',checkedAt:stamp,sources:[{role:'promotion',url:source,hash:'a'.repeat(64)}],fields:{
+   eligibility:{quote,value:quote,sourceUrl:source},expiration:{quote:'Apply by December 30, 2026.',value:'December 30, 2026',sourceUrl:source}
+  }}};
+ }
+ const ctx={...context,today:'2026-12-22'};
+ const checking={bank:'Window Bank',accountType:'personal',accountName:'Consumer Checking',closed:'2025-12-25',bonusRecd:'2025-12-25',reviewDate:'2026-12-27'};
+ const savings={bank:'Window Bank',accountType:'personal',accountName:'Consumer Savings',opened:'2026-03-01',closed:'',reviewDate:''};
+ const quote='You are not eligible if you had a consumer checking account within the past 12 months and received a consumer checking bonus within the past 12 months.';
+ const offer=withQuote('Window Bank $600 Checking Bonus',quote);
+ assert.equal(api.offerProduct(offer),'checking');
+ assert.equal(api.offerProduct({title:'Window Bank Checking + Savings $1,000 bonus'}),'combined');
+ assert.equal(api.offerProduct({title:'Window Bank Money Market Savings Bonus'}),'money-market');
+ assert.equal(api.entryProduct(checking),'checking');assert.equal(api.entryProduct(savings),'savings');
+ assert.equal(api.entryProduct({bank:'Window Bank',eligibilityRules:[{scope:'consumer-checking'}]}),'unknown','A restriction scope is not account identity');
+ const candidate=api.match(offer,[checking,savings],ctx);
+ assert.equal(candidate.date,'2026-12-27');
+ assert.equal(candidate.window.kind,'urgent');assert.equal(candidate.window.days,3);
+ assert.equal(candidate.window.source,'official');
+ assert.equal(candidate.clocks.filter(x=>x.source==='current').length,2,'Independent ownership and payout clocks');
+ const later=api.match(offer,[{...checking,bonusRecd:'2026-01-05'},savings],ctx);
+ assert.equal(later.kind,'review');assert.equal(later.label,'Offer ends before review');assert.equal(later.date,'2027-01-07');
+ const missing=api.match(offer,[{...checking,bonusRecd:''}],ctx);
+ assert.equal(missing.kind,'review');assert.equal(missing.clocks.some(x=>x.unknown),true);
+ assert.equal(api.match({...offer,evidence:null},[checking,savings],ctx).kind,'review','Unverified source cannot discard a different product');
+ assert.equal(api.match(withQuote('Window Bank Checking $600','New customers only.'),[checking,savings],ctx).kind,'review','Broad restriction cannot discard a different product');
+ assert.equal(api.match(withQuote('Window Bank Checking + Savings Bonus',quote),[checking,savings],ctx).kind,'review','Combined offer cannot ignore open savings');
+ assert.equal(api.offerWindow({expiresAt:'2026-12-27'},'2026-12-27',ctx.today).days,0);
+ assert.equal(api.offerWindow({expiresAt:'2026-12-26'},'2026-12-27',ctx.today).kind,'missed');
+ assert.equal(api.offerWindow({expiresAt:'2026-02-30'},'2026-12-27',ctx.today).kind,'unknown');
+ const bad={...offer,evidence:{...offer.evidence,fields:{...offer.evidence.fields,expiration:{value:'February 30, 2026',quote:'February 30, 2026',sourceUrl:source}}},expiresAt:null};
+ assert.equal(api.offerDeadline(bad).date,'');
+ const snapshot=JSON.stringify([checking,savings]);api.match(offer,[checking,savings],ctx);assert.equal(JSON.stringify([checking,savings]),snapshot);
+ assert.equal(JSON.stringify([...storage]),before,'Product/window review cannot change persisted records');
+ console.log('Offer window and product-specific eligibility passed: dates, distinct clocks, mixed scope, conservative unknowns and no writes.');
+}
+{
+ const vm=require('node:vm'),run=code=>vm.runInContext(code,sandbox);
+ const old=run('entries');
+ try{
+  const checking={id:'SYN-C',bank:'Synthetic Product Bank',accountType:'personal',productType:'checking',closed:'2025-01-01',churnable:true};
+  const savings={id:'SYN-S',bank:'Synthetic Product Bank',accountType:'personal',productType:'savings',closed:'2026-01-01',churnable:true};
+  run('entries='+JSON.stringify([checking,savings])+';invalidateEligibilityPolicyCache();');
+  assert.equal(sandbox.getBankMatches(checking).length,1);
+  assert.equal(sandbox.getBankMatches(savings)[0].id,'SYN-S');
+  assert.equal(sandbox.replacementIdentityCompatible(checking,savings),false);
+  assert.notEqual(sandbox.eligibilityPolicyIdentity(checking),sandbox.eligibilityPolicyIdentity(savings));
+  const original=JSON.stringify([...storage]);
+  run('modal={...entries[0],_edit:true};');
+  assert.match(sandbox.rModal(),/Deposit product/);
+  assert.match(sandbox.rModal(),/value="checking" selected/);
+  assert.equal(sandbox.normalizeNewCycleData({bank:checking.bank,accountType:'personal',productType:'savings'},checking).productType,'savings');
+  assert.equal(sandbox.archivedCycleSnapshot(checking).productType,'checking');
+  assert.equal(sandbox.buildEligibilitySummary().accounts.find(e=>e.productType==='savings').bank,checking.bank);
+  assert.equal(JSON.stringify([...storage]),original,'Product projection and editor rendering never write records');
+ }finally{sandbox.__originalEntries=old;run('entries=__originalEntries;modal=null;invalidateEligibilityPolicyCache()');delete sandbox.__originalEntries;}
+ console.log('Product editor and replacement identity passed: explicit types, archived history, distinct policy groups and private export.');
+}

@@ -62,17 +62,38 @@
   function offerAudience(offer){
     const text=normalize([offer?.title,offer?.product].filter(Boolean).join(' '));
     if(/\b(business|biz|commercial|merchant|sole proprietor)\b/.test(text))return 'business';
-    if(/\b(checking|savings?|deposit|bank account|certificate of deposit)\b/.test(text))return 'personal';
+    if(/\b(checking|savings?|money market|deposit|bank account|certificate of deposit)\b/.test(text))return 'personal';
     return 'unverified';
   }
   function offersForAudience(rows,selected){
     return selected==='all'?rows.slice():rows.filter(offer=>selected==='business'?offerAudience(offer)==='business':offerAudience(offer)!=='business');
   }
+  // Audience and product are independent. Unknown product history is never
+  // silently assigned to checking or discarded from a possible restriction.
+  function productKinds(text){
+    const t=normalize(text),k=[];
+    if(/\bchecking\b/.test(t))k.push('checking');
+    if(/\bsavings?\b/.test(t.replace(/\bmoney market savings?\b/g,'')))k.push('savings');
+    if(/\bmoney market\b|\bmma\b/.test(t))k.push('money-market');
+    if(/\bcertificate of deposit\b|\bcd\b/.test(t))k.push('certificate');
+    if(/\binvest(?:ing|ment|ments)?\b|\bbrokerage\b|\bwealth\b/.test(t))k.push('investment');
+    return [...new Set(k)];
+  }
+  function productType(kinds){return kinds.length>1?'combined':kinds[0]||'unknown'}
+  function offerProduct(offer){
+    const title=normalize(offer?.title),bank=normalize(offer?.bank);
+    const withoutBank=bank&&title.includes(bank)?title.replace(bank,' '):title;
+    return productType(productKinds([offer?.product,withoutBank].filter(Boolean).join(' ')));
+  }
+  function entryProduct(e){
+    if(typeof entryProductType==='function')return entryProductType(e);
+    return 'unknown';
+  }
+  function productLabel(type){return ({checking:'Checking',savings:'Savings','money-market':'Money market',certificate:'CD',combined:'Combined products',investment:'Investment',unknown:'Product unverified'})[type]||'Product unverified'}
   function matchesCategory(offer,category){
     if(category==='all'||category==='near')return true;
     if(category==='business')return offerAudience(offer)==='business';
-    const text=normalize([offer?.product,offer?.title].filter(Boolean).join(' '));
-    return category==='checking'?/\bchecking\b/.test(text):category==='savings'?/\bsavings?\b/.test(text):false;
+    return offerProduct(offer)===category;
   }
   function checkedAge(value){
     const n=Date.parse(value),age=Date.now()-n;
@@ -171,7 +192,7 @@
       officialError=data.status==='unavailable'?'Official checks temporarily unavailable. Retrying automatically while the app is open.':'';
       await submitPriorities();
     }catch{officialError='Official checks temporarily unavailable. Retrying automatically while the app is open.';}
-    finally{clearTimeout(timeout);officialBusy=false;if(typeof tab!=='undefined'&&(tab==='bonuses'||tab==='archive'||window.BT360?.notificationsOpen))R();}
+    finally{clearTimeout(timeout);officialBusy=false;if(typeof tab!=='undefined'&&(tab==='bonuses'||tab==='archive'||(tab==='tracker'&&!modal&&!expanded&&!showTemplates&&!showAnalyzer&&document.activeElement?.tagName!=='INPUT')||window.BT360?.notificationsOpen))R();}
   }
 
   function geography(offer,selected){
@@ -207,25 +228,111 @@
     if(raw.length>=5&&text.includes(' '+raw+' '))return true;
     try{const a=context.family(entry.bank),b=context.family(title);return !!a&&a===b&&normalize(a).length>=3;}catch{return false;}
   }
+  function validDay(d){
+    return typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T12:00:00Z'))&&new Date(d+'T12:00:00Z').toISOString().slice(0,10)===d;
+  }
+  function verifiedField(offer,key){
+    const e=offer?.evidence,field=e?.fields?.[key],checked=Date.parse(e?.checkedAt||'');
+    const promo=e?.sources?.find(x=>x?.role==='promotion'&&x.hash&&officialUrl(x.url));
+    if(!e||e.status!=='evidence-found'||e.stale||e.changed||e.changes?.length||!Number.isFinite(checked)||Date.now()-checked>86400000||checked>Date.now()+60000||!promo||field?.sourceUrl!==promo.url)return null;
+    return field;
+  }
+  function offerDeadline(offer){
+    const official=verifiedField(offer,'expiration');
+    // Accept one exact date, not an inferred deadline from other dates in a quote.
+    const parse=v=>{
+      if(validDay(v))return v;
+      if(typeof v!=='string'||!/^\s*(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2},?\s+\d{4}\s*$/i.test(v))return '';
+      const m=v.trim().match(/^([A-Za-z]+)\.?\s+(\d{1,2}),?\s+(\d{4})$/);
+      if(!m)return '';
+      const month=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(m[1].slice(0,3).toLowerCase())+1;
+      const d=m[3]+'-'+String(month).padStart(2,'0')+'-'+m[2].padStart(2,'0');return validDay(d)?d:'';
+    };
+    const verified=parse(official?.value);
+    if(verified)return{date:verified,source:'official'};
+    return validDay(offer?.expiresAt)?{date:offer.expiresAt,source:'reported'}:{date:'',source:'unknown'};
+  }
+  function offerWindow(offer,reviewDate,today){
+    const expiry=offerDeadline(offer);
+    const start=validDay(reviewDate)&&validDay(today)?(reviewDate>today?reviewDate:today):'';
+    if(!expiry.date)return{...expiry,kind:'unknown',days:null,message:'Offer deadline not verified.'};
+    const prefix=expiry.source==='official'?'Offer ends ':'Reported offer ends ';
+    if(!start)return{...expiry,kind:'review',days:null,message:prefix+expiry.date+' · confirm eligibility first.'};
+    const days=Math.round((Date.parse(expiry.date+'T12:00:00Z')-Date.parse(start+'T12:00:00Z'))/86400000);
+    return{...expiry,kind:days<0?'missed':days<=3?'urgent':'available',days,
+      message:prefix+expiry.date+(days<0?' · ends before your review date.':days===0?' · review and deadline are the same day.':' · '+days+' day'+(days===1?'':'s')+' from review to deadline.')};
+  }
+  // Limit product separation to a fresh, exact product-specific restriction.
+  // Broad existing-customer or any-account clauses remain bank/audience-wide.
+  function scopedProduct(offer){
+    const field=verifiedField(offer,'eligibility'),quote=field?.quote||'';
+    const k=productKinds(quote);
+    if(!quote||k.length!==1||offerProduct(offer)!==k[0])return'';
+    if(/\b(?:any|all|other)\s+(?:(?:consumer|personal|deposit|bank)\s+)*(?:accounts?|customers?)\b|\b(?:new|existing|current)\s+(?:bank\s+)?customers?\b/i.test(quote))return'';
+    if(!/\b(?:checking|savings|money market)\s+(?:account|bonus|owners?|customers?)\b/i.test(quote))return'';
+    return k[0];
+  }
+  function freshClocks(offer,rows){
+    const field=verifiedField(offer,'eligibility'),core=window.BTEligibilityGate;
+    if(!field?.quote||!core?.discoverTimedRestrictions||!core?.recordedEligibilityDates)return{checks:[],reviewDate:'',unknown:false};
+    const parsed=core.discoverTimedRestrictions(field.quote);
+    if(!parsed.length)return{checks:[],reviewDate:'',unknown:false};
+    const checks=[];
+    for(const rule of parsed){
+      // Use the canonical engine on a temporary overlay, not the saved
+      // account's old rules or anchor overrides. Do not invent missing events.
+      const projection={basis:rule.basis,periodValue:rule.period.value,periodUnit:rule.period.unit,condition:rule.condition||null,evidenceText:rule.evidenceSentence};
+      const applicable=[];
+      for(const e of rows){
+        const overlay={...e,churnable:true,churnability:'repeatable',eligibilityRules:[projection]};
+        const item=core.recordedEligibilityDates(overlay,addD,addM)[0];
+        if(item?.conditionState==='inactive')continue;
+        applicable.push(item?.eligibleDate||'');
+      }
+      if(!applicable.length)continue;
+      const unknown=applicable.some(x=>!validDay(x));
+      const latest=applicable.filter(validDay).sort().at(-1)||'';
+      checks.push({basis:rule.basis,period:core.periodLabel(rule.period),date:unknown?'':latest,unknown,source:'current'});
+    }
+    const unknown=checks.some(c=>c.unknown),latest=checks.map(c=>c.date).filter(validDay).sort().at(-1)||'';
+    return{checks,unknown,reviewDate:latest?addD(latest,core.SAFETY_BUFFER_DAYS):''};
+  }
   function trackerMatch(offer,rows,context){
     if(!context||!Array.isArray(rows))return null;
     const classification=offerAudience(offer);
-    const investment=/\b(?:investing|investment|brokerage|wealth)\b/i.test(offer.title);
+    const product=offerProduct(offer);
     const audience=classification==='business'?'business':'personal';
     const matches=rows.filter(e=>e&&e.bank&&titleMatches(e,offer.title,context)&&context.audience(e)===audience);
     if(!matches.length)return null;
     const families=new Set(matches.map(e=>context.family(e.bank)));
     if(families.size!==1)return{kind:'review',label:'Bank match needs review',detail:'Several tracked institutions match this headline.',date:''};
     const bank=matches[0].bank;
-    if(classification==='unverified')return{kind:'review',bank,label:'Product type needs review',detail:'Confirm consumer, business, and product scope before comparing bank history.',date:''};
-    if(investment)return{kind:'review',bank,label:'Different product may apply',detail:'This investment or wealth offer needs a separate product review.',date:''};
-    if(matches.some(e=>!e.closed))return{kind:'review',bank,label:'Account still open',detail:'An open '+audience+' account is in your tracker. Review current-customer restrictions.',date:''};
-    if(matches.some(e=>context.nonrepeat(e)))return{kind:'review',bank,label:'Non-repeatable in tracker',detail:'Your completed offer is non-repeatable under its recorded terms. Do not assume a new headline changes that rule.',date:''};
-    const dates=matches.map(e=>context.ready(e));
-    if(dates.some(d=>!/^\d{4}-\d{2}-\d{2}$/.test(d||'')||!Number.isFinite(Date.parse(d+'T12:00:00Z'))||new Date(d+'T12:00:00Z').toISOString().slice(0,10)!==d))return{kind:'review',bank,label:'Tracker date needs review',detail:'The tracker does not provide a supported repeat-review date for every matching account.',date:''};
-    const date=dates.sort().at(-1); // Multiple tracked cycles: keep the latest restriction.
-    const ready=date<=context.today;
-    return{kind:ready?'ready':'next',bank,date,label:ready?'Tracker date reached':'Next tracker review',detail:'Tracker review date '+date+'. Confirm the new offer’s terms, account type and eligibility before applying.'};
+    if(classification==='unverified'||product==='unknown')return{kind:'review',bank,label:'Product type needs review',detail:'Confirm consumer, business, and product scope before comparing bank history.',date:''};
+    if(product==='investment')return{kind:'review',bank,label:'Different product may apply',detail:'This investment or wealth offer needs a separate product review.',date:''};
+    const exact=scopedProduct(offer);
+    const relevant=exact?matches.filter(e=>[exact,'unknown','combined'].includes(entryProduct(e))):matches;
+    if(!relevant.length)return{kind:'review',bank,label:'Separate product history',detail:'Only a different recorded product is present. Confirm the exact offer scope and whether relevant account history is complete.',date:''};
+    const uncertain=relevant.some(e=>['unknown','combined'].includes(entryProduct(e)));
+    const explicitMismatch=!exact&&product!=='combined'&&relevant.some(e=>!['unknown','combined',product].includes(entryProduct(e)));
+    if(explicitMismatch)return{kind:'review',bank,label:'Cross-product history needs review',detail:'Current terms do not establish that a different checking, savings or money-market account can be ignored.',date:''};
+    if(relevant.some(e=>!e.closed))return{kind:'review',bank,label:'Account still open',detail:'An open '+audience+' account is in your tracker. Review current-customer restrictions.',date:''};
+    if(relevant.some(e=>context.nonrepeat(e)))return{kind:'review',bank,label:'Non-repeatable in tracker',detail:'Your completed offer is non-repeatable under its recorded terms. Do not assume a new headline changes that rule.',date:''};
+    const dates=relevant.map(e=>context.ready(e));
+    if(dates.some(d=>!validDay(d)))return{kind:'review',bank,label:'Tracker date needs review',detail:'The tracker does not provide a supported repeat-review date for every matching account.',date:''};
+    // Preserve independently recorded constraints; apply each newly observed
+    // clock in addition, and use the latest known date without rewriting history.
+    const historyDate=dates.sort().at(-1);
+    const cycles=relevant.flatMap(e=>typeof context.cycles==='function'?context.cycles(e):[e]);
+    const scopedCycles=exact?cycles.filter(e=>[exact,'unknown','combined'].includes(entryProduct(e))):cycles;
+    const fresh=freshClocks(offer,scopedCycles);
+    const date=[historyDate,fresh.reviewDate].filter(validDay).sort().at(-1);
+    const ready=date<=context.today,windowInfo=offerWindow(offer,date,context.today);
+    const kind=windowInfo.kind==='missed'||fresh.unknown?'review':ready?'ready':'next';
+    const label=windowInfo.kind==='missed'?'Offer ends before review':fresh.unknown?'Current cooldown needs review':ready?'Tracker date reached':'Next tracker review';
+    const detail='Tracker review date '+date+'. '+(uncertain?'Some saved product identities are unverified. ':'')+(fresh.unknown?'At least one current offer clock lacks a recorded event. ':'')+'Confirm the new offer’s terms, account type and eligibility before applying.';
+    const savedChecks=typeof context.savedClocks==='function'?relevant.flatMap(e=>context.savedClocks(e)): [];
+    const clocks=[...savedChecks,...fresh.checks].filter((x,i,all)=>all.findIndex(y=>x.basis===y.basis&&x.period===y.period&&x.date===y.date&&x.unknown===y.unknown&&x.source===y.source)===i);
+    return{kind,bank,date,label,detail,window:windowInfo,clocks,product};
   }
   // Conservative ranking: no source supports claiming PERSONAL bonus eligibility.
   // A confirmed tracker review date only clears one potential lookback blocker.
@@ -290,7 +397,9 @@
   }
   function prioritize(rows,tracker,selected,context,filter='all'){
     return rows.map((offer,index)=>{
-      const geo=geography(offer,selected),match=trackerMatch(offer,tracker,context);
+      const deadline=offerDeadline(offer);
+      const geo=deadline.source==='official'&&validDay(context?.today)&&deadline.date<context.today?{kind:'expired',label:'Official offer ended',detail:'The verified application deadline has passed.'}:geography(offer,selected);
+      const match=trackerMatch(offer,tracker,context);
       const fit=offerFit(offer,geo,match),reward=rankingAmount(offer);
       const group=geo.kind==='outside'?'outside':
         match?.kind==='next'?'next':match?.kind==='review'?'review':
@@ -317,8 +426,34 @@
         return recency||a.index-b.index;
       });
   }
+  function upcomingOfferWindow(entry){
+    if(!entry||!feed||!Array.isArray(feed.offers))return null;
+    const context=trackerContext(),family=context.family?.(entry.bank),audience=context.audience?.(entry);
+    if(!family||!audience)return null;
+    const relevantOffers=feed.offers.filter(o=>offerAudience(o)===audience&&titleMatches(entry,o.title,context));
+    const chosen=prioritize(grouped(relevantOffers),context.rows,area,context,'tracker')
+      .filter(x=>x.match?.bank&&context.family(x.match.bank)===family&&offerAudience(x)===audience)
+      .filter(x=>x.match?.window?.date&&x.geo.kind!=='outside')
+      .sort((a,b)=>{
+        const order={urgent:0,available:1,missed:2,review:3,unknown:4};
+        return (order[a.match.window.kind]??9)-(order[b.match.window.kind]??9)||a.match.window.date.localeCompare(b.match.window.date)||((b.reward?.value||0)-(a.reward?.value||0));
+      })[0];
+    if(!chosen)return null;
+    const amount=chosen.reward?.value,amountLabel=amount?((chosen.reward.proven?'': 'Reported ')+(chosen.reward.ceiling?'up to ':'')+'$'+amount.toLocaleString('en-US')+' · '):'';
+    return{kind:chosen.match.window.kind,text:amountLabel+chosen.match.window.message};
+  }
   function trackerContext(){
-    try{return {rows:typeof entries!=='undefined'?entries:[],family:name=>typeof normalizeBankFamily==='function'?normalizeBankFamily(name):normalize(name),audience:e=>typeof entryBankType==='function'&&entryBankType(e)==='B'?'business':'personal',nonrepeat:e=>typeof isNonRepeatableEntry==='function'&&isNonRepeatableEntry(e),ready:e=>typeof window.churnReadyDate==='function'?window.churnReadyDate(e):'',today:typeof td==='function'?td():new Date().toISOString().slice(0,10)};}catch{return{rows:[]};}
+    try{return {rows:typeof entries!=='undefined'?entries:[],family:name=>typeof normalizeBankFamily==='function'?normalizeBankFamily(name):normalize(name),audience:e=>typeof entryBankType==='function'&&entryBankType(e)==='B'?'business':'personal',nonrepeat:e=>typeof isNonRepeatableEntry==='function'&&isNonRepeatableEntry(e),ready:e=>{
+      if(entryProduct(e)!=='unknown'&&window.BTEligibilityGate?.recorded?.(e)?.ok){
+        return window.BTEligibilityGate.recordedSafeEligibilityDate(e,addD,addM)||'';
+      }
+      return typeof window.churnReadyDate==='function'?window.churnReadyDate(e):'';
+    },cycles:e=>typeof savedAccountCycles==='function'?savedAccountCycles(e):[e],
+    savedClocks:e=>{
+      const core=window.BTEligibilityGate;if(!core?.recordedEligibilityDates)return[];
+      const policy=entryProduct(e)==='unknown'&&typeof window.btEligibilityPolicyEntry==='function'?window.btEligibilityPolicyEntry(e):e;
+      return core.recordedEligibilityDates(policy,addD,addM).filter(r=>r.conditionState!=='inactive').map(r=>({basis:r.basis,period:core.periodLabel(r.period),date:r.eligibleDate||'',unknown:!r.eligibleDate,source:'saved'}));
+    },today:typeof td==='function'?td():new Date().toISOString().slice(0,10)};}catch{return{rows:[]};}
   }
   window.btRadarAudienceChanged=function(next){if(next==='personal'&&categoryFilter==='business')categoryFilter='all';};
   window.btRadarOpenFilters=function(){const d=document.querySelector('.bt362-offer-filter-disclosure');if(!d)return;d.open=true;filtersExpanded=true;d.scrollIntoView?.({block:'nearest'});d.querySelector?.('select')?.focus?.({preventScroll:true});};
@@ -358,7 +493,7 @@
       if(!response.ok)throw Error('Feed unavailable');
       const data=await response.json();feed=valid(data);if(data.availability?.schemaVersion===1&&(!officialCatalog||officialCatalog.status!=='complete'))officialCatalog={...data.availability,...(officialCatalog||{}),records:{...(data.availability.records||{}),...(officialCatalog?.records||{})}};submitPriorities();
     }catch{error='Could not check for updates. '+(feed?'Showing the last loaded feed.':'Reconnect to load the bank bonus feed.');}
-    finally{clearTimeout(timeout);loading=false;if(typeof R==='function'&&typeof tab!=='undefined'&&(tab==='bonuses'||tab==='archive'||window.BT360?.notificationsOpen))R();}
+    finally{clearTimeout(timeout);loading=false;if(typeof R==='function'&&typeof tab!=='undefined'&&(tab==='bonuses'||tab==='archive'||(tab==='tracker'&&!modal&&!expanded&&!showTemplates&&!showAnalyzer&&document.activeElement?.tagName!=='INPUT')||window.BT360?.notificationsOpen))R();}
   }
 
   // The public catalog can identify potential reapplication opportunities,
@@ -394,7 +529,7 @@
     const seen=new Set();
     return candidates.filter(x=>{
       const family=context.family(x.match.bank);
-      const id=family+'|'+offerAudience(x);
+      const id=family+'|'+offerAudience(x)+'|'+offerProduct(x);
       if(!family||seen.has(id))return false;
       seen.add(id);return true;
     }).map(x=>({
@@ -416,7 +551,7 @@
   }
   window.btRefreshBankBonuses=refresh;
   window.btRadarOfferPill=function(value){
-    if(!['all','checking','savings','business','near'].includes(value))return;
+    if(!['all','checking','savings','money-market','combined','certificate','business','near'].includes(value))return;
     categoryFilter=value;
     if(value==='business'&&window.BT360?.audience==='personal')window.BT360?.setAudience('all');
     else R();
@@ -462,7 +597,7 @@
     else if(watchReview.complete===false)h+='<p>Source monitoring is incomplete for some reviewed banks. Missing official checks are flagged for review.</p>';
     h+='</div></details>';
     h+='<input id="radar-search" class="sinput bt362-search" aria-label="Search banks and offers" placeholder="Search bank bonuses…" value="'+escape(query)+'" oninput="btRadarSearch(this.value,this.selectionStart)">';
-    h+='<div class="bt360-offer-pills" role="group" aria-label="Offer types">'+[['all','All'],['checking','Checking'],['savings','Savings'],['business','Business'],['near','Near me']].map(([v,label])=>'<button type="button" aria-pressed="'+(categoryFilter===v)+'" class="'+(categoryFilter===v?'active':'')+'" onclick="btRadarOfferPill(\''+v+'\')">'+label+'</button>').join('')+'</div>';
+    h+='<div class="bt360-offer-pills" role="group" aria-label="Offer types">'+[['all','All'],['checking','Checking'],['savings','Savings'],['money-market','Money market'],['combined','Combined'],['certificate','CD'],['business','Business'],['near','Near me']].map(([v,label])=>'<button type="button" aria-pressed="'+(categoryFilter===v)+'" class="'+(categoryFilter===v?'active':'')+'" onclick="btRadarOfferPill(\''+v+'\')">'+label+'</button>').join('')+'</div>';
     h+='<details class="bt362-offer-filter-disclosure"'+(filtersExpanded?' open':'')+'><summary>Offer filters</summary><section class="radar-filters radar-personal-filters" aria-label="Offer preferences"><div class="radar-filter-grid"><div><label for="radar-area">Your area</label><select id="radar-area" onchange="btRadarArea(this.value)"><option value=""'+(!area?' selected':'')+'>Choose a state</option>'+Object.entries(states).map(([code,name])=>'<option value="'+code+'"'+(area===code?' selected':'')+'>'+name+'</option>').join('')+'</select></div><div><label for="radar-availability">Availability</label><select id="radar-availability" onchange="btRadarAvailability(this.value)">'+[['all','All bank offers'],['nationwide','Reported nationwide'],['regional','Reported regional'],['unknown','Availability unclear']].map(([v,l])=>'<option value="'+v+'"'+(availabilityFilter===v?' selected':'')+'>'+l+'</option>').join('')+'</select></div></div><div class="radar-priority-tabs" role="group" aria-label="Offer priority">'+[['all','For you'],['tracker','Churn matches'],['area','Hide out-of-area']].map(([v,l])=>'<button type="button" aria-pressed="'+(priorityFilter===v)+'" onclick="btRadarPriority(\''+v+'\')">'+l+'</button>').join('')+'</div><p>Smart default: current official bonus, qualifying terms, fees and area coverage first; highest fixed amount leads. Confirm personal eligibility.</p></section></details>';
     const context=trackerContext();
     if(window.BT360)context.rows=context.rows.filter(e=>window.BT360.scope(e));
@@ -491,12 +626,14 @@
       const verifiedAmount=amountFor(x);
       const verifiedRequirement=x.evidence?.status==='evidence-found'&&!x.evidence?.stale?x.evidence.fields?.qualifying_activity?.value:null;
       const bankLabel=(x.bank||'').replace(/\b\w/g,c=>c.toUpperCase()).replace(/^Us Bank$/,'U.S. Bank');
-      const label=bankLabel&&x.product&&x.amount!==null?bankLabel+' · '+(x.product==='checking'?'Checking':x.product==='business'?'Business':x.product==='savings'?'Savings':x.product)+' · '+(x.rewardIsUpperBound?'up to ':'')+'\u0024'+x.amount.toLocaleString('en-US'):x.title;
+      const label=bankLabel&&x.product&&x.amount!==null?bankLabel+' · '+productLabel(offerProduct(x))+' · '+(x.rewardIsUpperBound?'up to ':'')+'\u0024'+x.amount.toLocaleString('en-US'):x.title;
       const type=offerAudience(x);
       const typeLabel=audience==='all'?'<span class="bt3628-kind '+(type==='business'?'business':type==='personal'?'personal':'unverified')+'">'+escape(type==='unverified'?'Type unverified':type==='business'?'Business':'Personal')+'</span>':'';
       const badges=x.badges?.length?'<div class="radar-offer-badges">'+x.badges.map(b=>'<span>'+escape(b)+'</span>').join('')+(x.changeLabel?'<span>'+escape(x.changeLabel)+'</span>':'')+'</div>':'';
       h+='<article role="listitem" class="radar-card radar-card-compact bt362-offer-row radar-priority-'+x.priorityGroup+'"><div class="bt360-offer-title">'+bankLogo(x.bank||x.title,true)+'<div class="bt360-grow"><h3>'+escape(label)+'</h3>'+typeLabel+badges+'<p>'+escape(verifiedRequirement||'Requirements need review')+'</p></div><strong>'+(verifiedAmount===null?(x.amount===null?'Needs review':'$'+x.amount.toLocaleString('en-US')+'*'):'$'+verifiedAmount.toLocaleString('en-US'))+'</strong></div><div class="radar-card-meta"><span class="radar-geo radar-geo-'+x.geo.kind+'">'+escape(x.geo.label)+'</span>'+(x.match?'<span class="radar-match-label">Tracker match</span>':'')+(offerAudience(x)==='unverified'?'<span class="radar-match-label">Product type unverified</span>':'')+'</div>';
-      if(x.match)h+='<div class="radar-tracker-context"><b>'+escape(x.match.label)+'</b>'+(date?'<time datetime="'+date+'">'+escape(typeof fD==='function'?fD(date):date)+'</time>':'')+'<p>'+escape(x.match.detail)+'</p></div>';
+      if(x.match)h+='<div class="radar-tracker-context"><b>'+escape(x.match.label)+'</b>'+(date?'<time datetime="'+date+'">'+escape(typeof fD==='function'?fD(date):date)+'</time>':'')+'<p>'+escape(x.match.detail)+'</p>'+(x.match.clocks?.length?'<ul class="radar-clocks">'+x.match.clocks.map(c=>'<li>'+escape((c.source==='current'?'Current offer: ':'Saved rule: ')+(window.BTEligibilityGate?.anchorLabel(c.basis)||c.basis)+' · '+c.period+' · '+(c.unknown?'date needs review':c.date))+'</li>').join('')+'</ul>':'')+'</div>';
+      const windowInfo=x.match?.window||offerWindow(x,'',context.today);
+      h+='<p class="radar-window radar-window-'+escape(windowInfo.kind)+'">'+escape(windowInfo.message)+'</p>';
       h+='<p class="radar-area-note">'+escape(x.geo.detail)+'</p>';
       const proof=x.geo.proof||availabilityFor(x,officialCatalog);
       if(proof?.sourceUrl){let body='';for(const q of [...(proof.rules||[]).map(r=>r.quote),...(proof.nationwideQuote?[proof.nationwideQuote]:[]),...(proof.conditions||[])])body+='<blockquote>'+escape(q)+'</blockquote>';body+='<a href="'+escape(proof.sourceUrl)+'" target="_blank" rel="noopener noreferrer">Official promotion ↗</a>';h+=disclosure('availability:'+x.url,'Official check · '+new Date(proof.checkedAt).toLocaleString(),body).replace('class="mobile-disclosure"','class="mobile-disclosure radar-official-proof"');}
@@ -508,7 +645,7 @@
     if(lastGroup)h+='</div>';
     return h;
   };
-  window.BTBankBonusFeed={validate:valid,group:grouped,filter:filtered,offerAudience,offersForAudience,matchesCategory,checkedAge,evidence:evidenceFor,amount:amountFor,rankingAmount,completeOfferProof,unresolvedOfficialSource,offerFit,geography,match:trackerMatch,prioritize,availability:availabilityFor,priorityIdentifiers,automaticChurnMatches,ensureAutomaticChurnScan};
+  window.BTBankBonusFeed={validate:valid,group:grouped,filter:filtered,offerAudience,offerProduct,entryProduct,productLabel,offerDeadline,offerWindow,freshClocks,upcomingOfferWindow,offersForAudience,matchesCategory,checkedAge,evidence:evidenceFor,amount:amountFor,rankingAmount,completeOfferProof,unresolvedOfficialSource,offerFit,geography,match:trackerMatch,prioritize,availability:availabilityFor,priorityIdentifiers,automaticChurnMatches,ensureAutomaticChurnScan};
   setTimeout(ensureAutomaticChurnScan,1300);
   // While the tab stays open, refresh the published snapshot without re-entering anything.
   const officialPoll=setInterval(()=>{if(typeof tab!=='undefined'&&tab==='bonuses')refreshOfficial();},60000);
