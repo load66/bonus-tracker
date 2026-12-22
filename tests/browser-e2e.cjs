@@ -1722,6 +1722,72 @@ async function exercise(name,engine,url){
     check('filter off restores both offers without writing tracker storage',await blockedCard.count()===1&&await potentialCard.count()===1&&await page.evaluate(before=>localStorage.getItem('bt_e_v4')===before,storedDuringRadar));
     await filterButton.click();
     await page.evaluate(()=>{entries=entries.filter(e=>e.id!=='radar-known-blocked');invalidateEligibilityPolicyCache();return btRefreshBankBonuses()});
+    // Synthetic urgent review flow across Tracker, exact source, Archive and Data.
+    const urgentRule='Not eligible if you received a checking bonus within the past 12 months.';
+    const urgentAccount={id:'e2e-window-checking',bank:'Synthetic Window Bank',accountType:'personal',productType:'checking',opened:'2025-07-01',closed:'2025-10-15',bonusRecd:'2025-10-12',bonus:425,churnable:true,churnability:'repeatable',churn:'1',churnPeriodValue:12,churnPeriodUnit:'months',sourceEligibilityBasis:'bonus-received',churnBasis:'bonus',eligibilityRules:[{basis:'bonus-received',periodValue:12,periodUnit:'months',scope:'consumer-checking',evidenceText:urgentRule,evidenceSource:'official-promotion-terms'}],tcSourceRaw:urgentRule};
+    const urgentRows=[urgentAccount,{...urgentAccount,id:'e2e-window-old',opened:'2025-04-01',closed:'2025-06-05',bonusRecd:'2025-06-01'},{...urgentAccount,id:'e2e-window-business',accountType:'business'},{...urgentAccount,id:'e2e-window-savings',productType:'savings',closed:'',bonusRecd:''}];
+    const urgentStamp='2026-10-11T16:00:00Z',urgentPromo='https://www.usbank.com/synthetic-window/';
+    const offerFixture=(title,amount,expiresAt,suffix)=>({title,bank:'synthetic window bank',product:'checking',amount,expiresAt,url:'https://www.doctorofcredit.com/'+suffix+'/',sourceId:'doc',publishedAt:urgentStamp,availability:'nationwide',offerKey:suffix,region:'unknown'});
+    const known=offerFixture('[Targeted] Synthetic Window Bank $600 Checking Bonus',600,'2026-10-17','window-official');
+    const reported=offerFixture('Synthetic Window Bank $900 Checking Bonus',900,'2026-10-17','window-reported');
+    const publicAlt=offerFixture('Synthetic Window Bank $450 Checking Bonus',450,'2027-01-01','window-public');
+    const urgentFixture={schemaVersion:2,checkedAt:urgentStamp,sources:[{id:'doc',status:'ok',checkedAt:urgentStamp}],offers:[reported,publicAlt,known],
+      verification:{schemaVersion:1,status:'complete',records:{[known.url]:{offerTitle:known.title,offerUrl:known.url,status:'evidence-found',officialCheckedAt:urgentStamp,sources:[{role:'promotion',url:urgentPromo,hash:'a'.repeat(64)}],fields:{bonus:{value:'$600',quote:'Earn $600.',sourceUrl:urgentPromo,sourceHash:'a'.repeat(64)},expiration:{value:'2026-10-17',quote:'Apply by 2026-10-17.',sourceUrl:urgentPromo,sourceHash:'a'.repeat(64)},eligibility:{value:urgentRule,quote:urgentRule,sourceUrl:urgentPromo,sourceHash:'a'.repeat(64)}}}}}};
+    // Initial load in an isolated synthetic phone. No provider calls.
+    const urgentContext=await browser.newContext({timezoneId:'America/Chicago',viewport:{width:390,height:844},serviceWorkers:'block'});
+    await urgentContext.route('**/*',route=>new URL(route.request().url()).origin===new URL(url).origin?route.continue():route.abort());
+    const urgentPage=await urgentContext.newPage();
+    await urgentPage.addInitScript(({rows,feed})=>{
+      const RealDate=Date,now=Date.parse('2026-10-11T17:00:00Z');window.Date=class extends RealDate{constructor(...args){super(...(args.length?args:[now]))}static now(){return now}};
+      localStorage.setItem('bt_e_v4',JSON.stringify(rows));
+      const native=window.fetch.bind(window);window.fetch=(input,opts)=>String(input).includes('data/bank-bonuses.json')?Promise.resolve(new Response(JSON.stringify(feed),{status:200,headers:{'Content-Type':'application/json'}})):native(input,opts);
+    },{rows:urgentRows,feed:urgentFixture});
+    try{
+      await urgentPage.goto(url);
+      await urgentPage.locator('.bt-urgent-panel[data-surface="tracker"]').waitFor();
+      check('initial Tracker home automatically loads urgent review warning',
+        await urgentPage.locator('.bt-urgent-panel[data-surface="tracker"]').innerText().then(t=>t.includes('$600')&&t.includes('3-day window')&&t.includes('Invitation required')));
+    }finally{await urgentContext.close()}
+    const urgentBefore=await page.evaluate(()=>({rows:JSON.stringify(entries),stored:localStorage.getItem('bt_e_v4'),scope:BT360.audience}));
+    await page.evaluate(async({rows,feed})=>{
+      entries.push(...rows);invalidateEligibilityPolicyCache();BT360.setAudience('all');window.__urgentOriginalFetch=window.fetch;
+      window.fetch=(input,opts)=>String(input).includes('data/bank-bonuses.json')?Promise.resolve(new Response(JSON.stringify(feed),{status:200,headers:{'Content-Type':'application/json'}})):window.__urgentOriginalFetch(input,opts);
+      await btRefreshBankBonuses();switchMainTab('tracker');
+    },{rows:urgentRows,feed:urgentFixture});
+    const urgentPanel=page.locator('.bt-urgent-panel[data-surface="tracker"]');
+    await urgentPanel.waitFor();
+    check('urgent warning precedes normal Tracker action queue',
+      await urgentPanel.evaluate(el=>!!(el.compareDocumentPosition(document.querySelector('.bt3651-queue'))&Node.DOCUMENT_POSITION_FOLLOWING)));
+    check('verified reward wins over higher unverified headline and public alternative stays visible',
+      await urgentPanel.innerText().then(t=>t.includes('$600')&&t.includes('Reported $900')&&t.includes('3-day window')&&t.includes('Invitation required')&&t.includes('Official deadline')));
+    check('exact verified offer has direct official URL',await urgentPanel.locator('a', {hasText:'Official terms'}).getAttribute('href')===urgentPromo);
+    for(const width of [320,375,390,430,1024]){
+      await page.setViewportSize({width,height:844});
+      check('urgent review warning fits '+width+'px',await urgentPanel.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth));
+      if(width===390){await urgentPanel.scrollIntoViewIfNeeded();await page.screenshot({path:path.join(output,name+'-tracker-urgent-review-390.png')});}
+    }
+    await page.setViewportSize({width:390,height:844});
+    await urgentPanel.getByRole('button',{name:'Review offer',exact:true}).click();
+    check('Tracker warning opens exact matching offer and keeps alternatives in scope',
+      await page.locator('.radar-focus-banner').isVisible()&&await page.locator('.radar-exact-selection').count()===1&&await page.locator('.radar-card').count()===3&&await page.locator('.radar-card').first().innerText().then(t=>t.includes('$600')&&t.includes('Invitation')));
+    await page.locator('.radar-card').first().getByRole('button',{name:'View matching Archive'}).click();
+    check('exact offer links only matching closed personal checking records',
+      await page.locator('.radar-focus-banner').innerText().then(t=>t.includes('Matching saved account history'))&&
+      await page.locator('[data-archive-entry]').evaluateAll(rows=>rows.length===2&&rows.every(r=>['e2e-window-checking','e2e-window-old'].includes(r.dataset.archiveEntry))));
+    await page.getByRole('button',{name:'Back to offer',exact:true}).click();
+    check('return link restores the same selected source listing',await page.locator('.radar-exact-selection').isVisible()&&await page.locator('.radar-card').first().innerText().then(t=>t.includes('$600')));
+    await page.locator('.radar-card').first().getByRole('button',{name:'View matching Archive'}).click();
+    await page.locator('[data-archive-entry="e2e-window-checking"]').getByRole('button',{name:'Deposit evidence'}).click();
+    check('Archive evidence shortcut opens the matching bank and audience context',
+      await page.evaluate(()=>tab==='tips'&&dpTaskBankKey===datapointBankKey(entries.find(e=>e.id==='e2e-window-checking'))));
+    await page.evaluate(()=>switchMainTab('archive'));
+    check('urgent warning also appears near top of Archive',await page.locator('.bt-urgent-panel[data-surface="archive"]').isVisible());
+    await page.evaluate(before=>{
+      entries=JSON.parse(before.rows);invalidateEligibilityPolicyCache();window.fetch=window.__urgentOriginalFetch;delete window.__urgentOriginalFetch;BT360.setAudience(before.scope);switchMainTab('tracker');
+    },urgentBefore);
+    check('urgent warning disappears with no applicable matching record and no history is written',
+      await page.locator('.bt-urgent-panel[data-surface="tracker"]').count()===0&&await page.evaluate(before=>localStorage.getItem('bt_e_v4')===before.stored,urgentBefore));
+    await page.evaluate(()=>btRefreshBankBonuses());
     await page.evaluate(()=>{entries=entries.filter(e=>e.id!=='radar-us-bank');sv(SK,entries);R()});await button('Tracker').click();
     check('mobile dashboard scrolls with content',await page.locator('.tracker-overview').evaluate(e=>!!e.closest('.scroll')));
     check('mobile fixed header leaves room for workflow',await page.locator('.hdr').evaluate(e=>e.getBoundingClientRect().height<=90));

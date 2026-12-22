@@ -477,3 +477,41 @@ const shown=priority.presentationReviewResults(blockRanked,'all',blockContext.to
 assert.equal(shown[0].variants.length,2,'Reveal retains both original variants');
 assert.equal(JSON.stringify([...storage]),before,'Churn filters cannot alter any saved record');
 console.log('Conservative churn blocker regression passed: exact product, receipt, changing terms, shorter lookback, cooldown, and distinct offer variants');
+
+// Exact archive/offer links and short review windows. Sources are synthetic;
+// no matching by bank-only title, no cross-product writes or assumed approval.
+{
+ const api=priority,stamp=new Date().toISOString(),ctx={...context,today:'2026-10-11'};
+ const personal={id:'urgent-checking',bank:'Synthetic Window Bank',accountType:'personal',productType:'checking',closed:'2025-10-15',bonusRecd:'2025-10-12',reviewDate:'2026-10-14'};
+ const second={...personal,id:'urgent-old',closed:'2025-07-01',bonusRecd:'2025-06-01',reviewDate:'2026-06-03'};
+ const business={...personal,id:'urgent-biz',accountType:'business'};
+ const savings={...personal,id:'urgent-savings',productType:'savings',closed:'',reviewDate:''};
+ const promo='https://www.usbank.com/synthetic-window/';
+ const rule='Not eligible if you received a checking bonus within the past 12 months.';
+ const make=(title,amount,expiresAt,suffix,extra={})=>({title,bank:'Synthetic Window Bank',product:'checking',amount,expiresAt,url:'https://www.doctorofcredit.com/'+suffix+'/',sourceId:'doc',source:'Doctor of Credit',publishedAt:stamp,availability:'nationwide',...extra});
+ const official=make('[Targeted] Synthetic Window Bank $600 Checking Bonus',600,'2026-10-17','window-official',{evidence:{status:'evidence-found',checkedAt:stamp,sources:[{role:'promotion',url:promo,hash:'a'.repeat(64)}],fields:{bonus:{value:'$600',quote:'Earn $600.',sourceUrl:promo,sourceHash:'a'.repeat(64)},expiration:{value:'2026-10-17',quote:'Apply by 2026-10-17.',sourceUrl:promo,sourceHash:'a'.repeat(64)},eligibility:{value:rule,quote:rule,sourceUrl:promo,sourceHash:'a'.repeat(64)}}}});
+ const higher=make('Synthetic Window Bank $900 Checking Bonus',900,'2026-10-17','window-reported');
+ const alternative=make('Synthetic Window Bank $450 Checking Bonus',450,'2027-01-01','window-public');
+ const feed={checkedAt:stamp,sources:[{id:'doc',status:'ok',checkedAt:stamp}],offers:[higher,alternative,official]};
+ const rows=[personal,second,business,savings];
+ const rawBefore=JSON.stringify(rows),storedBefore=JSON.stringify([...storage]);
+ assert.deepEqual(Array.from(api.exactArchiveMatches(official,rows,ctx),x=>x.id),['urgent-checking','urgent-old']);
+ assert.equal(api.exactArchiveMatches({...official,bank:''},rows,ctx).length,0);
+ assert.equal(api.exactArchiveMatches({...official,product:'combined',title:'Synthetic Window Bank Checking + Savings Bonus'},rows,ctx).length,0);
+ const urgent=api.urgentOfferWindows(rows,feed,null,ctx,'MO');
+ assert.equal(urgent.length,1);assert.equal(urgent[0].reward,600);assert.equal(urgent[0].window.days,3);
+ assert.equal(urgent[0].reviewDate,'2026-10-14');assert.equal(urgent[0].deadline,'2026-10-17');
+ assert.equal(urgent[0].verified,true);assert.equal(urgent[0].targeted,true);assert.equal(urgent[0].officialUrl,promo);
+ assert.equal(urgent[0].publicAlternative.sourceUrl,higher.url,'Public option stays distinct, never borrows official proof');
+ assert.equal(urgent[0].publicAlternative.verified,false);
+ assert.equal(api.urgentOfferWindows(rows,{...feed,checkedAt:'2020-01-01'},null,ctx,'MO').length,0);
+ assert.equal(api.urgentOfferWindows(rows,{...feed,offers:[{...official,region:'CA',availability:'regional',title:'[CA only] Synthetic Window Bank $600 Checking Bonus'}]},null,ctx,'MO').length,0);
+ assert.equal(api.urgentOfferWindows(rows,{...feed,offers:[{...official,evidence:null,expiresAt:null}]},null,ctx,'MO').length,0);
+ assert.equal(api.urgentOfferWindows(rows,{...feed,offers:[{...official,evidence:null,expiresAt:'2026-10-10'}]},null,ctx,'MO').length,0);
+ assert.equal(api.urgentOfferWindows([...rows,{...personal,id:'unknown-history',productType:'unknown'}],feed,null,ctx,'MO').length,0);
+ assert.equal(api.urgentOfferWindows([personal],{...feed,offers:[higher],sources:[{id:'doc',status:'unavailable',checkedAt:stamp}]},null,ctx,'MO').length,0);
+ assert.equal(api.urgentOfferWindows([personal],{...feed,offers:[{...higher,expiresAt:'2026-10-14'}]},null,ctx,'MO')[0].window.days,0);
+ assert.equal(api.urgentOfferWindows([personal],{...feed,offers:[{...higher,expiresAt:'2026-10-13'}]},null,ctx,'MO').length,0);
+ assert.equal(JSON.stringify(rows),rawBefore);assert.equal(JSON.stringify([...storage]),storedBefore);
+ console.log('Exact review windows passed: best verified offer, alternatives, zero-day, expiry, stale sources, scoped history and no writes');
+}

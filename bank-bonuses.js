@@ -3,7 +3,7 @@
   'use strict';
   let feed=null,loading=false,error='',attempted=false,query='',categoryFilter='all',availabilityFilter='all',evidenceFilter='all',feeFilter='all',activityFilter='all',amountFilter='all';
   const evidenceOpen=new Set();
-  let filtersExpanded=false,sourceExpanded=false;
+  let filtersExpanded=false,sourceExpanded=false,radarFocus=null;
   const sourceNames={doc:'Doctor of Credit',fm:'Frequent Miler',hmb:'Hustler Money Blog'};
   const sourceHosts={'www.doctorofcredit.com':'doc','frequentmiler.com':'fm','www.hustlermoneyblog.com':'hmb'};
   const evidenceLabels={bonus:'Bonus wording',expiration:'Offer expiration',availability:'Availability wording',eligibility:'Eligibility wording',qualifying_activity:'Qualifying activity',payout:'Payout wording',monthly_fee:'Monthly fee wording',fee_waiver:'Fee waiver wording',early_close:'Early-close wording',companion_accounts:'Companion account wording',companion_fees:'Companion account fees',funding_hold:'Funding and balance hold',promo_code:'Enrollment or promo code',close_restrictions:'Keep-open and bonus forfeiture'};
@@ -30,7 +30,7 @@
   const escape=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function valid(data){
     if(!data||![1,2].includes(data.schemaVersion)||!Number.isFinite(Date.parse(data.checkedAt))||!Array.isArray(data.offers)||data.offers.length>200)throw Error('Invalid feed');
-    const now=Date.now();
+    const now=Date.now(),today=typeof td==='function'?td():new Date(now).toISOString().slice(0,10);
     const offers=[];
     for(const x of data.offers){
       try{
@@ -42,7 +42,7 @@
         const details=['bank','product','region','offerKey'].every(k=>typeof x[k]==='string'&&x[k].length<=120)?{bank:x.bank,product:x.product,region:x.region,offerKey:x.offerKey}:{};
         const amount=Number.isSafeInteger(x.amount)&&x.amount>0&&x.amount<100000?x.amount:null;
         const expiresAt=typeof x.expiresAt==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.expiresAt)?x.expiresAt:null;
-        if(expiresAt&&expiresAt<new Date(now).toISOString().slice(0,10))continue;
+        if(expiresAt&&expiresAt<today)continue;
         const links=Array.isArray(x.links)?x.links.slice(0,20).flatMap(link=>{try{const u=new URL(link.url),id=sourceHosts[u.hostname];return id&&u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash&&u.pathname!=='/'&&typeof link.title==='string'&&link.title.length<=300?[{url:u.href,source:sourceNames[id],sourceId:id,title:link.title}]:[]}catch{return[]}}):[];
         if(!links.some(l=>l.url===u.href))links.unshift({url:u.href,source:sourceNames[id],sourceId:id,title:x.title});
         const badges=Array.isArray(x.badges)?x.badges.filter(v=>['New','Increased','Decreased','Updated','Ending soon'].includes(v)).slice(0,4):[];
@@ -552,21 +552,88 @@
     const blockedCount=rows.filter(o=>reviewCategory(o,'blocked',today)).length;
     return{counts,visible,blockedCount};
   }
+  // Exact bank, audience and explicit single product are required for links.
+  // A bank-family name alone never identifies a particular saved record.
+  function reviewIdentity(offer,context){
+    const family=offer?.bank&&context.family(offer.bank),audience=offerAudience(offer),product=offerProduct(offer);
+    return family&&['personal','business'].includes(audience)&&['checking','savings','money-market','certificate'].includes(product)?{family,audience,product,key:JSON.stringify([family,audience,product])}:null;
+  }
+  function sameReviewIdentity(entry,identity,context){
+    return !!identity&&!!entry?.bank&&context.family(entry.bank)===identity.family&&context.audience(entry)===identity.audience&&entryProduct(entry)===identity.product;
+  }
+  function exactArchiveMatches(offer,rows,context=trackerContext()){
+    const identity=reviewIdentity(offer,context);
+    if(!identity||!Array.isArray(rows))return[];
+    const seen=new Set();
+    return rows.filter(e=>e?.id&&validDay(e.closed)&&sameReviewIdentity(e,identity,context)&&!seen.has(e.id)&&seen.add(e.id))
+      .slice().sort((a,b)=>String(context.ready(b)||'').localeCompare(String(context.ready(a)||''))||String(b.closed).localeCompare(String(a.closed))||String(a.id).localeCompare(String(b.id)));
+  }
+  function isTargetedOffer(offer){
+    const text=[offer.title,...['eligibility','qualifying_activity','promo_code'].map(k=>verifiedField(offer,k)?.quote||'')].join(' ');
+    return /\b(?:targeted|invitation(?: only| required)?|invite.only|by invitation|selected customers|must receive (?:an? )?(?:offer|email|invitation)|must be invited)\b/i.test(text);
+  }
+  function reviewRank(a,b){
+    return Number(b.verified)-Number(a.verified)||Number(a.ceiling)-Number(b.ceiling)||(b.reward||0)-(a.reward||0)||
+      Number(a.targeted)-Number(b.targeted)||String(a.deadline||'9999').localeCompare(String(b.deadline||'9999'))||String(a.sourceUrl).localeCompare(String(b.sourceUrl));
+  }
+  function offerReviewCandidates(rows,feedOverride=null,officialOverride=null,contextOverride=null,selected=area){
+    const catalog=feedOverride||feed,official=officialOverride||officialCatalog,context={...(contextOverride||trackerContext()),rows};
+    if(!Array.isArray(rows)||!catalog||!Array.isArray(catalog.offers)||!validDay(context.today))return[];
+    const stamp=Date.parse(catalog.checkedAt),now=Date.now();
+    if(!Number.isFinite(stamp)||stamp>now+60000||now-stamp>86400000)return[];
+    const result=[],seen=new Set();
+    for(const raw of catalog.offers){
+      const ident=reviewIdentity(raw,context);
+      if(!ident||!raw.url||seen.has(raw.url+'|'+raw.title))continue;
+      const links=exactArchiveMatches(raw,rows,context);
+      if(!links.length)continue;
+      const observed={...raw,officialAvailability:availabilityFor(raw,official)},sourceUnresolved=unresolvedOfficialSource(observed);
+      const offer=sourceUnresolved?{...observed,evidence:null}:observed,geo=geography(offer,selected),deadline=offerDeadline(offer);
+      if(['outside','expired'].includes(geo.kind)||deadline.date&&deadline.date<context.today)continue;
+      // Exact promotion evidence is independent of a headline; stale/changed
+      // sources must not provide verified reward or deadline claims.
+      const rewardField=verifiedField(offer,'bonus'),reward=rewardField?amountFor(offer):null;
+      const exactDeadline=verifiedField(offer,'expiration');
+      const verified=Number.isFinite(reward)&&reward>0&&!!rewardField&&!unresolvedOfficialSource(offer);
+      const officialLink=verified&&officialUrl(rewardField.sourceUrl)||'';
+      const match=trackerMatch(offer,rows,context);
+      const familyRows=rows.filter(e=>e?.bank&&context.family(e.bank)===ident.family&&context.audience(e)===ident.audience);
+      const ambiguous=familyRows.some(e=>['unknown','combined'].includes(entryProduct(e)))||!match?.bank||context.family(match.bank)!==ident.family;
+      const knownDate=!ambiguous&&validDay(match?.date)?match.date:'';
+      const win=offerWindow(offer,knownDate,context.today);
+      const publisher=catalog.sources?.find(x=>x.id===raw.sourceId);
+      const sourceFresh=!publisher||(publisher.status==='ok'&&Number.isFinite(Date.parse(publisher.checkedAt))&&now-Date.parse(publisher.checkedAt)<=86400000&&Date.parse(publisher.checkedAt)<=now+60000);
+      const proofDeadline=deadline.source==='official'&&!!exactDeadline&&!unresolvedOfficialSource(offer);
+      const urgent=!!knownDate&&['ready','next'].includes(match?.kind)&&win.kind==='urgent'&&(sourceFresh||proofDeadline);
+      // Never rank a stale source-reported amount as official proof.
+      const reported=Number.isSafeInteger(raw.amount)&&raw.amount>0?raw.amount:null;
+      const item={...ident,bank:links[0].bank,entryIds:links.map(e=>e.id),sourceUrl:raw.url,title:raw.title,source:raw.source||'Source report',
+        checkedAt:catalog.checkedAt,sourceFresh,reward:verified?reward:reported,ceiling:!!raw.rewardIsUpperBound,verified,officialUrl:officialLink,
+        deadline:deadline.date,deadlineSource:proofDeadline?'official':deadline.date?'reported':'unknown',reviewDate:knownDate,
+        window:win,urgent,ready:knownDate!==''&&knownDate<=context.today,reviewLabel:match?.label||'Current terms need review',
+        targeted:isTargetedOffer(offer),geoLabel:geo.label,areaKnown:['listed','nationwide'].includes(geo.kind),ambiguous};
+      result.push(item);seen.add(raw.url+'|'+raw.title);
+    }
+    return result.sort(reviewRank);
+  }
+  function urgentOfferWindows(rows,feedOverride=null,officialOverride=null,contextOverride=null,selected=area){
+    const list=offerReviewCandidates(rows,feedOverride,officialOverride,contextOverride,selected);
+    const groups=new Map();
+    for(const candidate of list.filter(x=>x.urgent)){
+      if(groups.has(candidate.key))continue;
+      const same=list.filter(x=>x.key===candidate.key);
+      const alternative=candidate.targeted?same.find(x=>!x.targeted&&x.sourceUrl!==candidate.sourceUrl):null;
+      groups.set(candidate.key,{...candidate,alternatives:same.length-1,publicAlternative:alternative||null});
+    }
+    return [...groups.values()].sort((a,b)=>Number(b.ready)-Number(a.ready)||a.reviewDate.localeCompare(b.reviewDate)||reviewRank(a,b));
+  }
   function upcomingOfferWindow(entry){
-    if(!entry||!feed||!Array.isArray(feed.offers))return null;
-    const context=trackerContext(),family=context.family?.(entry.bank),audience=context.audience?.(entry);
-    if(!family||!audience)return null;
-    const relevantOffers=feed.offers.filter(o=>offerAudience(o)===audience&&titleMatches(entry,o.title,context));
-    const chosen=prioritize(grouped(relevantOffers),context.rows,area,context,'tracker')
-      .filter(x=>x.match?.bank&&context.family(x.match.bank)===family&&offerAudience(x)===audience)
-      .filter(x=>x.match?.window?.date&&x.geo.kind!=='outside')
-      .sort((a,b)=>{
-        const order={urgent:0,available:1,missed:2,review:3,unknown:4};
-        return (order[a.match.window.kind]??9)-(order[b.match.window.kind]??9)||a.match.window.date.localeCompare(b.match.window.date)||((b.reward?.value||0)-(a.reward?.value||0));
-      })[0];
+    if(!entry?.id)return null;
+    const list=offerReviewCandidates(trackerContext().rows).filter(x=>x.entryIds.includes(entry.id)&&x.deadline);
+    const chosen=list.find(x=>x.urgent)||list[0];
     if(!chosen)return null;
-    const amount=chosen.reward?.value,amountLabel=amount?((chosen.reward.proven?'': 'Reported ')+(chosen.reward.ceiling?'up to ':'')+'$'+amount.toLocaleString('en-US')+' · '):'';
-    return{kind:chosen.match.window.kind,text:amountLabel+chosen.match.window.message};
+    const amountLabel=chosen.reward?((chosen.verified?'':'Reported ')+(chosen.ceiling?'up to ':'')+'$'+chosen.reward.toLocaleString('en-US')+' · '):'';
+    return{kind:chosen.window.kind,text:amountLabel+chosen.window.message,...chosen};
   }
   function trackerContext(){
     try{return {rows:typeof entries!=='undefined'?entries:[],family:name=>typeof normalizeBankFamily==='function'?normalizeBankFamily(name):normalize(name),audience:e=>typeof entryBankType==='function'&&entryBankType(e)==='B'?'business':'personal',nonrepeat:e=>typeof isNonRepeatableEntry==='function'&&isNonRepeatableEntry(e),ready:e=>{
@@ -584,12 +651,22 @@
   window.btRadarAudienceChanged=function(next){if(next==='personal'&&categoryFilter==='business')categoryFilter='all';};
   window.btRadarOpenFilters=function(){const d=document.querySelector('.bt362-offer-filter-disclosure');if(!d)return;d.open=true;filtersExpanded=true;d.scrollIntoView?.({block:'nearest'});d.querySelector?.('select')?.focus?.({preventScroll:true});};
   window.btRadarArea=function(value){area=Object.hasOwn(states,value)?value:'';R();};
-  window.btRadarResetReview=function(){reviewFilter='all';categoryFilter='all';priorityFilter='area';hideChurnBlockers=true;availabilityFilter='all';evidenceFilter='all';feeFilter='all';activityFilter='all';amountFilter='all';};
+  window.btRadarResetReview=function(){radarFocus=null;reviewFilter='all';categoryFilter='all';priorityFilter='area';hideChurnBlockers=true;availabilityFilter='all';evidenceFilter='all';feeFilter='all';activityFilter='all';amountFilter='all';};
   window.btRadarToggleChurnBlockers=function(){hideChurnBlockers=!hideChurnBlockers;if(['blocked','cooldown'].includes(reviewFilter))reviewFilter='all';R();};
   window.btRadarReviewFilter=function(value){reviewFilter=reviewChoices.some(([id])=>id===value)?value:'all';R();};
   window.btRadarPriority=function(value){priorityFilter=['all','tracker','area','listed'].includes(value)?value:'area';if(categoryFilter==='near'&&['all','area'].includes(priorityFilter))categoryFilter='all';R();};
 
-  window.btRadarSearch=function(value,cursor){query=value;R();const el=document.getElementById('radar-search');if(el){el.focus();const pos=Number.isInteger(cursor)?Math.min(cursor,el.value.length):el.value.length;el.setSelectionRange(pos,pos);}};
+  window.btRadarSearch=function(value,cursor){radarFocus=null;query=value;R();const el=document.getElementById('radar-search');if(el){el.focus();const pos=Number.isInteger(cursor)?Math.min(cursor,el.value.length):el.value.length;el.setSelectionRange(pos,pos);}};
+  window.btRadarOpenExact=function(url,title){
+    const raw=feed?.offers?.find(o=>o.url===url&&o.title===title),context=trackerContext();
+    const ident=raw&&reviewIdentity(raw,context);
+    if(!ident){window.btNotify?.('The exact source listing is no longer available. Check current offers.');return false}
+    radarFocus={...ident,url,title};expanded=null;tab='bonuses';_sp=0;
+    const scroll=document.querySelector('.scroll');if(scroll)scroll.scrollTop=0;
+    R();return true;
+  };
+  window.btRadarClearExact=function(){radarFocus=null;query='';R();};
+  window.btRadarClearExactOnEntry=function(){radarFocus=null;};
   window.btRadarAvailability=function(value){availabilityFilter=['all','nationwide','regional','unknown'].includes(value)?value:'all';R();};
   window.btRadarFilter=function(kind,value){
     if(kind==='evidence')evidenceFilter=['all','present','missing','queued','stale','changed'].includes(value)?value:'all';
@@ -702,6 +779,12 @@
       if(x.match)h+='<div class="radar-tracker-context"><b>'+escape(x.match.label)+'</b>'+(date?'<time datetime="'+date+'">'+escape(typeof fD==='function'?fD(date):date)+'</time>':'')+'<p>'+escape(x.match.detail)+'</p>'+(x.match.clocks?.length?'<ul class="radar-clocks">'+x.match.clocks.map(c=>'<li>'+escape((c.source==='current'?'Current offer: ':'Saved rule: ')+(window.BTEligibilityGate?.anchorLabel(c.basis)||c.basis)+' · '+c.period+' · '+(c.unknown?'date needs review':c.date))+'</li>').join('')+'</ul>':'')+'</div>';
       const windowInfo=x.match?.window||offerWindow(x,'',context.today);
       h+='<p class="radar-window radar-window-'+escape(windowInfo.kind)+'">'+escape(windowInfo.message)+'</p>';
+      if(isTargetedOffer(x))h+='<p class="radar-invite-note">Invitation or targeted offer required. Confirm your invitation before applying.</p>';
+      const archives=exactArchiveMatches(x,context.rows,context);
+      if(archives.length){
+        const ids=archives.map(e=>e.id),arg=v=>escape(JSON.stringify(v));
+        h+='<div class="radar-exact-history"><b>Saved '+escape(productLabel(offerProduct(x)))+' history</b><small>'+escape(archives.length===1?'1 matching closed account':archives.length+' matching closed accounts · review all')+'</small><button type="button" class="ph-mini" onclick="BT360.openOfferArchive('+arg(JSON.stringify(ids))+','+arg(x.url)+','+arg(x.title)+')">View matching Archive</button></div>';
+      }else if(x.match?.bank)h+='<p class="radar-area-note">Saved product identity needs review before linking an exact account.</p>';
       h+='<p class="radar-area-note">'+escape(x.geo.detail)+'</p>';
       if(monthlyFee)h+='<p class="radar-fee-line"><b>Monthly fee wording:</b> '+escape(monthlyFee)+'</p>';
       else h+='<p class="radar-fee-line">Monthly fee not verified</p>';
@@ -762,6 +845,15 @@
       watchDetails+='</div><p>Possible topic labels are automated text-difference clues, not verified changes to amounts, fees, or eligibility. Saved offer terms remain unchanged.</p></details>';
     }
     if(!feed)return h+'<p role="status">'+(loading?'Loading offers…':'Offers are unavailable.')+'</p>';
+    if(radarFocus){
+      const context=trackerContext(),selected=radarFocus,scope=feed.offers.filter(o=>reviewIdentity(o,context)?.key===selected.key&&(!offerDeadline(o).date||offerDeadline(o).date>=context.today));
+      const exact=prioritize(scope,context.rows,area,context,'area').sort((a,b)=>Number(b.url===selected.url&&b.title===selected.title)-Number(a.url===selected.url&&a.title===selected.title));
+      h+='<section class="radar-focus-banner" aria-label="Exact offer review"><div><b>'+escape(productLabel(selected.product))+' · '+escape(selected.audience)+'</b><p>Exact source listing and other current matching offers. Eligibility is not guaranteed; known cooldowns remain visible for review.</p></div><button type="button" class="ph-mini" onclick="btRadarClearExact()">All offers</button></section>';
+      if(!exact.some(o=>o.url===selected.url&&o.title===selected.title))h+='<p class="radar-area-note">The selected listing is no longer current or is outside your area. Review available alternatives.</p>';
+      if(!exact.length)return h+'<p>No current matching source listings.</p>';
+      h+='<div class="bt362-offer-group" role="list">'+exact.map(o=>(o.url===selected.url&&o.title===selected.title?'<div class="radar-exact-selection">Selected offer</div>':'')+renderOfferCard(o,'all',context)).join('')+'</div>';
+      return h;
+    }
     const proofs=feed.offers.map(o=>availabilityFor(o,officialCatalog));
     const checked=proofs.filter(p=>p&&['verified','conditional','expired'].includes(p.status)).length;
     h+='<details class="bt362-about-sources"'+(sourceExpanded?' open':'')+'><summary>About sources</summary><div class="bt362-about-body"><p>'+checked+' of '+feed.offers.length+' posts have current official scope evidence'+(officialCatalog?.status==='pending'?' · checking…':'')+'. Checks run hourly and evidence expires after 24 hours. Verify your own eligibility before applying.</p><p>Priority checks submit public offer links only, never private tracker records.</p>';
@@ -813,11 +905,20 @@
     if(lastGroup)h+='</div>';
     return h;
   };
-  window.BTBankBonusFeed={validate:valid,group:grouped,collapseDisplayOffers,groupDisplayVariants,presentationReviewResults,filter:filtered,offerAudience,offerProduct,entryProduct,productLabel,offerDeadline,offerWindow,freshClocks,upcomingOfferWindow,offersForAudience,matchesCategory,checkedAge,evidence:evidenceFor,amount:amountFor,rankingAmount,completeOfferProof,unresolvedOfficialSource,offerFit,geography,match:trackerMatch,prioritize,reviewResults,availability:availabilityFor,priorityIdentifiers,automaticChurnMatches,ensureAutomaticChurnScan};
+  window.BTBankBonusFeed={validate:valid,group:grouped,collapseDisplayOffers,groupDisplayVariants,presentationReviewResults,filter:filtered,offerAudience,offerProduct,entryProduct,productLabel,offerDeadline,offerWindow,freshClocks,exactArchiveMatches,offerReviewCandidates,urgentOfferWindows,upcomingOfferWindow,offersForAudience,matchesCategory,checkedAge,evidence:evidenceFor,amount:amountFor,rankingAmount,completeOfferProof,unresolvedOfficialSource,offerFit,geography,match:trackerMatch,prioritize,reviewResults,availability:availabilityFor,priorityIdentifiers,automaticChurnMatches,ensureAutomaticChurnScan};
   setTimeout(ensureAutomaticChurnScan,1300);
   // While the tab stays open, refresh the published snapshot without re-entering anything.
+  let reviewDay=typeof td==='function'?td():'';
+  function refreshVisibleReviewDay(){
+    if(typeof tab==='undefined'||!['tracker','archive','bonuses'].includes(tab)||document.hidden)return;
+    const day=typeof td==='function'?td():'';
+    if(day!==reviewDay&&!modal&&!expanded&&document.activeElement?.tagName!=='INPUT'){reviewDay=day;R();}
+    ensureAutomaticChurnScan();
+  }
+  document.addEventListener?.('visibilitychange',refreshVisibleReviewDay);
+  const dayPoll=setInterval(refreshVisibleReviewDay,60000);dayPoll?.unref?.();
   const officialPoll=setInterval(()=>{if(typeof tab!=='undefined'&&tab==='bonuses')refreshOfficial();},60000);
   if(officialPoll&&typeof officialPoll.unref==='function')officialPoll.unref();
-  const poll=setInterval(()=>{if(typeof tab!=='undefined'&&tab==='bonuses')refresh();else if(typeof tab!=='undefined'&&tab==='archive')ensureAutomaticChurnScan();},15*60*1000);
+  const poll=setInterval(()=>{if(typeof tab!=='undefined'&&tab==='bonuses')refresh();else if(typeof tab!=='undefined'&&['tracker','archive'].includes(tab))ensureAutomaticChurnScan();},15*60*1000);
   if(poll&&typeof poll.unref==='function')poll.unref();
 })();

@@ -6,6 +6,8 @@ Public-safe fields only: versions, commit hashes, PR links, sanitized issue titl
 
 ## Handoff
 
+- v3.8.41: Tracker and Archive urgent application windows; exact bank/product/audience and source linking, verified reward ranking and targeted warnings, direct saved-history and evidence navigation, read-only current feed projections. Require full Chromium/WebKit and live Pages verification.
+
 - v3.8.40: private, strictly validated direct tax setup link; fragment scrubbed before review, explicit device-local apply, no raw payload or history changes. Require full unit/browser and live deployment verification.
 
 - v3.8.39: automatic bonus-only gross / tax reserve / net proceeds with current-year incremental estimate or latest confirmed filed-return rates, optional detailed calculation collapsed; rate basis device-only and excluded from backups. All receipt cycles preserved. Require full unit/browser CI and Pages verification.
