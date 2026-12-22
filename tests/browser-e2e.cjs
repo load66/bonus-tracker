@@ -1445,6 +1445,8 @@ async function exercise(name,engine,url){
     const storedDuringRadar=await page.evaluate(()=>localStorage.getItem('bt_e_v4'));
     await button('Bank Bonuses').click();
     await page.locator('.radar-card h3').filter({hasText:'Synthetic Checking'}).first().waitFor();
+    check('default Missouri scope hides explicit California offer',await page.locator('.radar-card').filter({hasText:'Regional E2E Bank'}).count()===0&&await page.getByRole('button',{name:'Show all states',exact:true}).isVisible());
+    check('unknown-area source reports remain discoverable by default',await page.locator('.radar-card').filter({hasText:'Synthetic Checking'}).count()===1);
     await page.screenshot({path:path.join(output,name+'-v362-bonuses-390.png')});
     const beforeWatchCheck=await page.evaluate(()=>localStorage.getItem('bt_e_v4'));
     await page.evaluate(async()=>{
@@ -1499,6 +1501,7 @@ async function exercise(name,engine,url){
     check('tracked pending churn stays visible below an applicable officially scoped offer',
       await page.locator('.radar-card').filter({hasText:'U.S. Bank'}).count()===1
       &&(await page.locator('.radar-card').filter({hasText:'U.S. Bank'}).first().innerText()).includes('Next tracker review'));
+    await page.getByRole('button',{name:'Show all states',exact:true}).click();
     check('known regional mismatch ranks last',(await page.locator('.radar-card').last().innerText()).includes('Regional E2E Bank')&&(await page.locator('.radar-card').last().innerText()).includes('Outside your area'));
     await page.getByRole('button',{name:'Churn matches',exact:true}).click();
     check('application window displayed on the tracked offer without implying personal eligibility',
@@ -1510,9 +1513,11 @@ async function exercise(name,engine,url){
     check('review shortcuts retain the scoped tracker match',await page.locator('.radar-card').count()===1&&await page.getByRole('button',{name:'Cooldown',exact:true}).getAttribute('aria-pressed')==='true');
     await page.getByRole('button',{name:'All results',exact:true}).click();
     await page.getByRole('button',{name:'For you',exact:true}).click();
-    await page.getByRole('button',{name:'Hide out-of-area',exact:true}).click();
     check('area filter retains unknown offers',await page.locator('.radar-card').count()===3);
-    await page.getByRole('button',{name:'For you',exact:true}).click();
+    await page.getByRole('button',{name:'Hide unclear areas',exact:true}).click();
+    check('area-listed filter hides unknown and out-of-state offers',await page.locator('.radar-card').count()===1&&await page.locator('.radar-card').innerText().then(t=>t.includes('Wells Fargo')));
+    await page.getByRole('button',{name:'Show unverified',exact:true}).click();
+    await page.getByRole('button',{name:'All states',exact:true}).click();
     await page.getByLabel('Your area',{exact:true}).selectOption('CA');
     check('area selector reevaluates source region',(await page.locator('.radar-card').filter({hasText:'Regional E2E Bank'}).innerText()).includes('California listed'));
     await page.getByLabel('Your area',{exact:true}).selectOption('MO');
@@ -1576,7 +1581,22 @@ async function exercise(name,engine,url){
     await page.getByText(/Could not check for updates/).waitFor();
     check('failed feed refresh retains loaded results',await page.locator('.radar-card').count()===4);
     check('bank feed leaves saved account data unchanged',await page.evaluate(()=>localStorage.getItem('bt_e_v4'))===storedDuringRadar);
-    feedInvalid=false;await page.evaluate(()=>{entries=entries.filter(e=>e.id!=='radar-us-bank');sv(SK,entries);R()});await button('Tracker').click();
+    feedInvalid=false;
+    await page.evaluate(async()=>{
+      const original=window.fetch,now=new Date().toISOString();
+      const rows=['hsbc premier','hsbc bank'].map((bank,i)=>({bank,product:'checking',amount:3000,region:'unknown',availability:'unknown',
+        offerKey:bank+'|checking|3000|unknown',publishedAt:now,
+        title:i?'HSBC Bank Promotions: Up to $3000 Checking Bonus':'HSBC Premier Checking Bonus: Up to $3,000 Offer',
+        url:'https://www.hustlermoneyblog.com/'+bank.replaceAll(' ','-')+'/'}));
+      window.fetch=(url,opts)=>String(url).includes('data/bank-bonuses.json')?Promise.resolve(new Response(JSON.stringify({schemaVersion:2,checkedAt:now,offers:rows}),{status:200,headers:{'Content-Type':'application/json'}})):original(url,opts);
+      try{await btRefreshBankBonuses()}finally{window.fetch=original}
+    });
+    await page.locator('.radar-card').filter({hasText:'Hsbc'}).waitFor();
+    check('duplicate HSBC alias reports collapse into one card with both source links',await page.locator('.radar-card').count()===1&&await page.locator('.radar-card .radar-offer-link').count()===2);
+    await page.locator('.radar-offer-original summary').click();
+    check('both duplicate headlines are retained for independent review',await page.locator('.radar-offer-original').innerText().then(t=>t.includes('HSBC Bank Promotions')&&t.includes('HSBC Premier')));
+    await page.evaluate(()=>btRefreshBankBonuses());
+    await page.evaluate(()=>{entries=entries.filter(e=>e.id!=='radar-us-bank');sv(SK,entries);R()});await button('Tracker').click();
     check('mobile dashboard scrolls with content',await page.locator('.tracker-overview').evaluate(e=>!!e.closest('.scroll')));
     check('mobile fixed header leaves room for workflow',await page.locator('.hdr').evaluate(e=>e.getBoundingClientRect().height<=90));
     // Service-worker-controlled fetches may bypass Playwright HTTP routing.

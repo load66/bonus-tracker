@@ -46,7 +46,7 @@
         const links=Array.isArray(x.links)?x.links.slice(0,20).flatMap(link=>{try{const u=new URL(link.url),id=sourceHosts[u.hostname];return id&&u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash&&u.pathname!=='/'&&typeof link.title==='string'&&link.title.length<=300?[{url:u.href,source:sourceNames[id],sourceId:id,title:link.title}]:[]}catch{return[]}}):[];
         if(!links.some(l=>l.url===u.href))links.unshift({url:u.href,source:sourceNames[id],sourceId:id,title:x.title});
         const badges=Array.isArray(x.badges)?x.badges.filter(v=>['New','Increased','Decreased','Updated','Ending soon'].includes(v)).slice(0,4):[];
-        const offer={title:x.title,url:u.href,publishedAt:x.publishedAt,source:sourceNames[id],sourceId:id,availability:['nationwide','regional'].includes(x.availability)?x.availability:'unknown',groupKey:details.offerKey||(typeof x.groupKey==='string'&&x.groupKey.length<1000?x.groupKey:normalize(x.title)),...details,amount,rewardIsUpperBound:x.rewardIsUpperBound===true,expiresAt,badges,links,changeLabel:typeof x.changeLabel==='string'&&/^\$[\d,]+ → \$[\d,]+$/.test(x.changeLabel)?x.changeLabel:''};
+        const offer={title:x.title,url:u.href,publishedAt:x.publishedAt,source:sourceNames[id],sourceId:id,availability:['nationwide','regional'].includes(x.availability)?x.availability:'unknown',groupKey:details.offerKey||(typeof x.groupKey==='string'&&x.groupKey.length<1000?x.groupKey:normalize(x.title)),...details,amount,rewardIsUpperBound:x.rewardIsUpperBound===true||/\bup to\s*\$/i.test(x.title),expiresAt,badges,links,changeLabel:typeof x.changeLabel==='string'&&/^\$[\d,]+ → \$[\d,]+$/.test(x.changeLabel)?x.changeLabel:''};
         offer.evidence=evidenceFor(offer,data.verification);offers.push(offer);
       }catch{}
     }
@@ -136,9 +136,10 @@
     });
   }
   const states={AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming'};
-  let area='MO',priorityFilter='all',reviewFilter='all';
+  let area='MO',priorityFilter='area',reviewFilter='all';
   // View settings only; account records and financial rule engines are never changed.
   function listedStates(text){
+    text=String(text||'').replace(/\bD\.C\./g,'DC');
     const out=new Set();
     for(const [code,name] of Object.entries(states)){
       if(new RegExp('\\b'+code+'\\b').test(text)||new RegExp('\\b'+name+'\\b','i').test(text))out.add(code);
@@ -206,14 +207,22 @@
     const prefix=String(offer.title||'').match(/\[([^\]]+)\]/)?.[1]||'';
     const evidence=offer.evidence&&!offer.evidence.stale?offer.evidence.fields?.availability?.value||'':'';
     const scope=prefix||evidence;
+    // A publisher may put the state list at the end of its headline.
+    // The collector's region is source-reported metadata, not official proof.
+    const region=typeof offer.region==='string'&&/^[A-Z]{2}(?:,[A-Z]{2})*$/.test(offer.region)?offer.region.split(',').filter(code=>Object.hasOwn(states,code)):[];
+    const suffixes=[...String(offer.title||'').matchAll(/\(([^)]+)\)/g)].flatMap(m=>{
+      const t=m[1];
+      return /^(?:[A-Z]{2}|[A-Z][a-z]+)(?:\s*[,;&]|\s+only\b|\s*$)/.test(t)&&! /\b(?:except|excluding|not in|not available)\b/i.test(t)?listedStates(t):[];
+    });
     const codes=listedStates(scope);
-    const exception=scope.match(/\b(?:except|excluding|not in|not available (?:in|to))\s+([^.;]+)/i);
+    const reportedCodes=codes.length?codes:region.length?region:suffixes;
+    const exception=(scope+' '+String(offer.title||'')).match(/\b(?:except|excluding|not in|not available (?:in|to))\s+([^.;]+)/i);
     const excluded=exception?listedStates(exception[1]):[];
     // Full names outside brackets count only when an explicit residents/only restriction exists.
     const headline=String(offer.title||'');
     const restricted=headline.match(/\b(?:only (?:in|for)|available (?:in|to residents of))\s+([A-Za-z ,&]+)|\b([A-Za-z ]+) residents only\b/i);
-    const included=exception?[]:codes.length?codes:restricted?listedStates(restricted[1]||restricted[2]):[];
-    const nationwide=/\bnationwide\b/i.test(scope)||/\(nationwide\)/i.test(headline)||offer.availability==='nationwide';
+    const included=exception?[]:reportedCodes.length?reportedCodes:restricted?listedStates(restricted[1]||restricted[2]):[];
+    const nationwide=/\bnationwide\b|\ball 50 states\b/i.test(scope)||/\(nationwide\)/i.test(headline)||offer.availability==='nationwide';
     const limited=/\b(?:counties|county|branch|targeted|membership|select|invitation)\b/i.test(scope+' '+headline);
     if(!states[selected])return{kind:'unknown',label:'Area not selected',detail:'Select a state to prioritize source-reported availability.'};
     if(excluded.includes(selected))return{kind:'outside',label:'Outside your area',detail:'Source excludes '+states[selected]+'.'};
@@ -395,6 +404,9 @@
     return{level:1,kind:'possible',
       reason:'Review current promotion, location, customer exclusions and qualifying requirements before applying.'};
   }
+  function scopeMatches(x,filter){
+    return x.geo.kind!=='expired'&&(filter==='all'||filter==='tracker'&&!!x.match&&x.geo.kind!=='outside'||filter==='area'&&x.geo.kind!=='outside'||filter==='listed'&&['listed','nationwide','conditional'].includes(x.geo.kind));
+  }
   function prioritize(rows,tracker,selected,context,filter='all'){
     return rows.map((offer,index)=>{
       const deadline=offerDeadline(offer);
@@ -405,11 +417,17 @@
         match?.kind==='next'?'next':match?.kind==='review'?'review':
         fit.kind==='review-first'?'best':fit.kind==='review'?'review':'explore';
       return{...offer,geo,match,fit,reward,priorityGroup:group,index};
-    }).filter(x=>x.geo.kind!=='expired'&&(filter==='all'||filter==='tracker'&&!!x.match||filter==='area'&&x.geo.kind!=='outside'))
+    }).filter(x=>scopeMatches(x,filter))
       .sort((a,b)=>{
         const groupOrder={best:0,explore:1,next:2,review:3,outside:4};
         const g=groupOrder[a.priorityGroup]-groupOrder[b.priorityGroup];
         if(g)return g;
+        // Within similarly unverified opportunities, show geographic matches
+        // ahead of unknown-area headlines, even if the latter advertise more.
+        if(a.priorityGroup==='explore'){
+          const areaRank=o=>o.geo.kind==='unknown'?2:o.geo.proof?.status==='verified'?0:1;
+          const regionOrder=areaRank(a)-areaRank(b);if(regionOrder)return regionOrder;
+        }
         if(a.priorityGroup==='next'){
           const dateCompare=(a.match?.date||'9999').localeCompare(b.match?.date||'9999');
           if(dateCompare)return dateCompare;
@@ -425,6 +443,31 @@
         const recency=(Date.parse(b.publishedAt)||0)-(Date.parse(a.publishedAt)||0);
         return recency||a.index-b.index;
       });
+  }
+  // Presentation deduplication only: preserve exact publisher identity for
+  // verification and never borrow another post's official terms. Collapse
+  // apparent aliases only where visible reward, product, audience, geographic
+  // scope and access wording agree. Distinct tiers/terms stay independent.
+  function collapseDisplayOffers(rows){
+    const groups=new Map(),result=[];
+    const aliases={'hsbc premier':'hsbc','hsbc bank':'hsbc','hsbc':'hsbc','fifth third bank':'fifth third','fifth third':'fifth third','monterra credit union san mateo credit union':'monterra credit union'};
+    for(const row of rows){
+      const bank=normalize(row.bank),family=Object.hasOwn(aliases,bank)?aliases[bank]:bank;
+      const product=offerProduct(row),audience=offerAudience(row);
+      const headline=normalize(row.title),restrictions=[...headline.matchAll(/\b(targeted|invitation|referral|in branch|existing customers|select counties|no direct deposit required|student|high school|college|ages)\b/g)].map(m=>m[0]).sort().join('|');
+      const amounts=[...String(row.title||'').matchAll(/\$\s*([\d,]+)/g)].map(m=>Number(m[1].replace(/,/g,''))).sort((a,b)=>a-b).join(',');
+      const deadline=offerDeadline(row);
+      // Official evidence, even partial, stays attached to its exact headline.
+      if(!family||product==='unknown'||audience==='unverified'||!Number.isSafeInteger(row.amount)||(row.geo?.proof?.status&&row.geo.proof.status!=='needs-review')||(row.officialAvailability?.status&&row.officialAvailability.status!=='needs-review')||Object.keys(row.evidence?.fields||{}).length){
+        result.push(row);continue;
+      }
+      const key=JSON.stringify([family,product,audience,row.amount,amounts,restrictions,row.region||'unknown',row.geo?.kind,row.geo?.detail,row.priorityGroup,row.match?.kind||'',row.match?.date||'',deadline.date||'',row.rewardIsUpperBound===true]);
+      const existing=groups.get(key);
+      if(!existing){const copy={...row,links:[...(row.links||[])],relatedHeadlines:[row.title]};groups.set(key,copy);result.push(copy);continue;}
+      if(!existing.relatedHeadlines.includes(row.title))existing.relatedHeadlines.push(row.title);
+      for(const link of row.links||[])if(!existing.links.some(l=>l.url===link.url))existing.links.push(link);
+    }
+    return result;
   }
   // Local view filters: never turn a review date or listed deadline into approval.
   const reviewChoices=[['all','All results'],['ready','Review now'],['soon','Ends soon'],['cooldown','Cooldown'],['unclear','Needs review']];
@@ -478,9 +521,9 @@
   window.btRadarAudienceChanged=function(next){if(next==='personal'&&categoryFilter==='business')categoryFilter='all';};
   window.btRadarOpenFilters=function(){const d=document.querySelector('.bt362-offer-filter-disclosure');if(!d)return;d.open=true;filtersExpanded=true;d.scrollIntoView?.({block:'nearest'});d.querySelector?.('select')?.focus?.({preventScroll:true});};
   window.btRadarArea=function(value){area=Object.hasOwn(states,value)?value:'';R();};
-  window.btRadarResetReview=function(){reviewFilter='all';categoryFilter='all';priorityFilter='all';availabilityFilter='all';evidenceFilter='all';feeFilter='all';activityFilter='all';amountFilter='all';};
+  window.btRadarResetReview=function(){reviewFilter='all';categoryFilter='all';priorityFilter='area';availabilityFilter='all';evidenceFilter='all';feeFilter='all';activityFilter='all';amountFilter='all';};
   window.btRadarReviewFilter=function(value){reviewFilter=reviewChoices.some(([id])=>id===value)?value:'all';R();};
-  window.btRadarPriority=function(value){priorityFilter=['all','tracker','area'].includes(value)?value:'all';R();};
+  window.btRadarPriority=function(value){priorityFilter=['all','tracker','area','listed'].includes(value)?value:'area';if(categoryFilter==='near'&&['all','area'].includes(priorityFilter))categoryFilter='all';R();};
 
   window.btRadarSearch=function(value,cursor){query=value;R();const el=document.getElementById('radar-search');if(el){el.focus();const pos=Number.isInteger(cursor)?Math.min(cursor,el.value.length):el.value.length;el.setSelectionRange(pos,pos);}};
   window.btRadarAvailability=function(value){availabilityFilter=['all','nationwide','regional','unknown'].includes(value)?value:'all';R();};
@@ -582,8 +625,8 @@
     if(!attempted){attempted=true;setTimeout(refresh,0);}
     const audience=['all','personal','business'].includes(window.BT360?.audience)?window.BT360.audience:'all';
     const scoped=feed?offersForAudience(feed.offers,audience):[];
-    const audienceCount=feed?grouped(scoped).length:0;
-    let h='<div class="bt362-offer-head"><div class="bt362-offer-headline"><h2>Bank offers</h2><p>'+escape(states[area]||'Location not selected')+(feed?' · '+audienceCount+' offer'+(audienceCount===1?'':'s')+' · '+checkedAge(feed.checkedAt):' · update pending')+'</p></div><button type="button" class="ph-mini ph-save" onclick="btRefreshBankBonuses()" '+(loading?'disabled':'')+'>'+(loading?'Checking…':'Check updates')+'</button></div>'+(window.BT360?.segments()||'');
+    const audienceCount=scoped.length;
+    let h='<div class="bt362-offer-head"><div class="bt362-offer-headline"><h2>Bank offers</h2><p>'+escape(states[area]||'Location not selected')+(feed?' · '+audienceCount+' source listing'+(audienceCount===1?'':'s')+' · '+checkedAge(feed.checkedAt):' · update pending')+'</p></div><button type="button" class="ph-mini ph-save" onclick="btRefreshBankBonuses()" '+(loading?'disabled':'')+'>'+(loading?'Checking…':'Check updates')+'</button></div>'+(window.BT360?.segments()||'');
     const quickSources=window.BTQuickAddCatalog;
     quickSources?.refreshWatch?.();
     const watchReview=quickSources?.reviewQueue?.()||{ready:false,issues:[]};
@@ -620,7 +663,7 @@
     h+='</div></details>';
     h+='<input id="radar-search" class="sinput bt362-search" aria-label="Search banks and offers" placeholder="Search bank bonuses…" value="'+escape(query)+'" oninput="btRadarSearch(this.value,this.selectionStart)">';
     h+='<div class="bt360-offer-pills" role="group" aria-label="Offer types">'+[['all','All'],['checking','Checking'],['savings','Savings'],['money-market','Money market'],['combined','Combined'],['certificate','CD'],['business','Business'],['near','Near me']].map(([v,label])=>'<button type="button" aria-pressed="'+(categoryFilter===v)+'" class="'+(categoryFilter===v?'active':'')+'" onclick="btRadarOfferPill(\''+v+'\')">'+label+'</button>').join('')+'</div>';
-    h+='<details class="bt362-offer-filter-disclosure"'+(filtersExpanded?' open':'')+'><summary>Offer filters</summary><section class="radar-filters radar-personal-filters" aria-label="Offer preferences"><div class="radar-filter-grid"><div><label for="radar-area">Your area</label><select id="radar-area" onchange="btRadarArea(this.value)"><option value=""'+(!area?' selected':'')+'>Choose a state</option>'+Object.entries(states).map(([code,name])=>'<option value="'+code+'"'+(area===code?' selected':'')+'>'+name+'</option>').join('')+'</select></div><div><label for="radar-availability">Availability</label><select id="radar-availability" onchange="btRadarAvailability(this.value)">'+[['all','All bank offers'],['nationwide','Reported nationwide'],['regional','Reported regional'],['unknown','Availability unclear']].map(([v,l])=>'<option value="'+v+'"'+(availabilityFilter===v?' selected':'')+'>'+l+'</option>').join('')+'</select></div></div><div class="radar-priority-tabs" role="group" aria-label="Offer priority">'+[['all','For you'],['tracker','Churn matches'],['area','Hide out-of-area']].map(([v,l])=>'<button type="button" aria-pressed="'+(priorityFilter===v)+'" onclick="btRadarPriority(\''+v+'\')">'+l+'</button>').join('')+'</div><p>Smart default: current official bonus, qualifying terms, fees and area coverage first; highest fixed amount leads. Confirm personal eligibility.</p></section></details>';
+    h+='<details class="bt362-offer-filter-disclosure"'+(filtersExpanded?' open':'')+'><summary>Offer filters</summary><section class="radar-filters radar-personal-filters" aria-label="Offer preferences"><div class="radar-filter-grid"><div><label for="radar-area">Your area</label><select id="radar-area" onchange="btRadarArea(this.value)"><option value=""'+(!area?' selected':'')+'>Choose a state</option>'+Object.entries(states).map(([code,name])=>'<option value="'+code+'"'+(area===code?' selected':'')+'>'+name+'</option>').join('')+'</select></div><div><label for="radar-availability">Availability</label><select id="radar-availability" onchange="btRadarAvailability(this.value)">'+[['all','All bank offers'],['nationwide','Reported nationwide'],['regional','Reported regional'],['unknown','Availability unclear']].map(([v,l])=>'<option value="'+v+'"'+(availabilityFilter===v?' selected':'')+'>'+l+'</option>').join('')+'</select></div></div><div class="radar-priority-tabs" role="group" aria-label="Offer priority">'+[['area','For you'],['listed','Area listed only'],['tracker','Churn matches'],['all','All states']].map(([v,l])=>'<button type="button" aria-pressed="'+(priorityFilter===v)+'" onclick="btRadarPriority(\''+v+'\')">'+l+'</button>').join('')+'</div><p>For you hides offers reported or verified outside your state. Area listed only also hides offers with unclear state scope. Neither confirms membership, personal eligibility or an open offer.</p></section></details>';
     const context=trackerContext();
     if(window.BT360)context.rows=context.rows.filter(e=>window.BT360.scope(e));
     const upcoming=context.rows.filter(e=>e.closed&&!context.nonrepeat(e)&&context.ready(e)).sort((a,b)=>context.ready(a).localeCompare(context.ready(b)));
@@ -630,10 +673,17 @@
     if(!feed.offers.length)return h+'<p>No bank offers available.</p>';
     let matches=filtered(scoped,query,availabilityFilter,{evidence:evidenceFilter,fees:feeFilter,activity:activityFilter,amount:amountFilter});
     matches=matches.filter(offer=>matchesCategory(offer,categoryFilter));
-    if(categoryFilter==='near'&&area)matches=matches.filter(x=>geography(x,area).kind!=='outside');
-    const result=reviewResults(prioritize(matches,context.rows,area,context,priorityFilter),reviewFilter,context.today);
+
+    const ranked=prioritize(matches,context.rows,area,context,'all');
+    const hiddenOutside=ranked.filter(o=>o.geo.kind==='outside').length;
+    const hiddenUnknown=ranked.filter(o=>o.geo.kind==='unknown').length;
+    const scopedRanked=ranked.filter(o=>scopeMatches(o,priorityFilter)&&(categoryFilter!=='near'||scopeMatches(o,'listed')));
+    const result=reviewResults(collapseDisplayOffers(scopedRanked),reviewFilter,context.today);
     const visible=result.visible;
     h+='<div class="radar-overview" role="group" aria-label="Offer review shortcuts">'+reviewChoices.map(([id,label])=>'<button type="button" aria-label="'+label+'" aria-pressed="'+(reviewFilter===id)+'" onclick="btRadarReviewFilter(\''+id+'\')"><strong>'+result.counts[id]+'</strong><span>'+label+'</span></button>').join('')+'</div><p class="radar-overview-note">Ends soon = reported or official deadline within 7 days. Review now means your tracker date is reached, not bank approval.</p>';
+    if((priorityFilter!=='all'||categoryFilter==='near')&&hiddenOutside)h+='<p class="radar-scope-info">'+hiddenOutside+' out-of-state source listing'+(hiddenOutside===1?'':'s')+' hidden for '+escape(states[area]||'your area')+'. <button type="button" class="ph-mini" onclick="btRadarPriority(\'all\')">Show all states</button></p>';
+    if(priorityFilter==='area'&&categoryFilter!=='near'&&hiddenUnknown)h+='<p class="radar-scope-info">'+hiddenUnknown+' listing'+(hiddenUnknown===1?' has':'s have')+' unverified area availability. <button type="button" class="ph-mini" onclick="btRadarPriority(\'listed\')">Hide unclear areas</button></p>';
+    if((priorityFilter==='listed'||categoryFilter==='near')&&hiddenUnknown)h+='<p class="radar-scope-info">'+hiddenUnknown+' listing'+(hiddenUnknown===1?'':'s')+' with unclear state scope hidden. <button type="button" class="ph-mini" onclick="btRadarPriority(\'area\')">Show unverified</button></p>';
     h+='<div class="radar-count">'+visible.length+' matching offers · '+escape(audience==='all'?'Personal + Business':audience)+' view · '+feed.offers.length+' source posts checked <button type="button" class="bt362-filter-jump" onclick="btRadarOpenFilters()">Filters</button></div>';
     if(!visible.length)h+='<p>No offers match these filters. Adjust your search or filters.</p><button type="button" class="ph-mini" onclick="btRadarResetReview();btRadarSearch(\'\')">Clear offer filters</button>';
     const groupLabels={best:'Top matches · highest bonus first',next:'Tracker cooldown pending',explore:'More bonuses · eligibility unverified',review:'Requirements need review',outside:'Outside your selected area'};
@@ -667,14 +717,14 @@
       if(proof?.sourceUrl){let body='';for(const q of [...(proof.rules||[]).map(r=>r.quote),...(proof.nationwideQuote?[proof.nationwideQuote]:[]),...(proof.conditions||[])])body+='<blockquote>'+escape(q)+'</blockquote>';body+='<a href="'+escape(proof.sourceUrl)+'" target="_blank" rel="noopener noreferrer">Official promotion ↗</a>';h+=disclosure('availability:'+x.url,'Official check · '+new Date(proof.checkedAt).toLocaleString(),body).replace('class="mobile-disclosure"','class="mobile-disclosure radar-official-proof"');}
       if(promo&&officialUrl(promo))h+='<a class="radar-official-link" href="'+escape(officialUrl(promo))+'" target="_blank" rel="noopener noreferrer">Official bonus terms ↗</a>';
       const sourceKey='offer-source:'+x.url;
-      h+='<details class="radar-offer-original" data-radar-key="'+escape(sourceKey)+'"'+(evidenceOpen.has(sourceKey)?' open':'')+' ontoggle="btRadarEvidenceToggle('+escape(JSON.stringify(sourceKey))+',this.open,this)"><summary>Original headline &amp; sources</summary><p>'+escape(x.title)+'</p>'+(verifiedAmount===null&&x.amount!==null?'<p>* Headline amount is source-reported; verify official terms before applying.</p>':'')+'</details>';
+      h+='<details class="radar-offer-original" data-radar-key="'+escape(sourceKey)+'"'+(evidenceOpen.has(sourceKey)?' open':'')+' ontoggle="btRadarEvidenceToggle('+escape(JSON.stringify(sourceKey))+',this.open,this)"><summary>Original headline &amp; sources</summary><p>'+escape(x.title)+'</p>'+(x.relatedHeadlines?.length>1?'<p>Related source listings (terms may differ):</p><ul>'+x.relatedHeadlines.slice(1).map(t=>'<li>'+escape(t)+'</li>').join('')+'</ul>':'')+(verifiedAmount===null&&x.amount!==null?'<p>* Headline amount is source-reported; verify official terms before applying.</p>':'')+'</details>';
       h+='<p class="bt362-source-line">'+escape(x.source)+' · '+escape(new Date(x.publishedAt).toLocaleDateString('en-US',{month:'short',day:'numeric'}))+'</p>';
-      h+=(x.links?.length?x.links:[link]).map(l=>'<a class="radar-offer-link" href="'+escape(l.url)+'" target="_blank" rel="noopener noreferrer">Review offer · '+escape(l.source)+' ↗</a>').join('')+'</article>';
+      h+=(x.links?.length?x.links:[link]).map(l=>'<a class="radar-offer-link" href="'+escape(l.url)+'" target="_blank" rel="noopener noreferrer">Review offer · '+escape(l.source)+(x.relatedHeadlines?.length>1?' · '+escape(l.title):'')+' ↗</a>').join('')+'</article>';
     });
     if(lastGroup)h+='</div>';
     return h;
   };
-  window.BTBankBonusFeed={validate:valid,group:grouped,filter:filtered,offerAudience,offerProduct,entryProduct,productLabel,offerDeadline,offerWindow,freshClocks,upcomingOfferWindow,offersForAudience,matchesCategory,checkedAge,evidence:evidenceFor,amount:amountFor,rankingAmount,completeOfferProof,unresolvedOfficialSource,offerFit,geography,match:trackerMatch,prioritize,reviewResults,availability:availabilityFor,priorityIdentifiers,automaticChurnMatches,ensureAutomaticChurnScan};
+  window.BTBankBonusFeed={validate:valid,group:grouped,collapseDisplayOffers,filter:filtered,offerAudience,offerProduct,entryProduct,productLabel,offerDeadline,offerWindow,freshClocks,upcomingOfferWindow,offersForAudience,matchesCategory,checkedAge,evidence:evidenceFor,amount:amountFor,rankingAmount,completeOfferProof,unresolvedOfficialSource,offerFit,geography,match:trackerMatch,prioritize,reviewResults,availability:availabilityFor,priorityIdentifiers,automaticChurnMatches,ensureAutomaticChurnScan};
   setTimeout(ensureAutomaticChurnScan,1300);
   // While the tab stays open, refresh the published snapshot without re-entering anything.
   const officialPoll=setInterval(()=>{if(typeof tab!=='undefined'&&tab==='bonuses')refreshOfficial();},60000);

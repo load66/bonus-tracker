@@ -8,7 +8,7 @@ Bank offers are ordered from the best **verifiable opportunity to review** to of
 2. **More bonuses, unverified eligibility**: no known account/cooldown blocker, but official area applicability or other evidence is missing. Prefer officially supported fixed amounts, then higher headline values clearly labeled unverified.
 3. **Tracker cooldown pending**: next supported tracker review date first, then verified fixed bonus descending. A cooldown date never grants eligibility.
 4. **Requirements need review**: open accounts, nonrepeatable or ambiguous product/customer status, unavailable tracker dates, or unclassified product audience.
-5. **Outside selected area**: explicitly excluded geographic offers remain at the bottom (or are hidden by a chosen filter). Officially expired offers are excluded.
+5. **Outside selected area**: explicitly excluded geographic offers are hidden in the default For you view and remain available under All states. Officially expired offers are excluded.
 
 Current-area defaults remain Missouri, with the state selector editable. Official scope evidence expires within 24 hours; if stale or unavailable, the ranking drops the offer out of Top matches. Current feed refresh and official availability checks trigger recomputation; the ranking never writes financial records.
 
@@ -40,3 +40,8 @@ The optional Deposit product editor stores a user-confirmed fixed category on th
 
 ## v3.8.34 review shortcuts
 The Bonuses tab summarizes the current search/audience/product/area results with All results, Review now (recorded tracker date reached), Ends soon (known reported or official deadline within seven days), Cooldown and Needs review. Counts overlap intentionally; the existing evidence-first groups remain intact and near deadlines sort within groups. No personal eligibility is inferred. A direct tracker-to-offer link resets view filters. Source-reported rewards remain labeled, and official fee and promotion links require fresh exact matching evidence.
+
+## v3.8.35 Missouri view and related source reports
+The default For you view hides source-reported and currently verified geographic exclusions. The selected state is editable; declared state lists at the beginning or in the collector's region field / parenthetical headline suffix are treated as source reports, never official evidence. Unknown scope remains available and explicitly labeled, ranked behind geographically relevant explorations; Area listed only and Near me omit it. All states restores exclusions for inspection. Churn matches also excludes known out-of-area promotions. Source geography is not personal eligibility or membership verification.
+
+After exact per-post evidence validation and ranking, similar unverified source listings with matching bank aliases, product, audience, reward wording, geographic scope, access qualifiers, date and tracker review context share a display card. The card retains original headlines and links for independent review; different amounts, audiences, products, restrictions, dates or official proof stay separate. No feed fingerprint, individual source evidence, eligibility or financial history is rewritten. Counts represent display cards; source listing counts remain labeled.
