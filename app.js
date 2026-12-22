@@ -5800,14 +5800,15 @@ function closeDepositResult(e,p){
  return {record:normalizeUserDatapoint({id:p.reportId||(p.reportId=dpId()),bank:e.bank,entryId:e.id,cycleOpened:e.opened||'',accountType:['personal','business'].includes(e.accountType)?e.accountType:identity.typeExplicit?(identity.type==='B'?'business':'personal'):'',method,outcome,eventDate:date,link,confirmedByUser:confirmed,confirmedAt:confirmed?td():'',createdAt:td(),updatedAt:td(),evidenceStage:'closure'})};
 }
 function closeCostsMarkup(e,p){
-  return '<div id="close-costs-preview">'+(window.BT360?.closureCosts?.(e,p.closeDate)||'')+'</div>';
+  return '<div id="close-costs-preview">'+(window.BT360?.closureCosts?.(e,p.closeDate,true)||'')+'</div>';
 }
 function updateCloseDatePreview(value){
   if(!closePrompt)return;
   closePrompt.closeDate=value;closePrompt.simpleCloseConfirmed=false;const confirmed=document.getElementById('cp_closed_confirm');if(confirmed)confirmed.checked=false;
   const e=entries.find(entry=>entry.id===closePrompt.entryId);
   const preview=document.getElementById('close-costs-preview');
-  if(preview)preview.innerHTML=window.BT360?.closureCosts?.(e,value)||'';
+  if(preview)preview.innerHTML=window.BT360?.closureCosts?.(e,value,true)||'';
+  refreshStageReview('closure');
 }
 function rClose(){
   if(!closePrompt)return'';
@@ -5835,20 +5836,13 @@ function rClose(){
     h+='<div class="close-review-actions"><button class="c-c" onclick="closeBack()">Back</button><button class="c-g" onclick="finishClose()">Save Closed</button></div>';
   }else if(p.step==='date'){
     if(e){
-      const hold=window.BTFinancialRules?.closeHoldInfo(e);
-      const rule=window.btEvaluateAccount?.(e)?.close;
-      const risks=[];
-      if(hold&&p.closeDate<hold.reviewOn)risks.push('The saved offer has a hold through '+fD(hold.holdUntil)+'. Confirm with the bank whether closing could affect the bonus.');
-      else if(!hold&&daysUntilSafe(e)>0)risks.push('The saved offer may still have a waiting period. Confirm the bonus will not be taken back.');
-      if(rule?.status!=='ready')risks.push('Bonus retention or keep-open restrictions need review.');
       h+='<h3>Record account closed</h3><div class="sub">Only use this after the bank confirms the account is closed. This updates BonusTracker, not your bank.</div>';
       h+='<label for="cp_date">Date the bank closed it</label><input type="date" id="cp_date" value="'+esc(p.closeDate||'')+'" oninput="updateCloseDatePreview(this.value)">';
       if(entryNeedsNegativeBalanceClosureAnswer(e)){
         h+='<label for="cp_negative_balance">Was there a negative balance at closing?</label><select id="cp_negative_balance" onchange="if(closePrompt)closePrompt.closedWithNegativeBalance=this.value===\'yes\'?true:this.value===\'no\'?false:null"><option value=""'+(typeof p.closedWithNegativeBalance!=='boolean'?' selected':'')+'>Choose</option><option value="no"'+(p.closedWithNegativeBalance===false?' selected':'')+'>No</option><option value="yes"'+(p.closedWithNegativeBalance===true?' selected':'')+'>Yes</option></select>';
       }
       h+=closeCostsMarkup(e,p);
-      if(risks.length)h+='<div class="close-warnings compact" role="note"><b>Check before closing</b>'+risks.slice(0,2).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>';
-      h+='<label class="bt-simple-check"><input type="checkbox" id="cp_monthly_checked" '+(p.monthlyFeeChecked?'checked ':'')+'onchange="if(closePrompt)closePrompt.monthlyFeeChecked=this.checked"><span>I checked fees and pending transactions</span></label>';
+      h+='<label class="bt-simple-check"><input type="checkbox" id="cp_monthly_checked" '+(p.monthlyFeeChecked?'checked ':'')+'onchange="if(closePrompt){closePrompt.monthlyFeeChecked=this.checked;refreshStageReview(\'closure\')}"><span>I checked monthly/companion fees and pending transactions</span></label>';
       h+='<label class="bt-simple-check"><input type="checkbox" id="cp_closed_confirm" '+(p.simpleCloseConfirmed?'checked ':'')+'onchange="if(closePrompt){closePrompt.simpleCloseConfirmed=this.checked;closePrompt.error=\'\'}"><span>The bank confirmed this account is closed</span></label>';
       h+=lifecycleExceptionField(p,'closure',lifecycleCloseIssues(e,p.closeDate,p.monthlyFeeChecked));
       h+=renderCloseDepositResult(p);
@@ -6044,7 +6038,7 @@ function rReqMet(){
   if(!p)return'';
   let h='<div class="cbg" onclick="skipReq()"><div class="rcv-box" role="dialog" aria-modal="true" aria-labelledby="req-title" onclick="event.stopPropagation()">';
   h+='<h3 id="req-title">Requirement completed</h3><div class="sub" id="req-help">When did you finish every requirement for '+esc(p.bank)+'? This will not mark the bonus as paid.</div>';
-  h+='<label for="req_date">Completion date</label><input class="dd-input" type="date" id="req_date" max="'+td()+'" aria-describedby="req-help'+(p.error?' req-date-error':'')+'"'+(p.error?' aria-invalid="true"':'')+' oninput="if(reqPrompt){reqPrompt.date=this.value;reqPrompt.confirmed=false;const confirm=document.getElementById(\'req_confirmed\');if(confirm)confirm.checked=false;reqPrompt.error=\'\';reqPrompt.warningReviewed=false;this.removeAttribute?.(\'aria-invalid\');this.setAttribute?.(\'aria-describedby\',\'req-help\');document.getElementById(\'req-date-error\')?.remove?.()}" value="'+esc(p.date||'')+'" onclick="event.stopPropagation()">';
+  h+='<label for="req_date">Completion date</label><input class="dd-input" type="date" id="req_date" max="'+td()+'" aria-describedby="req-help'+(p.error?' req-date-error':'')+'"'+(p.error?' aria-invalid="true"':'')+' oninput="if(reqPrompt){reqPrompt.date=this.value;reqPrompt.confirmed=false;const confirm=document.getElementById(\'req_confirmed\');if(confirm)confirm.checked=false;reqPrompt.error=\'\';reqPrompt.warningReviewed=false;this.removeAttribute?.(\'aria-invalid\');this.setAttribute?.(\'aria-describedby\',\'req-help\');document.getElementById(\'req-date-error\')?.remove?.();refreshStageReview(\'requirements\')}" value="'+esc(p.date||'')+'" onclick="event.stopPropagation()">';
   const entry=entries.find(e=>e.id===p.entryId);
   const rules=entry?.financialRules?.requirements||[];
   h+='<details class="bt-stage-terms"><summary>Applicable reward requirements</summary><p>Confirm only the selected reward and applicable alternatives, including qualifying sources/counts, recurring periods, balance/standing and companion conditions.</p><ul>'+rules.map(r=>{const due=btRequirementDeadlineContext(entry,r);return '<li>'+esc(r.text)+(due.confirmed?' · '+esc('Recorded deadline '+fD(due.date)):'')+'</li>'}).join('')+'</ul>'+(!rules.length?'<p>'+esc(entry?.completeBonusText||'Saved offer requirements need verification.')+'</p>':'')+'</details>';
@@ -7120,6 +7114,7 @@ function stageDraftChanged(stage,key,value){
   const p=stage==='payment'?rcvPrompt:reqPrompt;
   if(!p)return;p[key]=value;p.confirmed=false;p.paymentMismatch=false;
   const node=document.getElementById(stage==='payment'?'rcv_confirmed':'req_confirmed');if(node)node.checked=false;
+  refreshStageReview(stage);
 }
 function lifecycleOpeningIssues(e){
   const issues=[];
@@ -7189,9 +7184,26 @@ function lifecycleRecordReview(e,stage,date,reason,issues=[]){
   e.lifecycleReview={...(e.lifecycleReview||{}),[stage]:{date,mode:value?'exception':'confirmed',reason:value,issues:value?[...issues]:[]}};
   if(value)appendEntryHistory(e,'stage_exception',stage+' recorded as actual event on '+fD(date)+'; review needed: '+value+' · '+issues.join('; '));
 }
+function stageReviewWarnings(issues){
+  return issues.length?'<div class="close-warnings compact" role="note"><b>Review before advancing</b>'+issues.map(x=>'<span>• '+esc(x)+'</span>').join('')+'</div>':'';
+}
+function refreshStageReview(stage){
+  const prompt=stage==='requirements'?reqPrompt:stage==='payment'?rcvPrompt:closePrompt;
+  const host=document.getElementById(stage+'_stage_review');
+  if(!prompt||!host)return;
+  const entry=entries.find(e=>e.id===prompt.entryId);
+  const issues=stage==='requirements'?lifecycleRequirementIssues(entry,prompt.date):stage==='payment'?[...lifecyclePaymentIssues(entry,prompt.date),...(prompt.paymentMismatch?['Actual total differs from selected reward.']:[])]:lifecycleCloseIssues(entry,prompt.closeDate,prompt.monthlyFeeChecked);
+  const prior=!!host.firstElementChild;
+  host.innerHTML=stageReviewWarnings(issues);
+  const details=host.nextElementSibling;
+  if(details?.classList?.contains('bt-stage-exception')){
+    if(issues.length)details.open=true;
+    else if(prior&&!prompt.exceptionReason)details.open=false;
+  }
+}
 function lifecycleExceptionField(prompt,stage,issues){
   const control=stage==='requirements'?'reqPrompt':stage==='payment'?'rcvPrompt':'closePrompt';
-  return (issues.length?'<div class="close-warnings compact" role="note"><b>Review before advancing</b>'+issues.map(x=>'<span>• '+esc(x)+'</span>').join('')+'</div>':'')+
+  return '<div id="'+stage+'_stage_review">'+stageReviewWarnings(issues)+'</div>'+
     '<details class="bt-stage-exception"'+(issues.length||prompt.exceptionReason?' open':'')+'><summary>Already happened / details unresolved</summary><label>Why are you recording this actual event before the checks are resolved?</label><textarea rows="2" maxlength="1000" id="'+stage+'_exception_reason" oninput="'+control+'.exceptionReason=this.value" placeholder="Actual bank confirmation or reason for missing details">'+esc(prompt.exceptionReason||'')+'</textarea><small>Actual dates are saved; the unresolved checks remain visible.</small></details>';
 }
 function lifecycleExceptionReason(p,stage){const control=document.getElementById(stage+'_exception_reason');return String(control?control.value:p.exceptionReason||'').trim().slice(0,1000)}

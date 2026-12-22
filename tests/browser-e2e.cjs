@@ -171,6 +171,7 @@ async function exercise(name,engine,url){
     await page.locator('#cp_monthly_checked').check();
     await page.locator('#cp_closed_confirm').check();
     check('closure history stays available without crowding the modal',await page.evaluate(()=>renderArchiveHistoryReview(closeCycleForSave(entries[0],closePrompt)).includes('archive-history-review')));
+    check('actual closure prompt excludes retired early service fee and retains explicit checks',!(await page.locator('.close-modal').innerText()).includes('Early closure fee')&&await page.locator('#cp_monthly_checked').isVisible());
     check('closure screen does not claim cloud protection',(await page.locator('.close-modal').innerText()).includes('updates BonusTracker, not your bank'));
     for(const width of [320,390,430]){
       await page.setViewportSize({width,height:844});
@@ -935,7 +936,7 @@ async function exercise(name,engine,url){
     check('future requirement date is rejected with preserved draft',await page.locator('#req-date-error').innerText().then(t=>t.includes('future'))&&await page.locator('#req_date').inputValue()==='2099-01-01');
     check('future completion date does not write records',await page.evaluate(before=>localStorage.getItem('bt_e_v4')===before,beforeInvalidRequirement));
     await page.locator('#req_date').fill('2026-04-01');
-    check('correcting the date clears the inline error',await page.locator('#req-date-error').count()===0&&await page.locator('#req_date').getAttribute('aria-invalid')===null);
+    check('correcting the date clears the inline error',await page.locator('#req-date-error').count()===0&&await page.locator('#req_date').getAttribute('aria-invalid')===null&&!((await page.locator('#requirements_stage_review').textContent()).includes('in the future')));
     // A failed tracker write must leave the date and earlier account history in place.
     await confirmReqStage();
     for(const width of [320,375,390,430]){await page.setViewportSize({width,height:844});check('requirement stage fits mobile '+width,await page.locator('.rcv-box').evaluate(e=>e.scrollWidth<=e.clientWidth+1));if(width===390)await page.screenshot({path:path.join(output,name+'-stage-requirements-390.png')});}
@@ -989,7 +990,7 @@ async function exercise(name,engine,url){
     await confirmReqStage();await button('Save date').click();await button('OK').click();
     check('requirement may be explicitly restored after clear',(await record()).reqMet==='2026-04-01');
 
-    await page.locator('.bt360-detail-footer').getByRole('button',{name:/^Record bonus payment/}).click();await page.locator('#rcv_date').fill('2026-04-15');await confirmRcvStage();for(const width of [320,375,390,430]){await page.setViewportSize({width,height:844});check('payment stage fits mobile '+width,await page.locator('.rcv-box').evaluate(e=>e.scrollWidth<=e.clientWidth+1));if(width===390)await page.screenshot({path:path.join(output,name+'-stage-payment-390.png')});}await page.setViewportSize({width:390,height:844});await button('Save').click();await button('Review experience').click();
+    await page.locator('.bt360-detail-footer').getByRole('button',{name:/^Record bonus payment/}).click();await page.locator('#rcv_date').fill('2026-04-15');await confirmRcvStage();for(const width of [320,375,390,430]){await page.setViewportSize({width,height:844});check('payment stage fits mobile '+width,await page.locator('.rcv-box').evaluate(e=>e.scrollWidth<=e.clientWidth+1));if(width===390){await page.locator('.bt-toast').first().waitFor({state:'detached',timeout:10000});await page.screenshot({path:path.join(output,name+'-stage-payment-390.png')});}}await page.setViewportSize({width:390,height:844});await button('Save').click();await button('Review experience').click();
     check('payment success offers optional evidence review without assuming a method result',await page.evaluate(()=>dpEditor.evidenceStage==='bonus'&&!dpEditor.confirmedByUser));
     await button('Not now').click();
     // A payout clear must preserve tax data, account history and all companion keys after failure.

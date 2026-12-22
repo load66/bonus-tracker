@@ -1246,7 +1246,7 @@ function closureSourceLink(value,label){
   return '<a class="bt360-link" href="'+safe(url.href)+'" target="_blank" rel="noopener noreferrer">'+safe(label)+'</a>';
  }catch{return '';}
 }
-function closureCosts(e,selectedDate=''){
+function closureCosts(e,selectedDate='',stagePrompt=false){
  if(!e)return '';
  const rules=window.BTFinancialRules;
  const {info:fee,value:feeValue}=earlyClosureFeeStatus(e);
@@ -1259,13 +1259,18 @@ function closureCosts(e,selectedDate=''){
   if(days<=0)return 'Period ended '+date(endsOn);
   return days+' '+(days===1?'day':'days')+' left · ends '+date(endsOn);
  };
- rows.push({label:'Early closure fee',value:feeValue,timing:fee?(fee.amount===0?'The saved fee schedule confirms no early closure fee.':timing(fee.endsOn)):'Check with the bank before closing.',link:closureSourceLink(fee?.sourceUrl,'Official fee schedule')});
+ if(!stagePrompt)rows.push({label:'Early closure fee',value:feeValue,timing:fee?(fee.amount===0?'The saved fee schedule confirms no early closure fee.':timing(fee.endsOn)):'Check with the bank before closing.',link:closureSourceLink(fee?.sourceUrl,'Official fee schedule')});
+ if(stagePrompt){
+  const hold=rules?.closeHoldInfo(e);
+  if(hold?.holdUntil)rows.push({label:'Keep-open period',value:date(hold.holdUntil),timing:timing(hold.reviewOn||hold.holdUntil)});
+ }
  if(e.bonusRecd&&!e.closed)for(const rule of e.financialRules?.requirements||[]){
   const period=rules?.waitingRequirementPeriod?.(e,rule);
   if(period?.until&&period.until>td())rows.push({label:'Offer waiting period',value:date(period.until),timing:period.text});
  }
  if(clawback)rows.push({label:'Bonus clawback',value:'Bonus may be taken back',timing:timing(clawback.endsOn),link:closureSourceLink(e.promoSourceUrl,'Saved promotion terms')});
- return '<section class="bt3810-card bt-closure-costs" aria-label="Closing costs"><div class="bt3810-heading"><h3>Closing costs</h3></div>'+
+ if(stagePrompt&&!rows.length)return '';
+ return '<section class="bt3810-card bt-closure-costs" aria-label="'+(stagePrompt?'Closing restrictions':'Closing costs')+'"><div class="bt3810-heading"><h3>'+(stagePrompt?'Closing restrictions':'Closing costs')+'</h3></div>'+
   rows.map(row=>'<div class="bt3822-waiting-period"><b>'+safe(row.label)+' · '+safe(row.value)+'</b><p>'+safe(row.timing)+'</p>'+(row.link||'')+'</div>').join('')+'</section>';
 }
 function detailPanels(e){
