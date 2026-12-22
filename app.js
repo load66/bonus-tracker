@@ -1,7 +1,7 @@
 /* Version 3.5.2: retired Finance, preserved canonical BonusTracker. */
 const SK='bt_e_v4',TK='bt_t_v4',DD_KEY='bt_dd_methods',REQ_KEY='bt_bank_reqs',BK_KEY='bt_last_backup',PHONE_KEY='bt_phone_book_v1',DP_USER_KEY='bt_user_datapoints_v1',COMMUNITY_DP_KEY='bt_community_datapoints_v1',COMMUNITY_DP_SEED_KEY='bt_community_datapoints_seed_v2',PROFILE_EVT_KEY='bt_profile_events_v1';
 
-const APP_VERSION='3.8.43';
+const APP_VERSION='3.8.44';
 // Remove only obsolete Finance UI preferences; never clear Tracker or backups.
 try{localStorage.removeItem('bt_finance_hide_v2');localStorage.removeItem('bt_finance_tx_filter')}catch{}
 try{window.BT_APP_VERSION=APP_VERSION}catch{}
@@ -4266,6 +4266,105 @@ function getDataHealthIssues(){
   });
   const rank={red:0,amber:1,blue:2};
   return issues.sort((a,b)=>(rank[a.severity]-rank[b.severity])||(a.title||'').localeCompare(b.title||''));
+}
+// Reconciliation is deliberately a read-only projection of account records and
+// retained cycles, not a financial rule engine or a repair/migration. An
+// intentional different product, audience or offer vintage must remain distinct.
+function recordReconciliationIssues(rows=entries,today=td()){
+  const records=(Array.isArray(rows)?rows:[]).filter(e=>e&&typeof e==='object'&&e.bank);
+  const issues=[],idGroups=new Map(),openGroups=new Map(),receiptGroups=new Map(),policyGroups=new Map();
+  const add=(priority,kind,title,detail,owners,cycle=null)=>issues.push({priority,kind,title,detail,owners:[...new Set(owners)],cycle});
+  const insert=(map,key,value)=>{if(!map.has(key))map.set(key,[]);map.get(key).push(value)};
+  const identity=e=>{
+    const product=entryProductType(e),audience=normalizeAccountType(e.accountType),family=normalizeBankFamily(e.bank);
+    return family&&['personal','business'].includes(audience)&&product!=='unknown'?JSON.stringify([family,audience,product]):'';
+  };
+  const dateFields=[['opened','Opening'],['closed','Closing'],['bonusRecd','Bonus payment'],['reqMet','Requirements completion'],['couponEnrollmentDate','Coupon enrollment'],['offerEnrollmentDate','Offer enrollment'],['bonusOfferReceived','Offer receipt'],['offerReceivedDate','Offer receipt']];
+  const gate=window.BTEligibilityGate;
+  function signature(v){
+    // Equivalent month/year periods compare equal. Day counts are not rounded
+    // to calendar months; evidence prose and rule ordering are not conflicts.
+    const rules=[...new Set((v.rules||[]).map(r=>JSON.stringify([
+      r.basis,r.period?.unit==='years'?r.period.value*12:r.period?.value,r.period?.unit==='years'?'months':r.period?.unit,
+      r.anchorFallback||'',r.condition?.type||'',r.condition?.expected??null
+    ])))].sort();
+    return JSON.stringify([v.decision,!!v.currentCustomerExcluded,!!v.mustCloseBeforeReapply,rules]);
+  }
+  for(const owner of records){
+    if(typeof owner.id==='string'&&owner.id.trim())insert(idGroups,owner.id,owner);
+    else add(0,'identity','Account identity missing','Review the saved record with its original account information. No replacement ID is assigned.',[owner]);
+    const key=identity(owner);
+    const local=gate?.recorded?.(owner);
+    if(key&&local?.ok)insert(policyGroups,key,{owner,stamp:eligibilityPolicyRecordedAt(owner),signature:signature(local)});
+    // One owner may contain several legitimate historical account cycles. Only
+    // compare separate top-level records for duplicate signals.
+    savedAccountCycles(owner).forEach((cycle,index)=>{
+      const past=index>0,context=past?'Prior cycle':'Current account';
+      const cycleRef=past?{opened:archiveDateValid(cycle.opened)?cycle.opened:'',bonusRecd:archiveDateValid(cycle.bonusRecd)?cycle.bonusRecd:''}:null;
+      const issue=(priority,kind,title,detail)=>add(priority,kind,title,context+': '+detail,[owner],cycleRef);
+      const invalid=[],future=[];
+      for(const [field,label] of dateFields){
+        if(cycle[field]===undefined||cycle[field]===null||cycle[field]==='')continue;
+        if(!archiveDateValid(cycle[field]))invalid.push(label);
+        else if(cycle[field]>today)future.push(label);
+      }
+      if(invalid.length)issue(0,'invalid-date','Invalid saved date',[...new Set(invalid)].join(', ')+' — check the actual date.');
+      if(future.length)issue(0,'future-date','Future milestone date',[...new Set(future)].join(', ')+' — confirm this already occurred, not an expected date.');
+      const earlier=(a,b)=>archiveDateValid(cycle[a])&&archiveDateValid(cycle[b])&&cycle[a]<cycle[b];
+      const sequence=[];
+      if(earlier('closed','opened'))sequence.push('Closure precedes opening');
+      if(earlier('bonusRecd','opened'))sequence.push('Bonus payment precedes opening');
+      if(earlier('bonusRecd','reqMet'))sequence.push('Bonus payment precedes recorded requirements completion');
+      if(sequence.length)issue(0,'date-order','Review date sequence',sequence.join('; ')+'. Compare the original records.');
+      // Drafts intentionally omit an opening date. A later actual milestone is
+      // positive evidence that an opening date is relevant.
+      const missing=[];
+      if(!cycle.opened&&(cycle.closed||cycle.reqMet||cycle.bonusRecd))missing.push('Opening date');
+      if(cycle.closed&&Number(cycle.bonus)>0&&!cycle.bonusRecd)missing.push('Bonus payment date (only if paid)');
+      if(cycle.bonusRecd&&!cycle.reqMet)missing.push('Requirements completion date (if applicable)');
+      if(cycle.bonusRecd&&!(Number(cycle.bonus)>0))missing.push('Received bonus amount');
+      if(missing.length)issue(1,'missing-milestone','Missing recorded information',missing.join(' · ')+'. Check bank records; do not guess.');
+      const cycleKey=identity(cycle);
+      if(cycleKey&&archiveDateValid(cycle.opened)&&cycle.opened<=today)insert(openGroups,JSON.stringify([cycleKey,cycle.opened]),{owner,cycle});
+      if(cycleKey&&archiveDateValid(cycle.bonusRecd)&&cycle.bonusRecd<=today&&Number.isFinite(Number(cycle.bonus))&&Number(cycle.bonus)>0)
+        insert(receiptGroups,JSON.stringify([cycleKey,cycle.bonusRecd,Number(cycle.bonus)]),{owner,cycle});
+    });
+    if(owner.closed&&gate?.recorded){
+      const policy=eligibilityPolicyEntry(owner),current=gate.recorded(policy);
+      if(!current.ok){
+        // The canonical legacy fallback is still valid where it can compute a
+        // date. This review must not override it or suppress an offer.
+        if(!window.btLegacyChurnFallbackDate?.(owner))add(1,'missing-rule','Repeat-bonus rule needs review','No complete recorded eligibility rule is available. Check the enrolled and current offer terms.',[owner]);
+      }else if(current.decision==='repeatable'){
+        const dates=gate.recordedEligibilityDates(policy,addD,addM);
+        const need=dates.filter(r=>r.conditionState==='active'&&!archiveDateValid(r.anchorDate)).map(r=>gate.anchorLabel(r.basis));
+        if(need.length)add(1,'missing-anchor','Eligibility start date needs review','Missing or invalid '+[...new Set(need)].join(', ')+' date. Review the actual milestone before relying on a countdown.',[owner]);
+        if(dates.some(r=>r.conditionState==='unknown'))add(1,'missing-condition','Eligibility condition needs review','A recorded waiting rule depends on an account condition that has not been confirmed.',[owner]);
+      }
+    }
+  }
+  for(const group of idGroups.values())if(group.length>1)add(0,'duplicate-id','Duplicate record identity','Multiple saved accounts share the same ID. Back up your data and verify their histories before editing. No records were merged.',group);
+  const seenMatches=new Set();
+  const indices=new Map(records.map((e,i)=>[e,i]));
+  for(const [groups,kind,reason] of [[openGroups,'possible-duplicate','Matching bank, account type, product category and opening date.'],[receiptGroups,'possible-duplicate-receipt','Matching bank, account type, product category, payment date and amount.']]){
+    for(const group of groups.values()){
+      const owners=[...new Set(group.map(x=>x.owner))];
+      if(owners.length<2)continue;
+      const same=owners.map(x=>indices.get(x)).sort((a,b)=>a-b).join('|');
+      if(seenMatches.has(same))continue;
+      seenMatches.add(same);
+      add(1,kind,'Possible duplicate cycle',reason+' These may be legitimate separate records; compare their history before making changes.',owners);
+    }
+  }
+  for(const group of policyGroups.values()){
+    if(group.length<2)continue;
+    // A changed promotion in a later cycle is normal. Only flag unresolved
+    // ties at the latest recorded vintage; never override the canonical rule.
+    const latest=group.map(x=>x.stamp).sort().at(-1);
+    const tied=group.filter(x=>x.stamp===latest);
+    if(new Set(tied.map(x=>x.signature)).size>1)add(1,'conflicting-rule','Conflicting saved eligibility rules','Saved rules of the same latest vintage disagree. Compare the correct product and current promotion; no eligibility calculation was changed.',tied.map(x=>x.owner));
+  }
+  return issues.sort((a,b)=>a.priority-b.priority||String(a.owners[0]?.bank||'').localeCompare(String(b.owners[0]?.bank||''))||a.kind.localeCompare(b.kind));
 }
 function healthSeverityLabel(s){return s==='red'?'Fix first':s==='amber'?'Review':'Info'}
 function openHealthEntry(id){if(!id)return;tab='tracker';search='';expanded=id;R()}

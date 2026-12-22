@@ -4,7 +4,7 @@
 const scopeKey='bt3628_audience_session',noticeKey='bt360_notice_session';
 const readyExtrasState=new Map();
 const accountSections=new Map();
-let legacyArchiveOpen=false,archiveOfferFocus=null;
+let legacyArchiveOpen=false,archiveOfferFocus=null,recordReviewOpen=false;
 let audience='all', archivePane='waiting', selectedHeroMonth=null, lastHeroYear=null, noticePrefs={deadlines:true,payouts:true,eligible:true}, selectedStage='';
 try{const saved=sessionStorage.getItem(scopeKey);if(['all','personal','business'].includes(saved))audience=saved}catch{}
 try{const v=JSON.parse(sessionStorage.getItem(noticeKey)||'{}');for(const k of Object.keys(noticePrefs))if(Object.prototype.hasOwnProperty.call(v,k))noticePrefs[k]=v[k]===true}catch{}
@@ -326,11 +326,35 @@ function eligibleSoon(rows,reviews=scopedOfferReviews(rows)){
   +'<span class="bt360-chip">'+x.days+' days</span></button>'}).join('')+'</div>';
  return '<section class="bt3719-soon">'+heading+list+'</section>';
 }
+function reviewRecordAccount(id){
+ // An ambiguous ID cannot safely open a single account for correction.
+ const matches=entries.filter(e=>e.id===id);
+ if(matches.length!==1)return false;
+ const e=matches[0];
+ if(e.closed)openArchived(id);else openAccountFromActionCenter(id);
+ return true;
+}
+function setRecordReviewOpen(value){recordReviewOpen=!!value}
+function recordReviewPanel(rows){
+ if(typeof recordReconciliationIssues!=='function')return '';
+ const issues=recordReconciliationIssues(rows).filter(x=>x.owners.some(scope));
+ if(!issues.length)return '';
+ const urgent=issues.filter(x=>x.priority===0).length;
+ const counts=new Map();
+ rows.forEach(e=>counts.set(e?.id,(counts.get(e?.id)||0)+1));
+ const card=x=>{
+  const banks=[...new Set(x.owners.map(e=>String(e.bank||'Account')+' · '+(accountAudience(e)==='business'?'Business':'Personal')))].join(' / ');
+  const history=x.cycle&&(x.cycle.opened||x.cycle.bonusRecd)?' · prior cycle '+date(x.cycle.opened||x.cycle.bonusRecd):'';
+  const actions=x.owners.filter(e=>e.id&&counts.get(e.id)===1&&scope(e)).map(e=>'<button type="button" onclick="BT360.reviewRecordAccount('+arg(e.id)+')" aria-label="'+safe('Review '+e.bank+' saved account')+'">'+safe(x.owners.length>1?e.bank+(e.opened?' · '+date(e.opened):''):'View account')+'</button>').join('')+(x.cycle?'<button type="button" onclick="BT360.showTerms('+arg(x.owners[0].bank)+')">Saved history</button>':'');
+  return '<article class="bt-record-review-card" data-record-issue="'+safe(x.kind)+'"><span class="bt-record-review-bank">'+safe(banks+history)+'</span><h4>'+safe(x.title)+'</h4><p>'+safe(x.detail)+'</p>'+ (actions?'<div class="bt-record-review-actions">'+actions+'</div>':'')+'</article>';
+ };
+ return '<details class="bt-record-review" aria-label="Record review"'+(recordReviewOpen?' open':'')+' ontoggle="BT360.setRecordReviewOpen(this.open)"><summary><span><strong>Record review</strong><small>'+safe(urgent?urgent+' date or identity issue'+(urgent===1?'':'s')+' to check first':'Review possible record gaps')+'</small></span><b>'+issues.length+'</b><span aria-hidden="true" class="bt-record-review-chevron">⌄</span></summary><div class="bt-record-review-body"><p>Automatic check of saved accounts and prior cycles. Warnings are suggestions only; records and eligibility calculations are unchanged.</p>'+issues.map(card).join('')+'</div></details>';
+}
 function home(rows,year,metrics){
  if(!window.BTICloudBackup?.isManualBackup?.()&&!usageData&&!usageLoading&&window.BTBonusAuth?.connected?.())setTimeout(()=>refreshUsage(),0);
  window.BTBankBonusFeed?.ensureAutomaticChurnScan?.();
  const reviews=scopedOfferReviews(rows);
- return segments()+usageBanner()+urgentReviewPanel(rows,'tracker')+hero(rows,year,metrics)+stages(rows)+tasks(rows)+eligibleSoon(rows,reviews);
+ return segments()+usageBanner()+urgentReviewPanel(rows,'tracker')+hero(rows,year,metrics)+recordReviewPanel(rows)+stages(rows)+tasks(rows)+eligibleSoon(rows,reviews);
 }
 // Read-only, bank-independent projection. Never infer a waiver from bonus progress.
 function inactiveFeePresentation(a){
@@ -1606,6 +1630,6 @@ function restoreNavigationView(view,detail){
  window.bt360ArchiveDetailId=tab==='archive'?detail:null;
  notificationPanelOpen=false;
 }
-window.BT360={navigationView,restoreNavigationView,closureCosts,focusBalanceCountdown,inactiveFeePresentation,dashboardStage,dashboardTaskTitle,attentionDateNote,accountFeeWarnings,monthlyFeeBadge,requirementProgress,attentionCardProgress,toggleRequirement,requirementRecord,sourceEvidenceStatus,sourceEvidencePanel,dashboardQueueFor,toggleAttention,toggleAccountList,openAccountSearch,closeAccountSearch,get selectedAttentionId(){return selectedAttentionId},get accountListOpen(){return accountListOpen},setAccountSectionOpen,revealAccountSection,cloudStatusText,accountDates,accountSaveStatus,infoRow,feeSnapshot,closeCheckPresentation,get audience(){return audience},get selectedStage(){return selectedStage},get archivePane(){return archivePane},get notificationsOpen(){return notificationPanelOpen},scope,accountAudience,kindTag,segments,setAudience,setStage,heroMonthData,toggleHeroMonth,closeHeroMonth,clearHeroMonth,openHeroBonus,compactRow,primaryAction,openNextTask,showHold,showEligibility,resetStage,stages,hero,home,tasks,eligibleSoon,eligibleInfo,upcomingReminders,churnReviewPlan,churnReviewMarkup,detailHead,detailPanels,detailFooter,openRuleEditor,openActivity,closeActivity,setReadyExtrasOpen,requirementRows,timerRows,feeDetail,back,archive,archiveCountdown,goArchive,showTerms,openArchived,openOfferArchive,setArchiveToolsOpen,viewOffers,settings,openSettings,closeSettings,setNotice,openPhonebook,closePhonebook,openPhoneForClose,refreshUsage,setHostingAmount,hostSettings,usageCard,backUpNow,cloudSettingsCard,notifications,openNotifications,closeNotifications,openNotification};
+window.BT360={recordReviewPanel,reviewRecordAccount,setRecordReviewOpen,navigationView,restoreNavigationView,closureCosts,focusBalanceCountdown,inactiveFeePresentation,dashboardStage,dashboardTaskTitle,attentionDateNote,accountFeeWarnings,monthlyFeeBadge,requirementProgress,attentionCardProgress,toggleRequirement,requirementRecord,sourceEvidenceStatus,sourceEvidencePanel,dashboardQueueFor,toggleAttention,toggleAccountList,openAccountSearch,closeAccountSearch,get selectedAttentionId(){return selectedAttentionId},get accountListOpen(){return accountListOpen},setAccountSectionOpen,revealAccountSection,cloudStatusText,accountDates,accountSaveStatus,infoRow,feeSnapshot,closeCheckPresentation,get audience(){return audience},get selectedStage(){return selectedStage},get archivePane(){return archivePane},get notificationsOpen(){return notificationPanelOpen},scope,accountAudience,kindTag,segments,setAudience,setStage,heroMonthData,toggleHeroMonth,closeHeroMonth,clearHeroMonth,openHeroBonus,compactRow,primaryAction,openNextTask,showHold,showEligibility,resetStage,stages,hero,home,tasks,eligibleSoon,eligibleInfo,upcomingReminders,churnReviewPlan,churnReviewMarkup,detailHead,detailPanels,detailFooter,openRuleEditor,openActivity,closeActivity,setReadyExtrasOpen,requirementRows,timerRows,feeDetail,back,archive,archiveCountdown,goArchive,showTerms,openArchived,openOfferArchive,setArchiveToolsOpen,viewOffers,settings,openSettings,closeSettings,setNotice,openPhonebook,closePhonebook,openPhoneForClose,refreshUsage,setHostingAmount,hostSettings,usageCard,backUpNow,cloudSettingsCard,notifications,openNotifications,closeNotifications,openNotification};
 if(typeof R==='function')R();
 })();

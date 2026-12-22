@@ -2662,6 +2662,36 @@ async function exercise(name,engine,url){
       await page.setViewportSize({width:390,height:844});
     }
     check('one-use member offer retains its source without inventing churn',await page.evaluate(()=>{const text='The offer is limited to one $300 Welcome Bonus per member.';const e={bank:'Synthetic Member Cap Bank',churnable:false,churnability:'not-repeatable',eligibilityEvidenceText:text,eligibilityEvidenceSource:'official-promotion-terms',tcSourceRaw:text,closed:'2026-10-01'};return BTEligibilityGate.validate(e).ok&&BTEligibilityGate.recorded(e).decision==='nonrepeatable'&&!churnReadyDate(e)}));
+    // Read-only Tracker reconciliation: detect concrete record gaps and
+    // conservative duplicate signals, with a navigable mobile review.
+    {
+      const prior=await page.evaluate(()=>{
+        const before={entries:JSON.stringify(entries),expanded,tab,search,stored:localStorage.getItem(SK),keys:getBackupStorageKeys().map(k=>[k,localStorage.getItem(k)])};
+        const base={bank:'Synthetic Reconcile Bank',accountType:'personal',productType:'checking',bonus:200,opened:'2024-01-01',closed:'2024-06-01',bonusRecd:'2024-04-01',reqMet:'2024-03-01',churnable:false,checklist:[],customTimers:[]};
+        entries=[{...base,id:'SYN-REC-A',reqMet:''},{...base,id:'SYN-REC-B'},{...base,id:'SYN-REC-C',accountType:'business'}];
+        tab='tracker';expanded=null;search='';BT360.resetStage();BT360.setRecordReviewOpen(false);BT360.setAudience('all');R();return before;
+      });
+      const panel=page.locator('.bt-record-review');
+      await panel.locator('summary').click();
+      check('Tracker record review flags only the relevant missing milestone and possible duplicate cycle',
+        await panel.locator('[data-record-issue="missing-milestone"]').count()===1&&await panel.locator('[data-record-issue="possible-duplicate"]').count()===1&&await panel.locator('[data-record-issue="possible-duplicate"]').innerText().then(t=>!t.includes('Business')));
+      for(const width of [320,375,390,430]){
+        await page.setViewportSize({width,height:844});
+        check('record review fits '+width+'px with 44px touch targets',await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth&&[...e.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=44)));
+        if(width===390)await page.screenshot({path:path.join(output,name+'-record-review-390.png')});
+      }
+      const warning=panel.locator('[data-record-issue="missing-milestone"]');
+      await warning.getByRole('button',{name:'Review Synthetic Reconcile Bank saved account'}).click();
+      check('a closed-account warning opens its exact archived detail',await page.evaluate(()=>tab==='archive'&&expanded==='SYN-REC-A')&&await page.locator('.bt360-detail-header h2').innerText()==='Synthetic Reconcile Bank');
+      await page.goBack();
+      await panel.waitFor({state:'visible'});
+      check('Safari Back restores the review panel and leaves records unchanged',await panel.evaluate(e=>e.open)&&await page.evaluate(p=>localStorage.getItem(SK)===p.stored,prior));
+      await page.evaluate(()=>{entries=[{...entries.find(e=>e.id==='SYN-REC-A'),reqMet:'2024-03-01'},entries.find(e=>e.id==='SYN-REC-C')];R()});
+      check('corrected data clears warnings on the next render',await panel.count()===0);
+      check('review never saves or deletes private data',await page.evaluate(p=>p.keys.every(([k,v])=>localStorage.getItem(k)===v),prior));
+      await page.evaluate(p=>{entries=JSON.parse(p.entries);expanded=p.expanded;tab=p.tab;search=p.search;BT360.setRecordReviewOpen(false);R()},prior);
+      await page.setViewportSize({width:390,height:844});
+    }
     check('retired backup, terms and hosting endpoints are never requested',await page.evaluate(()=>window.__retiredBackupRequests.length===0));
     check('no uncaught application errors',errors.length===0);
     await page.screenshot({path:path.join(output,name+'-verified.png')});
