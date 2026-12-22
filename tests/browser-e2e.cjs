@@ -1583,6 +1583,9 @@ async function exercise(name,engine,url){
     check('bank feed leaves saved account data unchanged',await page.evaluate(()=>localStorage.getItem('bt_e_v4'))===storedDuringRadar);
     feedInvalid=false;
     await page.evaluate(async()=>{
+      entries.push({id:'radar-known-blocked',opened:'2026-01-01',bonus:400,bank:'Known Blocked Bank',accountType:'personal',productType:'checking',churnable:true,churnability:'repeatable',closed:'2026-09-15',bonusRecd:'2026-09-01',churn:'1',churnPeriodValue:12,churnPeriodUnit:'months',sourceEligibilityBasis:'bonus-received',churnBasis:'bonus',eligibilityRules:[{basis:'bonus-received',periodValue:12,periodUnit:'months',evidenceText:'Not eligible if you received a checking bonus within the past 12 months.',evidenceSource:'official-promotion-terms'}]});
+      invalidateEligibilityPolicyCache();
+      btRadarResetReview();
       const original=window.fetch,now=new Date().toISOString();
       const rows=['hsbc premier','hsbc bank'].map((bank,i)=>({bank,product:'checking',amount:3000,region:'unknown',availability:'unknown',
         offerKey:bank+'|checking|3000|unknown',publishedAt:now,
@@ -1592,6 +1595,7 @@ async function exercise(name,engine,url){
         {title:'Commerce Bank Promotions: $1000 Checking, Referral Bonuses (CO, IL, KS, MN, MO, MS, NE, OK, TX)',bank:'commerce bank',product:'checking',amount:1000,region:'CO,IL,KS,MN,MO,MS,NE,OK,TX',offerKey:'commerce-variant-a',expiresAt:'2027-01-05',publishedAt:now,url:'https://www.hustlermoneyblog.com/commerce-bank-promotions/'},
         {title:'[MO, KS, IL OK, CO] Commerce Bank $1,000 Checking Bonus',bank:'commerce bank',product:'checking',amount:1000,region:'CO,IL,KS,MO,OK',offerKey:'commerce-variant-b',publishedAt:now,url:'https://www.doctorofcredit.com/mo-ks-il-ok-co-commerce-bank-1000-checking-bonus/'}
       );
+      rows.push(...['checking','savings'].map(product=>({title:'Known Blocked Bank $400 '+product+' Bonus',bank:'known blocked bank',product,amount:400,region:'unknown',offerKey:'known-blocked-'+product,publishedAt:now,url:'https://www.doctorofcredit.com/known-blocked-'+product+'/'})));
       window.fetch=(url,opts)=>String(url).includes('data/bank-bonuses.json')?Promise.resolve(new Response(JSON.stringify({schemaVersion:2,checkedAt:now,offers:rows}),{status:200,headers:{'Content-Type':'application/json'}})):original(url,opts);
       try{await btRefreshBankBonuses()}finally{window.fetch=original}
     });
@@ -1611,7 +1615,17 @@ async function exercise(name,engine,url){
       check('related offer group fits '+width+'px',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     }
     await page.setViewportSize({width:390,height:844});
-    await page.evaluate(()=>btRefreshBankBonuses());
+    const filterButton=page.getByRole('button',{name:'Hide known churn blockers',exact:true});
+    const blockedCard=page.locator('.radar-card').filter({hasText:'Known Blocked Bank · Checking'});
+    const potentialCard=page.locator('.radar-card').filter({hasText:'Known Blocked Bank · Savings'});
+    check('matching known cooldown hidden by default and distinct savings visible',await filterButton.getAttribute('aria-pressed')==='true'&&await blockedCard.count()===0&&await potentialCard.count()===1);
+    await page.getByRole('button',{name:'Blocked',exact:true}).click();
+    check('blocked shortcut exposes recorded timer and reason',await blockedCard.count()===1&&await blockedCard.innerText().then(t=>t.includes('Tracker cooldown blocker'))&&await potentialCard.count()===0);
+    await page.getByRole('button',{name:'All results',exact:true}).click();
+    await filterButton.click();
+    check('filter off restores both offers without writing tracker storage',await blockedCard.count()===1&&await potentialCard.count()===1&&await page.evaluate(before=>localStorage.getItem('bt_e_v4')===before,storedDuringRadar));
+    await filterButton.click();
+    await page.evaluate(()=>{entries=entries.filter(e=>e.id!=='radar-known-blocked');invalidateEligibilityPolicyCache();return btRefreshBankBonuses()});
     await page.evaluate(()=>{entries=entries.filter(e=>e.id!=='radar-us-bank');sv(SK,entries);R()});await button('Tracker').click();
     check('mobile dashboard scrolls with content',await page.locator('.tracker-overview').evaluate(e=>!!e.closest('.scroll')));
     check('mobile fixed header leaves room for workflow',await page.locator('.hdr').evaluate(e=>e.getBoundingClientRect().height<=90));
