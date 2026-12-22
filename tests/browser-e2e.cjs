@@ -1506,6 +1506,9 @@ async function exercise(name,engine,url){
     check('separate product filter buttons appear in mobile offer view',
       await page.getByRole('button',{name:'Money market',exact:true}).isVisible()&&await page.getByRole('button',{name:'Combined',exact:true}).isVisible());
     check('churn filter uses read-only tracker match',await page.locator('.radar-card').count()===1&&(await page.locator('.radar-card').innerText()).includes('Next tracker review'));
+    await page.getByRole('button',{name:'Cooldown',exact:true}).click();
+    check('review shortcuts retain the scoped tracker match',await page.locator('.radar-card').count()===1&&await page.getByRole('button',{name:'Cooldown',exact:true}).getAttribute('aria-pressed')==='true');
+    await page.getByRole('button',{name:'All results',exact:true}).click();
     await page.getByRole('button',{name:'For you',exact:true}).click();
     await page.getByRole('button',{name:'Hide out-of-area',exact:true}).click();
     check('area filter retains unknown offers',await page.locator('.radar-card').count()===3);
@@ -2106,6 +2109,13 @@ async function exercise(name,engine,url){
     check('private eligibility export is a minimal non-backup snapshot',summary.kind==='BonusTrackerEligibilitySummary'&&summary.accounts.some(x=>x.bank==='E2E Verification Bank')&&!('entries' in summary)&&!('storageSnapshot' in summary)&&summary.accounts.every(x=>!('notes' in x)&&!('accountNumber' in x)&&!('tcSourceRaw' in x)));
     check('private summary does not change records or last full-backup receipt',await page.evaluate(b=>localStorage.getItem('bt_e_v4')===b.record&&localStorage.getItem('bt_last_backup')===b.backup,beforeSummary));
     await page.evaluate(()=>BT360.openSettings());
+    await page.waitForFunction(()=>document.getElementById('bt-eligibility-export-status')?.dataset.state==='current');
+    check('schema 2 export shows last export and matching freshness',summary.schemaVersion===2&&summary.accounts.every(x=>x.financial&&Array.isArray(x.recordedRules))&&(await page.locator('#bt-eligibility-export-status').innerText()).includes('records unchanged'));
+    await page.evaluate(()=>{window.__summaryProbe=entries[0];entries=[{...entries[0],bonus:(Number(entries[0].bonus)||0)+1},...entries.slice(1)];invalidateEligibilityPolicyCache();R()});
+    await page.waitForFunction(()=>document.getElementById('bt-eligibility-export-status')?.dataset.state==='changed');
+    check('export status flags changed records', (await page.locator('#bt-eligibility-export-status').innerText()).includes('export again'));
+    await page.evaluate(()=>{entries=[window.__summaryProbe,...entries.slice(1)];delete window.__summaryProbe;invalidateEligibilityPolicyCache();R()});
+    await page.waitForFunction(()=>document.getElementById('bt-eligibility-export-status')?.dataset.state==='current');
     check('manual backup views leave bank records unchanged',await page.evaluate(before=>localStorage.getItem('bt_e_v4')===before,bankingBeforeSettings));
     await page.getByRole('button',{name:'Close settings'}).click();
     await page.setViewportSize({width:1280,height:900});

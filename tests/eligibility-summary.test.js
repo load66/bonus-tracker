@@ -25,3 +25,26 @@ assert.equal(run('JSON.stringify(entries)'),entryBefore);
 assert.match(s.BT360.settings(),/Export eligibility summary/);
 assert.doesNotMatch(serialized,/full-fidelity-portable/);
 console.log('Private summary: current and prior cycles, canonical review, redacted labels, excluded secrets, no mutations.');
+
+// Synthetic structured records include the planning facts but exclude raw quotations and references.
+(async()=>{
+ const {fixture:structuredFixture}=require('./fixtures/financial-rules.cjs');
+ const e=structuredFixture();e.depositEvidence=[{id:'PRIVATE_DEPOSIT',cycleOpened:e.opened,date:e.opened,amountCents:50000,bankConfirmed:true,method:'PRIVATE_METHOD',note:'PRIVATE_NOTE'},{id:'PRIVATE_FUND',cycleOpened:e.opened,date:e.opened,amountCents:100000,bankConfirmed:true,purpose:'balance-funding'}];
+ e.checklist=[{structuredRequirementId:e.financialRules.requirements[0].id,structuredRequirementSource:JSON.stringify(e.financialRules.requirements[0]),done:true,text:'PRIVATE_CHECKLIST'}];
+ e.offerEnrollmentDate=e.opened;
+ run('entries='+JSON.stringify([e])+';invalidateEligibilityPolicyCache();');
+ const snapshot=s.buildEligibilitySummary();const a=snapshot.accounts[0],f=a.financial;
+ assert.equal(snapshot.schemaVersion,2);assert.equal(snapshot.coverage.current,1);assert.equal(a.productType,'checking');
+ assert.equal(a.offerEnrollmentDate,e.opened);assert.equal(f.status,'validated');assert.equal(f.requirements[0].requiredAmount,500);assert.equal(f.requirements[0].userChecked,true);
+ assert.equal(f.fees[1].feeAmount,10);assert.equal(f.fees[1].waiver.conditions[0].amount,50);assert.equal(f.depositEvidenceSummary.bankConfirmedAmount,500);assert.equal(f.depositEvidenceSummary.bankConfirmedFundingAmount,1000);
+ assert.doesNotMatch(JSON.stringify(snapshot),/PRIVATE_|tcSourceRaw|feeScheduleRaw|evidenceText|sourceUrl|promoCode|structuredRequirementSource/);
+ s.TextEncoder=TextEncoder;const key='bt_eligibility_export_receipt_v2';
+ assert.equal((await s.eligibilityExportFreshness(snapshot)).state,'none');
+ await s.rememberEligibilityExport(snapshot);assert.equal((await s.eligibilityExportFreshness()).state,'current');
+ const receipt=JSON.parse(storage.get(key));assert.deepEqual(Object.keys(receipt).sort(),['digest','generatedAt','schemaVersion']);
+ run('entries[0].notes="private note only";invalidateEligibilityPolicyCache();');assert.equal((await s.eligibilityExportFreshness()).state,'current','Omitted notes do not affect summary freshness');
+ run('entries[0].reqMet="2026-12-01";invalidateEligibilityPolicyCache();');assert.equal((await s.eligibilityExportFreshness()).state,'changed');
+ await s.rememberEligibilityExport(s.buildEligibilitySummary());assert.equal((await s.eligibilityExportFreshness()).state,'current');
+ const old=JSON.parse(storage.get(key));old.generatedAt=new Date(Date.now()-2*86400000).toISOString();storage.set(key,JSON.stringify(old));assert.equal((await s.eligibilityExportFreshness()).state,'old');
+ console.log('Export schema 2, aggregate evidence, freshness receipt, and changed/old detection passed');
+})().catch(e=>{console.error(e);process.exitCode=1});

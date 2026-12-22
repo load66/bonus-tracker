@@ -1,7 +1,7 @@
 /* Version 3.5.2: retired Finance, preserved canonical BonusTracker. */
 const SK='bt_e_v4',TK='bt_t_v4',DD_KEY='bt_dd_methods',REQ_KEY='bt_bank_reqs',BK_KEY='bt_last_backup',PHONE_KEY='bt_phone_book_v1',DP_USER_KEY='bt_user_datapoints_v1',COMMUNITY_DP_KEY='bt_community_datapoints_v1',COMMUNITY_DP_SEED_KEY='bt_community_datapoints_seed_v2',PROFILE_EVT_KEY='bt_profile_events_v1';
 
-const APP_VERSION='3.8.33';
+const APP_VERSION='3.8.34';
 // Remove only obsolete Finance UI preferences; never clear Tracker or backups.
 try{localStorage.removeItem('bt_finance_hide_v2');localStorage.removeItem('bt_finance_tx_filter')}catch{}
 try{window.BT_APP_VERSION=APP_VERSION}catch{}
@@ -572,8 +572,8 @@ function normalizeProductType(v){
 }
 function entryProductType(e){
   const selected=normalizeProductType(e?.productType);if(selected)return selected;
-  const primary=e?.financialRules?.accounts?.primary;
-  const text=[e?.productName,e?.accountName,e?.acct,e?.analysis?.acct,primary?.name,primary?.productName,primary?.type].filter(Boolean).join(' ').toLowerCase().replace(/[^a-z0-9]+/g,' ');
+  const accounts=e?.financialRules?.accounts;const primary=Array.isArray(accounts)?accounts.find(a=>a?.role==='primary'):accounts?.primary;
+  const text=[e?.productName,e?.accountName,e?.acct,e?.analysis?.acct,primary?.name,primary?.label,primary?.productName,primary?.type].filter(Boolean).join(' ').toLowerCase().replace(/[^a-z0-9]+/g,' ');
   const types=[];
   if(/\bchecking\b/.test(text))types.push('checking');
   if(/\bsavings?\b/.test(text.replace(/\bmoney market savings?\b/g,'')))types.push('savings');
@@ -5912,37 +5912,89 @@ function restoreStorageSnapshot(snapshot){if(!snapshot||typeof snapshot!=='objec
 function backupTimestamp(){const dt=new Date();const pad=n=>String(n).padStart(2,'0');return dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+'_'+pad(dt.getHours())+pad(dt.getMinutes())+pad(dt.getSeconds())}
 function downloadBlob(blob,filename){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url)}
 async function deliverBackupFile(blob,filename,preferShare){if(preferShare&&typeof File!=='undefined'&&navigator?.share){try{const file=new File([blob],filename,{type:'application/json'});if(!navigator.canShare||navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Bank Bonus Tracker backup',text:'Save this full backup to Files, iCloud Drive, Google Drive, or email so you can restore later on any device.'});return 'shared'}}catch(err){if(err?.name==='AbortError')throw err;}}downloadBlob(blob,filename);return 'downloaded'}
-// Minimal, read-only handoff. Never serialize raw records or full backup state.
+// Explicit, read-only eligibility handoff. No raw records, secrets, or balances.
+const ELIGIBILITY_EXPORT_RECEIPT='bt_eligibility_export_receipt_v2';
 function buildEligibilitySummary(){
   const date=v=>{if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return null;const d=new Date(v+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v?v:null};
   const label=v=>String(v||'').replace(/https?:\/\/\S+|\b[^\s@]+@[^\s@]+\.[^\s@]+\b|\d{4,}/gi,'[redacted]').trim().slice(0,120);
   const amount=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0?v:null;
+  const pick=(v,choices)=>choices.includes(v)?v:null;
   const bases=['offer-enrollment','bonus-offer-received','account-ownership-ended','bonus-received','account-opened','account-closed'];
+  const units=['calendar-days','business-days','calendar-months','statement-cycles'];
+  const kinds=['direct-deposit','new-money','balance-hold','transactions','enrollment','relationship','other'];
+  const periods=['one-time','calendar-month','statement-cycle','calendar-quarter','calendar-year'];
+  const metrics=['minimum-daily-balance','average-daily-balance','statement-ending-balance','minimum-beginning-day-balance','average-beginning-day-balance'];
+  const gate=window.BTEligibilityGate,financial=window.BTFinancialRules;
+  const clocks=(e,verification)=>{
+    const projected=gate?.recordedEligibilityDates?.(e,addD,addM)||[];
+    return (verification?.rules||[]).map((r,i)=>({basis:pick(r.basis,bases),periodValue:amount(r.period?.value),periodUnit:pick(r.period?.unit,['day','month','year','days','months','years']),conditional:!!r.condition,
+      conditionType:pick(r.condition?.type,['closed-with-negative-balance']),conditionExpected:typeof r.condition?.expected==='boolean'?r.condition.expected:null,
+      conditionState:pick(projected[i]?.conditionState,['active','inactive','unknown']),anchorDate:date(projected[i]?.anchorDate||r.anchorDate),
+      anchorFallback:pick(r.anchorFallback,['account-opened']),clearsOn:date(projected[i]?.eligibleDate)}));
+  };
+  const timing=t=>t?{basis:pick(t.basis,['opened','reqmet','bonus','enrollment','qualifying-period-end']),value:amount(t.value),unit:pick(t.unit,units)}:null;
+  const waiver=w=>!w?null:{operator:pick(w.operator,['all','any','none']),conditions:(w.conditions||[]).map(c=>c.operator!==undefined?waiver(c):({kind:pick(c.kind,kinds),amount:amount(c.amount),count:amount(c.count),period:pick(c.period,periods),metric:pick(c.metric,metrics)}))};
+  const financialSummary=e=>{
+    const validated=financial?.validate?.(e),r=validated?.ok?validated.rules:null;
+    const arrival=financial?.estimatedArrival?.(e),arrivalRule=financial?.arrivalRule?.(e);
+    const hold=financial?.closeHoldInfo?.(e),clawback=financial?.bonusClawbackInfo?.(e);
+    const applicable=Array.isArray(r?.accounts)?r.accounts:[];
+    const deposits=depositProgress(e);const funding=depositLedgerRows(e).filter(x=>x.purpose==='balance-funding');
+    const balanceEntry=Array.isArray(e.depositEvidence)?e:{...e,depositEvidence:[]};
+    return {status:!validated?'unresolved':!validated.ok?'invalid':r?'validated':'legacy',termsVerifiedAt:date(e.termsVerifiedAt),
+      requirementDeadline:validated?.ok?date(reqDeadline(e)):null,
+      legacyRecordedHints:validated?.mode==='legacy'?{requirementDays:amount(e.reqDays)||null,fundingDays:amount(e.fundedDays)||null,requiredFundingAmount:amount(e.fundingAmount)||null,minimumHoldDays:amount(e.minHoldDays)||null,feeChecked:typeof e.monthlyFeeChecked==='boolean'?e.monthlyFeeChecked:null}:null,
+      depositEvidenceSummary:{recordedCount:deposits.recordedCount,bankConfirmedCount:deposits.confirmedCount,bankConfirmedAmount:deposits.confirmedCents/100,fundingRecordCount:funding.length,bankConfirmedFundingAmount:funding.filter(x=>x.bankConfirmed===true).reduce((n,x)=>n+x.amountCents,0)/100},
+      balancePeriods:r?(financial.bonusBalancePeriods(balanceEntry,td())||[]).map(b=>({requiredAmount:amount(b.amount),start:date(b.start),end:date(b.end),days:amount(b.days),firstDay:amount(b.firstDay),lastDay:amount(b.lastDay),metric:pick(b.metric,metrics)})):[],
+      requirements:r?r.requirements.map(q=>({userChecked:!!window.BT360?.requirementRecord?.(e,q)?.done,accountRole:pick(applicable.find(a=>a.id===q.accountId)?.role,['primary','companion']),kind:pick(q.kind,kinds),requiredAmount:amount(q.amount),requiredCount:amount(q.count),recurrence:q.recurrence?{period:pick(q.recurrence.period,periods),count:amount(q.recurrence.count)}:null,timing:timing(q.timing),deadline:date(btRequirementDeadlineContext(e,q).date)})):[],
+      fees:r?applicable.map(a=>({role:pick(a.role,['primary','companion']),required:a.required===true,requiredMinimum:amount(a.minimumBalance?.amount),feeAmount:amount(a.fee?.amount),frequency:pick(a.fee?.frequency,['monthly','statement-cycle','quarterly','annually','none']),waiver:waiver(a.fee?.waiver)})):[],
+      payoutRule:arrivalRule?{basis:pick(arrivalRule.basis,['opened','reqmet','enrollment','qualifying-period-end']),unit:pick(arrivalRule.unit,units),min:amount(arrivalRule.min),max:amount(arrivalRule.max)}:null,
+      payoutEstimate:arrival?{start:arrivalRule?.min===0?null:date(arrival.start),end:date(arrival.end),anchor:date(arrival.anchor),basis:pick(arrival.basis,['opened','reqmet','enrollment','qualifying-period-end'])}:null,
+      retention:r?{type:pick(r.closure?.restrictionType,['minimum-open','explicit-clawback','payout-only','manual-review']),basis:pick(r.closure?.basis,['opened','bonus','reqmet','manual']),minimumDays:amount(r.closure?.minHoldDays),hold:r.closure?.hold?timing(r.closure.hold):null}:null,
+      holdEndsOn:date(hold?.holdUntil),holdReviewOn:date(hold?.reviewOn),holdMonths:amount(hold?.months),holdBufferDays:amount(hold?.bufferDays),clawbackEndsOn:date(clawback?.endsOn),safeCloseReviewDate:!e.closed&&validated?.ok?date(safeCloseDate(e)):null};
+  };
   const rows=[];
-  for(const owner of entries){
+  for(const [group,owner] of entries.entries()){
     if(!owner?.bank)continue;
     for(const [index,e] of savedAccountCycles(owner).entries()){
       const closed=date(e.closed),opened=date(e.opened),received=date(e.bonusRecd);
-      const verification=window.btEligibilityVerification?.(e);
-      const rules=(verification?.rules||[]).map(r=>({
-        basis:bases.includes(r.basis)?r.basis:null,
-        periodValue:amount(r.period?.value),periodUnit:['day','month','year','days','months','years'].includes(r.period?.unit)?r.period.unit:null,
-        conditional:!!r.condition
-      }));
+      const policy=window.btEligibilityPolicyEntry?.(e)||e,verification=window.btEligibilityVerification?.(e),own=gate?.recorded?.(e);
+      const rules=clocks(policy,verification),recordedRules=clocks(e,own);
       const reviewDate=closed?date(window.churnReadyDate?.(e)):null;
-      rows.push({bank:label(e.bank),bankFamily:label(entryBankIdentity(e).family),accountType:entryBankType(e)==='B'?'business':'personal',productType:entryProductType(e),
-        cycle:index===0?'current':'previous',opened,closed,bonusReceived:received,bonusAmount:amount(e.bonus),
+      const identityExplicit=!!normalizeAccountType(e.accountType)||bankTypeInfo(e.bank).explicit||/^[A-Z0-9]{3}-[PB]-\d{2}$/i.test(String(e.id||e.entryId||''));
+      rows.push({bank:label(e.bank),bankFamily:label(entryBankIdentity(e).family),accountType:entryBankType(e)==='B'?'business':'personal',accountTypeConfidence:identityExplicit?'recorded':'inferred-default',productType:entryProductType(e),
+        cycle:index===0?'current':'previous',recordGroup:group+1,cycleIndex:index,opened,closed,bonusReceived:received,bonusAmount:amount(e.bonus),
+        requirementsCompleted:date(e.reqMet),offerEnrollmentDate:date(e.offerEnrollmentDate),couponEnrollmentDate:date(e.couponEnrollmentDate),bonusOfferReceived:date(e.bonusOfferReceived),offerReceivedDate:date(e.offerReceivedDate),
+        closedWithNegativeBalance:typeof e.closedWithNegativeBalance==='boolean'?e.closedWithNegativeBalance:null,
         status:closed?'closed':opened?'open':'opening-not-recorded',bonusStatus:received?'received':'not-recorded',
         repeatability:['repeatable','nonrepeatable'].includes(verification?.decision)?verification.decision:'unknown',
-        ruleStatus:verification?.ok?'recorded':reviewDate?'legacy':'unresolved',rules,
+        ruleStatus:verification?.ok?'recorded':reviewDate?'legacy':'unresolved',rules,recordedRules,
         officialReviewDate:closed?date(window.btOfficialEligibilityDate?.(e)):null,
         nextReviewDate:reviewDate,safetyBufferDays:closed?amount(window.churnBufferDaysFor?.(e)):null,
-        currentCustomerExcluded:typeof verification?.currentCustomerExcluded==='boolean'?verification.currentCustomerExcluded:null});
+        currentCustomerExcluded:typeof verification?.currentCustomerExcluded==='boolean'?verification.currentCustomerExcluded:null,
+        mustCloseBeforeReapply:typeof verification?.mustCloseBeforeReapply==='boolean'?verification.mustCloseBeforeReapply:null,
+        financial:financialSummary(e)});
     }
   }
-  return {kind:'BonusTrackerEligibilitySummary',schemaVersion:1,generatedAt:new Date().toISOString(),appVersion:APP_VERSION,
-    note:'Recorded device history only. Review dates do not establish eligibility for a current promotion. This file is not a restorable backup.',accounts:rows};
+  return {kind:'BonusTrackerEligibilitySummary',schemaVersion:2,generatedAt:new Date().toISOString(),asOfLocalDate:td(),appVersion:APP_VERSION,
+    note:'Recorded device history only. Required amounts are saved promotion requirements; deposit evidence totals are user-recorded aggregates, not bank balances or proof every qualifying period was met. Review dates do not establish eligibility for a current promotion. This file is not a restorable backup.',
+    coverage:{current:rows.filter(e=>e.cycle==='current').length,previous:rows.filter(e=>e.cycle==='previous').length,unknownProduct:rows.filter(e=>e.productType==='unknown').length,unresolvedRule:rows.filter(e=>e.ruleStatus==='unresolved').length},accounts:rows};
 }
+// Device-only receipt: digest of the exact exported account projection, never a second record copy.
+function eligibilityExportReceipt(){try{const v=JSON.parse(localStorage.getItem(ELIGIBILITY_EXPORT_RECEIPT)||'null');return v&&v.schemaVersion===2&&/^[a-f0-9]{64}$/.test(v.digest||'')&&Number.isFinite(Date.parse(v.generatedAt))?v:null}catch{return null}}
+async function eligibilitySummaryDigest(data){return window.BTCloudCore.digest(JSON.stringify({schemaVersion:data.schemaVersion,accounts:data.accounts}));}
+async function rememberEligibilityExport(data){try{const digest=await eligibilitySummaryDigest(data);const current=eligibilityExportReceipt();if(current&&Date.parse(current.generatedAt)>Date.parse(data.generatedAt))return;localStorage.setItem(ELIGIBILITY_EXPORT_RECEIPT,JSON.stringify({schemaVersion:data.schemaVersion,generatedAt:data.generatedAt,digest}));updateEligibilityExportStatus();}catch{/* The file still exists; freshness stays unconfirmed. */}}
+async function eligibilityExportFreshness(data){
+  const receipt=eligibilityExportReceipt();if(!receipt)return{state:'none',generatedAt:null};
+  try{if(!data)data=buildEligibilitySummary();const age=Date.now()-Date.parse(receipt.generatedAt);return{state:await eligibilitySummaryDigest(data)!==receipt.digest?'changed':age>86400000?'old':age<0?'unknown':'current',generatedAt:receipt.generatedAt};}catch{return{state:'unknown',generatedAt:receipt.generatedAt};}
+}
+function updateEligibilityExportStatus(){
+  const node=document.getElementById('bt-eligibility-export-status');if(!node)return;
+  eligibilityExportFreshness().then(result=>{if(document.getElementById('bt-eligibility-export-status')!==node)return;const when=result.generatedAt?new Date(result.generatedAt).toLocaleString():'';
+    node.textContent=result.state==='none'?'No export recorded on this device':result.state==='changed'?'Records changed since '+when+' · export again':result.state==='old'?'Last exported '+when+' · refresh before sharing':result.state==='current'?'Last exported '+when+' · records unchanged':'Last exported '+when+' · freshness not confirmed';node.dataset.state=result.state;
+  }).catch(()=>{node.textContent='Export freshness not confirmed';});
+}
+btRegisterPostRender('eligibility-export-freshness',updateEligibilityExportStatus);
 async function exportEligibilitySummary(){
   try{
     const data=buildEligibilitySummary(),filename='BonusTracker_Eligibility_'+backupTimestamp()+'.json';
@@ -5950,17 +6002,17 @@ async function exportEligibilitySummary(){
     if(typeof File!=='undefined'&&navigator?.share){
       const file=new File([blob],filename,{type:'application/json'});
       if(!navigator.canShare||navigator.canShare({files:[file]})){
-        try{await navigator.share({files:[file],title:'Private eligibility summary',text:'Share only in a private conversation or keep in private storage.'});return}
+        try{await navigator.share({files:[file],title:'Private eligibility summary',text:'Share only in a private conversation or keep in private storage.'});await rememberEligibilityExport(data);return}
         catch(error){if(error?.name==='AbortError')return;}
       }
     }
-    downloadBlob(blob,filename);
+    downloadBlob(blob,filename);await rememberEligibilityExport(data);
     window.btNotify?.('Share this summary only in a private chat or store it privately.',{title:'Eligibility summary downloaded'});
   }catch(error){window.btNotify?.('Could not export the eligibility summary. Your records were not changed.',{title:'Export failed',tone:'danger'});}
 }
 function buildResetSafetyBackupPayload(){const data=buildPortableBackupPayload();data.reason='pre-reset-safety-backup';return data}
 async function exportBackup(preferShare=true,customData=null,customFilename=''){const data=customData||buildPortableBackupPayload();const filename=customFilename||('BankBonusTracker_FullBackup_'+backupTimestamp()+'.json');const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const mode=await deliverBackupFile(blob,filename,preferShare);setLastBk();return{mode,filename,data}}
-function performHardReset(){entries=[];profileSectionUiState={};sv(SK,[]);try{getBackupStorageKeys().forEach(k=>localStorage.removeItem(k));localStorage.removeItem(PROFILE_EVT_KEY);localStorage.removeItem(BK_KEY);localStorage.removeItem('bt_cloud_recovery_v1')}catch{}dashYear=new Date().getFullYear();taxYear=new Date().getFullYear();expanded=null;modal=null;search='';showTemplates=false;showAnalyzer=false;analyzerText='';analyzerResult=null;inlineResult=null;showInlineAZ=false;phoneSearch='';showPhoneAdd=false;storageSearch='';dpSearch='';dpExpandedBankKey='';dpEditor=null;profileSearch='';activeProfileKey='';overwritePrompt=null;matchPickerPrompt=null;ddPrompt=null;rcvPrompt=null;closePrompt=null;undoState=null;if(undoTimer)clearTimeout(undoTimer);R()}
+function performHardReset(){entries=[];profileSectionUiState={};sv(SK,[]);try{getBackupStorageKeys().forEach(k=>localStorage.removeItem(k));localStorage.removeItem(PROFILE_EVT_KEY);localStorage.removeItem(BK_KEY);localStorage.removeItem('bt_cloud_recovery_v1');localStorage.removeItem(ELIGIBILITY_EXPORT_RECEIPT)}catch{}dashYear=new Date().getFullYear();taxYear=new Date().getFullYear();expanded=null;modal=null;search='';showTemplates=false;showAnalyzer=false;analyzerText='';analyzerResult=null;inlineResult=null;showInlineAZ=false;phoneSearch='';showPhoneAdd=false;storageSearch='';dpSearch='';dpExpandedBankKey='';dpEditor=null;profileSearch='';activeProfileKey='';overwritePrompt=null;matchPickerPrompt=null;ddPrompt=null;rcvPrompt=null;closePrompt=null;undoState=null;if(undoTimer)clearTimeout(undoTimer);R()}
 function resetAllData(){cfm={title:'⚠️ Reset All Data',msg:'This will permanently delete ALL tracker rows, datapoints, saved bank requirements, and saved phone data from this device.\n\nFor safety, the app will export one final full backup first so you can save it to Files/iCloud/Drive before the wipe finishes.',action:()=>{cfm={title:'🚨 Final confirmation',msg:'Continue with the full reset? A recovery backup file will be created first, then this device will be wiped.',action:async()=>{cfm=null;R();try{await window.btCloudBeforeDestructive?.('pre-reset');await exportBackup(false,buildResetSafetyBackupPayload(),'BankBonusTracker_PreReset_'+backupTimestamp()+'.json')}catch(err){alert('Reset stopped: the recovery backup was not confirmed. '+err.message);return}performHardReset();cfm={title:'Reset Complete',msg:'This device has been cleared. Keep the exported pre-reset backup file somewhere safe so you can restore later.',green:true,action:()=>{cfm=null;R()}};R()}};R()}};R()}
 function delEntry(id){const e=entries.find(x=>x.id===id);if(!e)return;cfm={title:'Delete account Entry?',msg:'Delete '+e.bank+' '+(e.id||'')+' from the tracker?\n\nThis cannot be undone.',action:()=>{entries=entries.filter(x=>x.id!==id);Object.keys(profileSectionUiState).forEach(k=>{if(k.startsWith(id+'::'))delete profileSectionUiState[k]});sv(SK,entries);expanded=null;cfm={title:'Bank Entry Deleted',msg:e.bank+' was deleted from the tracker.',green:true,action:()=>{cfm=null;R()}};R()}};R()}
 function closeAcct(id){startCloseFlow(id,'actual')}
