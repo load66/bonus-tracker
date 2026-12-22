@@ -1374,3 +1374,13 @@ body:has(.bt3652-add-dock) .app>.undo-bar{margin-bottom:0}
 .bt-tax-quick-settings>summary>small,.bt-tax-advanced>summary>small{display:block;font-size:10px;color:#AAB8C7;font-weight:500;margin:4px 0 0 15px}
 .bt-tax-quick-reset{min-height:44px;background:none;border:0;color:#C6D9CF;cursor:pointer;font-size:12px;display:block;width:100%}
 .bt-tax-quick-settings>summary:focus-visible,.bt-tax-advanced>summary:focus-visible,.bt-tax-quick-reset:focus-visible{outline:2px solid #5BE3B0;outline-offset:2px}
+
+/* 3.8.40: a compact, explicit review for private setup links. */
+.bt-tax-link-review{margin:10px 0 12px;padding:15px 14px;background:#152820;border:1px solid #4C8068;border-radius:16px;min-width:0}
+.bt-tax-link-review h2{font-size:19px;line-height:1.3;margin:7px 0;color:#E8F4EE}
+.bt-tax-link-review>p{font-size:12px;line-height:1.5;color:#BCD0C4}
+.bt-tax-link-review>strong{color:#72E6B8;font-size:clamp(25px,7vw,34px);font-variant-numeric:tabular-nums;display:block;margin:8px 0;overflow-wrap:anywhere}
+.bt-tax-link-assumptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:9px 0}
+.bt-tax-link-assumptions>span{background:#1C362C;border-radius:10px;padding:10px;color:#ACC9BA;font-size:11px;line-height:1.4;min-width:0}
+.bt-tax-link-assumptions b{display:block;font-size:13px;color:#EBF5F0;overflow-wrap:anywhere;margin-top:3px}
+.bt-tax-link-note{color:#BFE7D1;font-size:12px;line-height:1.5;margin:10px 0;padding:10px;border-radius:9px;background:#182A24}

@@ -1067,6 +1067,50 @@ async function exercise(name,engine,url){
     check('simple tax summary precedes collapsed return settings and personalized estimate',
       await page.locator('.bt-tax-advanced').evaluate(el=>!el.open&&!!(document.querySelector('#bt-bonus-tax-live').compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING))&&
       !await page.locator('#bt-tax-live').isVisible());
+    // Private direct setup from an already open app and from initial load.
+    const setupLink={format:'BonusTrackerTaxSetup',schemaVersion:1,taxYear:2026,asOfDate:'2026-10-09',annualOrdinaryIncome:75000,filingStatus:'single',stateResidence:'MO-full-year'};
+    const setupHash='#bttax='+Buffer.from(JSON.stringify(setupLink)).toString('base64url');
+    const privateBefore=await page.evaluate(()=>getBackupStorageKeys().map(k=>[k,localStorage.getItem(k)]));
+    await page.evaluate(h=>location.hash=h,setupHash);
+    await page.locator('.bt-tax-link-review').waitFor();
+    check('direct setup previews assumptions and clears URL fragment before saving',
+      await page.locator('.bt-tax-link-review').innerText().then(t=>t.includes('$75,000.00')&&t.includes('Single')&&t.includes('Missouri, full year'))&&
+      await page.evaluate(()=>!location.hash&&taxGetProfile(2026)===null&&taxEstimateDraft().otherIncome===''));
+    for(const width of [320,375,390,430]){
+      await page.setViewportSize({width,height:844});
+      check('direct tax setup review fits '+width+'px',await page.locator('.bt-tax-link-review').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth));
+    }
+    await page.setViewportSize({width:390,height:844});
+    await page.getByRole('button',{name:'Cancel',exact:true}).click();
+    check('cancel leaves the tax profile and bank record keys unchanged',
+      await page.evaluate(before=>!window.btTaxLinkPending&&!taxGetProfile(2026)&&JSON.stringify(getBackupStorageKeys().map(k=>[k,localStorage.getItem(k)]))===JSON.stringify(before),privateBefore));
+    await page.evaluate(()=>location.hash='#bttax=invalid');
+    await page.getByText('This private tax setup link is invalid or expired. Request a new link.').waitFor();
+    check('invalid link is removed without opening review or writing financial data',await page.evaluate(()=>!location.hash&&!taxGetProfile(2026)&&!taxSetupLinkReview));
+    await page.evaluate(h=>location.hash=h,setupHash);
+    await page.locator('.bt-tax-link-review').waitFor();
+    await page.getByRole('button',{name:'Apply & remember on this device'}).click();
+    check('one tap saves income and assumptions and updates bonus-only estimate',
+      await page.locator('#bt-bonus-tax-live').innerText().then(t=>t.includes('$238.50')&&t.includes('Based on your 2026 income estimate'))&&
+      await page.evaluate(()=>taxGetProfile(2026).otherIncome==='75000'&&taxGetProfile(2026).filingStatus==='single'&&taxGetProfile(2026).stateResidence==='MO-full-year'&&!window.btTaxLinkPending));
+    check('private setup save does not change backup keys or retain raw payload',
+      await page.evaluate(before=>JSON.stringify(getBackupStorageKeys().map(k=>[k,localStorage.getItem(k)]))===JSON.stringify(before)&&!localStorage.getItem(TAX_ESTIMATE_PROFILE_KEY).includes('BonusTrackerTaxSetup')&&!Object.hasOwn(buildPortableBackupPayload().storageSnapshot,TAX_ESTIMATE_PROFILE_KEY),privateBefore));
+    await page.evaluate(()=>{delete taxEstimateDrafts[2026];R()});
+    check('one-tap tax estimate restores in a new session',await page.locator('#bt-bonus-tax-live').innerText().then(t=>t.includes('$238.50')));
+    await page.evaluate(()=>taxEstimateReset());
+    // A genuine initial navigation with hash should show the preview, not Tracker.
+    const linkContext=await browser.newContext({timezoneId:'America/Chicago',viewport:{width:390,height:844},serviceWorkers:'block'});
+    await linkContext.route('**/*',route=>new URL(route.request().url()).origin===new URL(url).origin?route.continue():route.abort());
+    const linkPage=await linkContext.newPage();
+    await linkPage.addInitScript(()=>{const RealDate=Date;const now=Date.parse('2026-10-11T17:00:00Z');window.Date=class extends RealDate{constructor(...args){super(...(args.length?args:[now]))}static now(){return now}}});
+    linkPage.on('pageerror',e=>errors.push(String(e)));
+    try{
+      await linkPage.goto(url+setupHash);
+      await linkPage.locator('.bt-tax-link-review').waitFor();
+      check('initial private link lands on Tax with review and scrubbed fragment',
+        await linkPage.evaluate(()=>tab==='tax'&&!location.hash&&taxGetProfile(2026)===null));
+      await linkPage.getByRole('button',{name:'Cancel',exact:true}).click();
+    }finally{await linkContext.close()}
     await page.locator('.bt-tax-quick-settings > summary').click();
     await page.locator('#bt-tax-return-year').selectOption('2025');
     await page.locator('#bt-tax-return-status').selectOption('single');
