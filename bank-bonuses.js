@@ -136,7 +136,7 @@
     });
   }
   const states={AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming'};
-  let area='MO',priorityFilter='area',reviewFilter='all';
+  let area='MO',priorityFilter='area',reviewFilter='all',hideChurnBlockers=true;
   // View settings only; account records and financial rule engines are never changed.
   function listedStates(text){
     text=String(text||'').replace(/\bD\.C\./g,'DC');
@@ -306,6 +306,41 @@
     const unknown=checks.some(c=>c.unknown),latest=checks.map(c=>c.date).filter(validDay).sort().at(-1)||'';
     return{checks,unknown,reviewDate:latest?addD(latest,core.SAFETY_BUFFER_DAYS):''};
   }
+  function exactChurnScope(offer,bank,product,relevant,context){
+    if(!offer.bank||!bank||!['checking','savings','money-market','certificate'].includes(product)||!relevant.length)return false;
+    // A title substring, unknown/combined product, or different audience is
+    // insufficient for hiding an offer.
+    return context.family(offer.bank)===context.family(bank)&&relevant.every(e=>entryProduct(e)===product);
+  }
+  function possiblyChangedOffer(offer){
+    return /\b(?:targeted|invitation|invite.only|new offer|exclusive offer)\b/i.test(offer.title||'')||offer.badges?.some(b=>['New','Increased','Decreased','Updated'].includes(b))||offer.evidence?.changed||offer.evidence?.changes?.length||offer.evidence?.stale;
+  }
+  function permanentRestriction(text){
+    // An old one-per-member or one-per-offer cap is NOT bank-wide lifetime.
+    if(typeof text!=='string'||/\b(?:except|unless|may still|eligible again|this offer|this promotion|per account)\b/i.test(text)||window.BTEligibilityGate?.extractDurations?.(text)?.length)return false;
+    const lifetime=/\b(?:once (?:in a |per )?lifetime|lifetime limit)\b/i.test(text);
+    const prior=/\b(?:not eligible|ineligible|cannot|may not|not available)\b[^.;]{0,180}\b(?:ever)\b[^.;]{0,100}\b(?:received|earned)\b[^.;]{0,100}\bbonus\b/i.test(text);
+    return lifetime||prior;
+  }
+  function nonRepeatBlock(offer,bank,product,relevant,context){
+    if(!exactChurnScope(offer,bank,product,relevant,context))return '';
+    const prior=relevant.filter(e=>context.nonrepeat(e)&&validDay(e.bonusRecd));
+    if(!prior.length)return '';
+    const field=verifiedField(offer,'eligibility'),core=window.BTEligibilityGate;
+    // A new or different clause may permit a new offer. Only clear lifetime
+    // restrictions support hiding a previously paid matching product.
+    if(field)return scopedProduct(offer)===product&&permanentRestriction(field.quote)?'nonrepeatable':'';
+    if(possiblyChangedOffer(offer)||offer.evidence?.fields?.eligibility)return '';
+    return prior.some(e=>{const checked=core?.validate?.(e);return checked?.ok&&checked.decision==='nonrepeatable'&&permanentRestriction(checked.evidenceSentence);})?'nonrepeatable':'';
+  }
+  function cooldownBlock(offer,bank,product,relevant,context,date,fresh){
+    if(!exactChurnScope(offer,bank,product,relevant,context)||!validDay(context.today)||!validDay(date)||date<=context.today||fresh.unknown)return '';
+    // When current eligibility wording exists, the recorded review date alone
+    // is insufficient: a new offer may have a shorter lookback.
+    if(verifiedField(offer,'eligibility'))return scopedProduct(offer)===product&&validDay(fresh.reviewDate)&&fresh.reviewDate>context.today?'cooldown':'';
+    if(possiblyChangedOffer(offer)||offer.evidence?.fields?.eligibility)return '';
+    return 'cooldown';
+  }
   function trackerMatch(offer,rows,context){
     if(!context||!Array.isArray(rows))return null;
     const classification=offerAudience(offer);
@@ -325,7 +360,7 @@
     const explicitMismatch=!exact&&product!=='combined'&&relevant.some(e=>!['unknown','combined',product].includes(entryProduct(e)));
     if(explicitMismatch)return{kind:'review',bank,label:'Cross-product history needs review',detail:'Current terms do not establish that a different checking, savings or money-market account can be ignored.',date:''};
     if(relevant.some(e=>!e.closed))return{kind:'review',bank,label:'Account still open',detail:'An open '+audience+' account is in your tracker. Review current-customer restrictions.',date:''};
-    if(relevant.some(e=>context.nonrepeat(e)))return{kind:'review',bank,label:'Non-repeatable in tracker',detail:'Your completed offer is non-repeatable under its recorded terms. Do not assume a new headline changes that rule.',date:''};
+    if(relevant.some(e=>context.nonrepeat(e)))return{kind:'review',bank,label:'Non-repeatable in tracker',detail:'Your completed offer is non-repeatable under its recorded terms. Do not assume a new headline changes that rule.',date:'',churnBlock:nonRepeatBlock(offer,bank,product,relevant,context)};
     const dates=relevant.map(e=>context.ready(e));
     if(dates.some(d=>!validDay(d)))return{kind:'review',bank,label:'Tracker date needs review',detail:'The tracker does not provide a supported repeat-review date for every matching account.',date:''};
     // Preserve independently recorded constraints; apply each newly observed
@@ -341,7 +376,7 @@
     const detail='Tracker review date '+date+'. '+(uncertain?'Some saved product identities are unverified. ':'')+(fresh.unknown?'At least one current offer clock lacks a recorded event. ':'')+'Confirm the new offer’s terms, account type and eligibility before applying.';
     const savedChecks=typeof context.savedClocks==='function'?relevant.flatMap(e=>context.savedClocks(e)): [];
     const clocks=[...savedChecks,...fresh.checks].filter((x,i,all)=>all.findIndex(y=>x.basis===y.basis&&x.period===y.period&&x.date===y.date&&x.unknown===y.unknown&&x.source===y.source)===i);
-    return{kind,bank,date,label,detail,window:windowInfo,clocks,product};
+    return{kind,bank,date,label,detail,window:windowInfo,clocks,product,churnBlock:cooldownBlock(offer,bank,product,relevant,context,date,fresh)};
   }
   // Conservative ranking: no source supports claiming PERSONAL bonus eligibility.
   // A confirmed tracker review date only clears one potential lookback blocker.
@@ -464,7 +499,7 @@
       if(!family||product==='unknown'||audience==='unverified'||!Number.isSafeInteger(row.amount)||(row.geo?.proof?.status&&row.geo.proof.status!=='needs-review')||(row.officialAvailability?.status&&row.officialAvailability.status!=='needs-review')||Object.keys(row.evidence?.fields||{}).length){
         result.push(row);continue;
       }
-      const key=JSON.stringify([family,product,audience,row.amount,amounts,restrictions,row.region||'unknown',row.geo?.kind,row.geo?.detail,row.priorityGroup,row.match?.kind||'',row.match?.date||'',deadline.date||'',row.rewardIsUpperBound===true]);
+      const key=JSON.stringify([family,product,audience,row.amount,amounts,restrictions,row.region||'unknown',row.geo?.kind,row.geo?.detail,row.priorityGroup,row.match?.kind||'',row.match?.date||'',row.match?.churnBlock||'',deadline.date||'',row.rewardIsUpperBound===true]);
       const existing=groups.get(key);
       if(!existing){const copy={...row,links:[...(row.links||[])],relatedHeadlines:[row.title]};groups.set(key,copy);result.push(copy);continue;}
       if(!existing.relatedHeadlines.includes(row.title))existing.relatedHeadlines.push(row.title);
@@ -473,11 +508,12 @@
     return result;
   }
   // Local view filters: never turn a review date or listed deadline into approval.
-  const reviewChoices=[['all','All results'],['ready','Review now'],['soon','Ends soon'],['cooldown','Cooldown'],['unclear','Needs review']];
+  const reviewChoices=[['all','All results'],['ready','Review now'],['soon','Ends soon'],['cooldown','Cooldown'],['blocked','Blocked'],['unclear','Needs review']];
   function reviewCategory(offer,filter,today){
     if(filter==='all')return true;
     if(filter==='ready')return offer.geo.kind!=='outside'&&offer.match?.kind==='ready';
     if(filter==='cooldown')return offer.match?.kind==='next';
+    if(filter==='blocked')return ['cooldown','nonrepeatable'].includes(offer.match?.churnBlock);
     if(filter==='unclear')return offer.priorityGroup==='review'||offer.priorityGroup==='explore';
     if(filter==='soon'){
       const expiry=offerDeadline(offer);if(!validDay(today)||!expiry.date||offer.geo.kind==='outside')return false;
@@ -508,10 +544,13 @@
     }
     return result;
   }
-  function presentationReviewResults(rows,filter,today){
-    const counts=Object.fromEntries(reviewChoices.map(([id])=>[id,groupDisplayVariants(rows.filter(o=>reviewCategory(o,id,today))).length]));
-    const visible=groupDisplayVariants(reviewResults(rows,filter,today).visible);
-    return{counts,visible};
+  function presentationReviewResults(rows,filter,today,hideBlocked=false){
+    const eligibleRows=id=>hideBlocked&&!['blocked','cooldown'].includes(id)?rows.filter(o=>!reviewCategory(o,'blocked',today)):rows;
+    const project=items=>groupDisplayVariants(collapseDisplayOffers(items));
+    const counts=Object.fromEntries(reviewChoices.map(([id])=>[id,project(eligibleRows(id).filter(o=>reviewCategory(o,id,today))).length]));
+    const visible=project(reviewResults(eligibleRows(filter),filter,today).visible);
+    const blockedCount=rows.filter(o=>reviewCategory(o,'blocked',today)).length;
+    return{counts,visible,blockedCount};
   }
   function upcomingOfferWindow(entry){
     if(!entry||!feed||!Array.isArray(feed.offers))return null;
@@ -545,7 +584,8 @@
   window.btRadarAudienceChanged=function(next){if(next==='personal'&&categoryFilter==='business')categoryFilter='all';};
   window.btRadarOpenFilters=function(){const d=document.querySelector('.bt362-offer-filter-disclosure');if(!d)return;d.open=true;filtersExpanded=true;d.scrollIntoView?.({block:'nearest'});d.querySelector?.('select')?.focus?.({preventScroll:true});};
   window.btRadarArea=function(value){area=Object.hasOwn(states,value)?value:'';R();};
-  window.btRadarResetReview=function(){reviewFilter='all';categoryFilter='all';priorityFilter='area';availabilityFilter='all';evidenceFilter='all';feeFilter='all';activityFilter='all';amountFilter='all';};
+  window.btRadarResetReview=function(){reviewFilter='all';categoryFilter='all';priorityFilter='area';hideChurnBlockers=true;availabilityFilter='all';evidenceFilter='all';feeFilter='all';activityFilter='all';amountFilter='all';};
+  window.btRadarToggleChurnBlockers=function(){hideChurnBlockers=!hideChurnBlockers;if(['blocked','cooldown'].includes(reviewFilter))reviewFilter='all';R();};
   window.btRadarReviewFilter=function(value){reviewFilter=reviewChoices.some(([id])=>id===value)?value:'all';R();};
   window.btRadarPriority=function(value){priorityFilter=['all','tracker','area','listed'].includes(value)?value:'area';if(categoryFilter==='near'&&['all','area'].includes(priorityFilter))categoryFilter='all';R();};
 
@@ -658,6 +698,7 @@
       const typeLabel=audience==='all'?'<span class="bt3628-kind '+(type==='business'?'business':type==='personal'?'personal':'unverified')+'">'+escape(type==='unverified'?'Type unverified':type==='business'?'Business':'Personal')+'</span>':'';
       const badges=x.badges?.length?'<div class="radar-offer-badges">'+x.badges.map(b=>'<span>'+escape(b)+'</span>').join('')+(x.changeLabel?'<span>'+escape(x.changeLabel)+'</span>':'')+'</div>':'';
       h+=(nested?'<section class="radar-source-variant">':'<article role="listitem" class="radar-card radar-card-compact bt362-offer-row radar-priority-'+x.priorityGroup+'">')+'<div class="bt360-offer-title">'+(nested?'':bankLogo(x.bank||x.title,true))+'<div class="bt360-grow">'+(nested?'<h4>'+escape(x.source)+' · '+escape(x.title)+'</h4>':'<h3>'+escape(label)+'</h3>')+typeLabel+badges+'<p>'+escape(verifiedRequirement||'Requirements need review')+'</p></div><div class="radar-reward"><strong>'+(verifiedAmount===null?(x.amount===null?'Needs review':(x.rewardIsUpperBound?'Up to ':'')+'$'+x.amount.toLocaleString('en-US')+'*'):'$'+verifiedAmount.toLocaleString('en-US'))+'</strong><small>'+ (verifiedAmount===null?(x.amount===null?'Amount unverified':'Source reported'):'Official amount')+'</small></div></div><div class="radar-card-meta"><span class="radar-geo radar-geo-'+x.geo.kind+'">'+escape(x.geo.label)+'</span>'+(x.match?'<span class="radar-match-label">Tracker match</span>':'')+(offerAudience(x)==='unverified'?'<span class="radar-match-label">Product type unverified</span>':'')+'</div>';
+      if(x.match?.churnBlock)h+='<span class="radar-match-label radar-churn-blocked">'+escape(x.match.churnBlock==='cooldown'?'Tracker cooldown blocker':'Recorded lifetime blocker')+'</span>';
       if(x.match)h+='<div class="radar-tracker-context"><b>'+escape(x.match.label)+'</b>'+(date?'<time datetime="'+date+'">'+escape(typeof fD==='function'?fD(date):date)+'</time>':'')+'<p>'+escape(x.match.detail)+'</p>'+(x.match.clocks?.length?'<ul class="radar-clocks">'+x.match.clocks.map(c=>'<li>'+escape((c.source==='current'?'Current offer: ':'Saved rule: ')+(window.BTEligibilityGate?.anchorLabel(c.basis)||c.basis)+' · '+c.period+' · '+(c.unknown?'date needs review':c.date))+'</li>').join('')+'</ul>':'')+'</div>';
       const windowInfo=x.match?.window||offerWindow(x,'',context.today);
       h+='<p class="radar-window radar-window-'+escape(windowInfo.kind)+'">'+escape(windowInfo.message)+'</p>';
@@ -747,9 +788,11 @@
     const hiddenOutside=ranked.filter(o=>o.geo.kind==='outside').length;
     const hiddenUnknown=ranked.filter(o=>o.geo.kind==='unknown').length;
     const scopedRanked=ranked.filter(o=>scopeMatches(o,priorityFilter)&&(categoryFilter!=='near'||scopeMatches(o,'listed')));
-    const result=presentationReviewResults(collapseDisplayOffers(scopedRanked),reviewFilter,context.today);
+    const result=presentationReviewResults(scopedRanked,reviewFilter,context.today,hideChurnBlockers);
     const visible=result.visible;
-    h+='<div class="radar-overview" role="group" aria-label="Offer review shortcuts">'+reviewChoices.map(([id,label])=>'<button type="button" aria-label="'+label+'" aria-pressed="'+(reviewFilter===id)+'" onclick="btRadarReviewFilter(\''+id+'\')"><strong>'+result.counts[id]+'</strong><span>'+label+'</span></button>').join('')+'</div><p class="radar-overview-note">Ends soon = reported or official deadline within 7 days. Review now means your tracker date is reached, not bank approval.</p>';
+    h+='<section class="radar-churn-filter" aria-label="Personal churn filter"><div><b>Hide known churn blockers</b><p>Only clear matching restrictions. Uncertain or changed offers stay visible.</p></div><button type="button" class="ph-mini" aria-label="Hide known churn blockers" aria-pressed="'+hideChurnBlockers+'" onclick="btRadarToggleChurnBlockers()">'+(hideChurnBlockers?'On':'Off')+'</button></section>';
+    if(hideChurnBlockers&&result.blockedCount&&!['blocked','cooldown'].includes(reviewFilter))h+='<p class="radar-scope-info">'+result.blockedCount+' source listing'+(result.blockedCount===1?'':'s')+' hidden by tracker restrictions. <button type="button" class="ph-mini" onclick="btRadarReviewFilter(\'blocked\')">See blocked offers</button></p>';
+    h+='<div class="radar-overview" role="group" aria-label="Offer review shortcuts">'+reviewChoices.map(([id,label])=>'<button type="button" aria-label="'+label+'" aria-pressed="'+(reviewFilter===id)+'" onclick="btRadarReviewFilter(\''+id+'\')"><strong>'+result.counts[id]+'</strong><span>'+label+'</span></button>').join('')+'</div><p class="radar-overview-note">Ends soon = reported or official deadline within 7 days. Review now means your tracker date is reached, not bank approval. Cooldown and Blocked always show their matches.</p>';
     if((priorityFilter!=='all'||categoryFilter==='near')&&hiddenOutside)h+='<p class="radar-scope-info">'+hiddenOutside+' out-of-state source listing'+(hiddenOutside===1?'':'s')+' hidden for '+escape(states[area]||'your area')+'. <button type="button" class="ph-mini" onclick="btRadarPriority(\'all\')">Show all states</button></p>';
     if(priorityFilter==='area'&&categoryFilter!=='near'&&hiddenUnknown)h+='<p class="radar-scope-info">'+hiddenUnknown+' listing'+(hiddenUnknown===1?' has':'s have')+' unverified area availability. <button type="button" class="ph-mini" onclick="btRadarPriority(\'listed\')">Hide unclear areas</button></p>';
     if((priorityFilter==='listed'||categoryFilter==='near')&&hiddenUnknown)h+='<p class="radar-scope-info">'+hiddenUnknown+' listing'+(hiddenUnknown===1?'':'s')+' with unclear state scope hidden. <button type="button" class="ph-mini" onclick="btRadarPriority(\'area\')">Show unverified</button></p>';

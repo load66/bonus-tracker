@@ -433,3 +433,47 @@ assert.equal(withProof[0].variants[0].evidence,proofVariant.evidence,'Official e
 assert.equal(withProof[0].variants[1].evidence,commerceRanked[1].evidence,'No official proof spills onto another report');
 assert.equal(JSON.stringify([...storage]),before,'Grouped cards cannot write financial storage');
 console.log('Commerce regression passed: grouped rewards, exact variants, accurate filters and no evidence borrowing');
+
+
+// Hide only known matching churn blockers; unknown, mixed product, open,
+// changed, targeted and potentially different promotions must remain visible.
+const blockContext={...context,today:'2026-10-14'};
+const blockRow={bank:'Clear Block Bank',accountType:'personal',productType:'checking',closed:'2026-01-01',bonusRecd:'2026-01-01',reviewDate:'2027-01-03',churnable:true};
+const blockOffer={title:'Clear Block Bank $400 Checking Bonus',bank:'clear block bank',product:'checking',amount:400,region:'unknown',publishedAt:reportTime,url:'https://www.doctorofcredit.com/clear-block-bank/'};
+const getBlock=(offer,rows)=>priority.match(offer,rows,blockContext)?.churnBlock||'';
+assert.equal(getBlock(blockOffer,[blockRow]),'cooldown');
+assert.equal(getBlock({...blockOffer,bank:''},[blockRow]),'','Unconfirmed bank identity cannot hide offers');
+assert.equal(getBlock(blockOffer,[{...blockRow,productType:'unknown'}]),'','Legacy unnamed product cannot hide');
+assert.equal(getBlock(blockOffer,[{...blockRow,productType:'savings'}]),'','Savings record does not hide checking');
+assert.equal(getBlock({...blockOffer,title:'Clear Block Bank $400 Business Checking Bonus',product:'business'},[blockRow]),'');
+assert.equal(getBlock({...blockOffer,title:'Clear Block Bank $400 Checking + Savings Bonus'},[blockRow]),'');
+assert.equal(getBlock(blockOffer,[{...blockRow,closed:''}]),'','Open account status alone is not a definite promotion prohibition');
+assert.equal(getBlock(blockOffer,[{...blockRow,reviewDate:''}]),'');
+assert.equal(getBlock(blockOffer,[{...blockRow,reviewDate:'2026-10-14'}]),'','Automatically visible on review date');
+for(const badge of ['New','Increased','Decreased','Updated'])assert.equal(getBlock({...blockOffer,badges:[badge]},[blockRow]),'');
+assert.equal(getBlock({...blockOffer,title:'[Targeted] Clear Block Bank $400 Checking Bonus'},[blockRow]),'');
+assert.equal(getBlock({...blockOffer,evidence:{changed:true,fields:{}}},[blockRow]),'');
+assert.equal(getBlock({...blockOffer,evidence:{stale:true,fields:{}}},[blockRow]),'');
+const lifetimeRow={...blockRow,churnable:false,churnability:'not-repeatable',eligibilityEvidenceText:'A checking bonus is allowed only once per lifetime.',eligibilityEvidenceSource:'official-promotion-terms'};
+assert.equal(getBlock(blockOffer,[lifetimeRow]),'nonrepeatable');
+assert.equal(getBlock(blockOffer,[{...lifetimeRow,bonusRecd:''}]),'','Lifetime cap cannot hide without receipt');
+assert.equal(getBlock(blockOffer,[{...lifetimeRow,eligibilityEvidenceText:'Offer limited to one bonus per member.'}]),'','Previous offer-specific cap does not hide new promotions');
+assert.equal(getBlock({...blockOffer,badges:['New']},[lifetimeRow]),'');
+const verifiedEligibilityQuote=quote=>({...blockOffer,evidence:{...smartBonus(400),fields:{...smartBonus(400).fields,eligibility:{value:quote,quote,sourceUrl:pURL}}}});
+assert.equal(getBlock(verifiedEligibilityQuote('Not eligible if you received a checking bonus within the past 3 months.'),[blockRow]),'','Shorter current lookback must not be hidden under old date');
+assert.equal(getBlock(verifiedEligibilityQuote('Not eligible if you received a checking bonus within the past 12 months.'),[blockRow]),'cooldown');
+assert.equal(getBlock(verifiedEligibilityQuote('Not eligible if you received a savings bonus within the past 12 months.'),[blockRow]),'','Unrelated product language never hides a checking opportunity');
+assert.equal(getBlock(verifiedEligibilityQuote('Customers who have ever received a checking bonus may still be eligible.'),[lifetimeRow]),'');
+const newVariant={...blockOffer,title:'[Targeted] Clear Block Bank $400 Checking Bonus',url:'https://www.hustlermoneyblog.com/targeted-clear-block/'};
+const blockRanked=priority.prioritize([blockOffer,newVariant], [blockRow],'MO',blockContext,'area');
+const hidden=priority.presentationReviewResults(blockRanked,'all',blockContext.today,true);
+assert.equal(hidden.blockedCount,1);
+assert.equal(hidden.visible.length,1,'Targeted alternative remains visible even when same amount regular offer is hidden');
+assert.equal(hidden.visible[0].url,newVariant.url);
+assert.equal(hidden.counts.blocked,1);
+assert.equal(priority.presentationReviewResults(blockRanked,'blocked',blockContext.today,true).visible[0].url,blockOffer.url);
+assert.equal(priority.presentationReviewResults(blockRanked,'cooldown',blockContext.today,true).visible.length,1,'Cooldown shortcut remains discoverable');
+const shown=priority.presentationReviewResults(blockRanked,'all',blockContext.today,false).visible;
+assert.equal(shown[0].variants.length,2,'Reveal retains both original variants');
+assert.equal(JSON.stringify([...storage]),before,'Churn filters cannot alter any saved record');
+console.log('Conservative churn blocker regression passed: exact product, receipt, changing terms, shorter lookback, cooldown, and distinct offer variants');
