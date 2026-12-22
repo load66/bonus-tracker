@@ -1265,7 +1265,7 @@ function detailFooter(e){
   +'<button type="button" class="bt360-primary" aria-label="'+safe(primary.label+' for '+e.bank)+'" onclick="'+primary.command+'">'+safe(primary.label)+'</button></div>';
 }
 function showTerms(bank){archiveOfferFocus=null;archivePane='waiting';storageSearch=String(bank||'');expanded=null;tab='archive';R()}
-function back(){if(typeof btNavigationAccountBack==='function'&&btNavigationAccountBack())return;expanded=null;window.bt360ArchiveDetailId=null;R();const el=document.querySelector('.scroll');if(el)el.scrollTop=0}
+function back(){expanded=null;window.bt360ArchiveDetailId=null;R();const el=document.querySelector('.scroll');if(el)el.scrollTop=0}
 function goArchive(pane){archiveOfferFocus=null;archivePane='waiting';expanded=null;window.bt360ArchiveDetailId=null;tab='archive';R()}
 function openOfferArchive(encodedIds,url,title){
  let ids;try{ids=JSON.parse(encodedIds)}catch{return false}

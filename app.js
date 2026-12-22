@@ -4725,7 +4725,7 @@ function closeTrackerTool(kind){
 // only an opaque session/slot; account identifiers, queries and filters remain
 // in bounded RAM. Navigation never snapshots or restores financial records.
 const btNavigationSession=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
-const btNavigationViews=new Map(),btNavigationParents=new Map();
+const btNavigationViews=new Map();
 let btNavigationSlot=0,btNavigationNext=0,btNavigationRestoring=false,btNavigationGesture=false;
 function btNavigationView(){
   const design=window.BT360?.navigationView?.()||{},radar=window.btRadarNavigationView?.()||{};
@@ -4742,7 +4742,7 @@ function btNavigationView(){
 }
 function btNavigationRemember(slot,view){
   btNavigationViews.set(slot,view);
-  while(btNavigationViews.size>100){const oldest=btNavigationViews.keys().next().value;btNavigationViews.delete(oldest);btNavigationParents.delete(oldest);}
+  while(btNavigationViews.size>100)btNavigationViews.delete(btNavigationViews.keys().next().value);
 }
 function btNavigationMark(){
   if(btNavigationRestoring||!window.BT360||!window.history?.pushState||!window.history?.replaceState||window.location?.hash)return;
@@ -4755,11 +4755,7 @@ function btNavigationMark(){
       btNavigationSlot=marker.slot;
       const previous=btNavigationViews.get(btNavigationSlot);
       if(previous.route!==view.route&&btNavigationGesture){
-        const parent=btNavigationSlot;btNavigationSlot=++btNavigationNext;window.history.pushState({btView:btNavigationSession,slot:btNavigationSlot},'');btNavigationParents.set(btNavigationSlot,{slot:parent,route:view.route});
-      }else if(previous.route!==view.route){
-        // A programmatic transition replaced the current screen. The old
-        // parent belongs to a different visit and cannot serve in-app Back.
-        btNavigationParents.delete(btNavigationSlot);
+        btNavigationSlot=++btNavigationNext;window.history.pushState({btView:btNavigationSession,slot:btNavigationSlot},'');
       }
     }
     btNavigationRemember(btNavigationSlot,view);
@@ -4776,14 +4772,6 @@ function btNavigationBeforeInteraction(event){
       btNavigationRemember(marker.slot,btNavigationView());
   }catch{}
   setTimeout(()=>{btNavigationGesture=false},0);
-}
-function btNavigationAccountBack(){
-  if(!btNavigationGesture||btNavigationRestoring)return false;
-  try{
-    const marker=window.history.state,parent=btNavigationParents.get(marker?.slot),source=btNavigationViews.get(parent?.slot);
-    if(marker?.btView!==btNavigationSession||parent?.route!==btNavigationView().route||!source||source.tab!==tab||source.detail||!expanded)return false;
-    window.history.back();return true;
-  }catch{return false}
 }
 function btNavigationRestore(event){
   const marker=event.state;
