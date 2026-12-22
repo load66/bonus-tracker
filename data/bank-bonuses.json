@@ -1,27 +1,57 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-21T15:49:43.578856+00:00",
+  "checkedAt": "2026-12-22T00:49:54.568497+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-21T15:49:43.578856+00:00",
+      "checkedAt": "2026-12-22T00:49:54.568497+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-21T15:49:43.578856+00:00",
+      "checkedAt": "2026-12-22T00:49:54.568497+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-21T15:49:43.578856+00:00",
+      "checkedAt": "2026-12-22T00:49:54.568497+00:00",
       "status": "ok"
     }
   ],
   "offers": [
+    {
+      "title": "U.S. Bank Promotions for December 2026: $200, $450, $1200 Personal Checking & Business Bonuses",
+      "url": "https://www.hustlermoneyblog.com/us-bank-promotions/",
+      "publishedAt": "2026-12-21T18:26:30+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "us bank|business|200|unknown",
+      "bank": "us bank",
+      "product": "business",
+      "amount": 200,
+      "region": "unknown",
+      "offerKey": "us bank|business|200|unknown",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-11-09T22:31:55.876721+00:00",
+      "lastSeen": "2026-12-21T18:26:30+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/us-bank-promotions/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "U.S. Bank Promotions for December 2026: $200, $450, $1200 Personal Checking & Business Bonuses",
+          "publishedAt": "2026-12-21T18:26:30+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": []
+    },
     {
       "title": "[IA, NE] Cobalt Credit Union $1,200 Business Checking Bonus",
       "url": "https://www.doctorofcredit.com/ia-ne-cobalt-credit-union-1200-checking-bonus/",
@@ -1116,9 +1146,7 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": [
-        "New"
-      ]
+      "badges": []
     },
     {
       "title": "[IA, In Branch Only] Availa Bank $250 Checking Bonus",
@@ -1148,9 +1176,7 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": [
-        "New"
-      ]
+      "badges": []
     },
     {
       "title": "[CA] Compass Community Credit Union $500 Business Checking Bonus",
@@ -1180,9 +1206,7 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": [
-        "New"
-      ]
+      "badges": []
     },
     {
       "title": "[AK, CO, CT, ID, IN, MA, ME, MI, NY, OH, OR, PA, UT, VT, or WA] Keybank $300/$500 Checking Bonus",
@@ -1209,36 +1233,6 @@
           "source": "Doctor of Credit",
           "title": "[AK, CO, CT, ID, IN, MA, ME, MI, NY, OH, OR, PA, UT, VT, or WA] Keybank $300/$500 Checking Bonus",
           "publishedAt": "2026-12-12T20:41:35+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": []
-    },
-    {
-      "title": "U.S. Bank Promotions for December 2026: $200, $450, $1200 Personal Checking & Business Bonuses",
-      "url": "https://www.hustlermoneyblog.com/us-bank-promotions/",
-      "publishedAt": "2026-12-11T18:27:30+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "us bank|business|200|unknown",
-      "bank": "us bank",
-      "product": "business",
-      "amount": 200,
-      "region": "unknown",
-      "offerKey": "us bank|business|200|unknown",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-11-09T22:31:55.876721+00:00",
-      "lastSeen": "2026-12-11T18:27:30+00:00",
-      "expiresAt": null,
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/us-bank-promotions/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "U.S. Bank Promotions for December 2026: $200, $450, $1200 Personal Checking & Business Bonuses",
-          "publishedAt": "2026-12-11T18:27:30+00:00"
         }
       ],
       "firstSeenBaseline": false,
@@ -1392,7 +1386,9 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": []
+      "badges": [
+        "Ending soon"
+      ]
     },
     {
       "title": "[MO, KS, IL OK, CO] Commerce Bank $1,000 Checking Bonus",
