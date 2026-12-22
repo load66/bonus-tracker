@@ -1987,11 +1987,12 @@ function bonusPaymentPanel(e){
   if(!rows.length&&!e.bonusRecd)return '';
   const receipts=rows.length?rows:[{id:'',date:e.bonusRecd,amountCents:bonusPaidCents(e),final:true}];
   const single=receipts.length===1&&!!e.bonusRecd;
-  const review=p=>'<button type="button" class="bt360-link" onclick="openRcv('+esc(JSON.stringify(e.id))+',null,'+esc(JSON.stringify(p.id))+')">Review payment</button>';
+  const attr=value=>esc(JSON.stringify(value)).replace(/"/g,'&quot;');
+  const review=p=>'<button type="button" class="bt360-link" onclick="openRcv('+attr(e.id)+',null,'+attr(p.id)+')">Review payment</button>';
   return '<section class="bt3810-card bt-stage-review bt-card-payments" aria-label="Actual bonus payments"><div class="bt3810-heading"><h3>Actual payments</h3><span>'+esc(e.bonusRecd?'Complete':'Partial · more expected')+'</span></div>'+
     (single?'<p>Payment confirmed '+esc(fD(receipts[0].date))+(receipts[0].component?' · '+esc(receipts[0].component):'')+'</p>'+review(receipts[0]):(!e.bonusRecd?'<p><b>'+esc(fM(bonusPaidAmount(e)))+'</b> received so far. Reward completion is not confirmed.</p>':'<p>'+receipts.length+' payments confirmed.</p>')+
-    '<details class="bt-card-receipts"'+(window.BT360?.accountSectionIsOpen?.(e.id,'receipts')?' open':'')+' ontoggle="BT360.setAccountSectionOpen('+esc(JSON.stringify(e.id))+',\'receipts\',this.open)"><summary>View '+receipts.length+' payment '+(receipts.length===1?'receipt':'receipts')+'</summary>'+receipts.map(p=>'<div class="bt-stage-payment"><span>'+esc(fD(p.date))+(p.component?' · '+esc(p.component):'')+(p.final?' · Final confirmed':'')+'</span><b>'+esc(fM(p.amountCents/100))+'</b>'+review(p)+'</div>').join('')+'</details>')+
-    '<button type="button" class="bt360-link" onclick="openRcv('+esc(JSON.stringify(e.id))+',null,'+esc(JSON.stringify('new'))+')">Record another payment</button></section>';
+    '<details class="bt-card-receipts"'+(window.BT360?.accountSectionIsOpen?.(e.id,'receipts')?' open':'')+' ontoggle="BT360.setAccountSectionOpen('+attr(e.id)+',\'receipts\',this.open)"><summary>View '+receipts.length+' payment '+(receipts.length===1?'receipt':'receipts')+'</summary>'+receipts.map(p=>'<div class="bt-stage-payment"><span>'+esc(fD(p.date))+(p.component?' · '+esc(p.component):'')+(p.final?' · Final confirmed':'')+'</span><b>'+esc(fM(p.amountCents/100))+'</b>'+review(p)+'</div>').join('')+'</details>')+
+    '<button type="button" class="bt360-link" onclick="openRcv('+attr(e.id)+',null,'+attr('new')+')">Record another payment</button></section>';
 }
 function taxReady(e){
   return !!(e&&e.bonusRecd&&(e.bonus||0)>0)
