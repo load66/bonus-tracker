@@ -234,7 +234,7 @@ assert.equal((fees.match(/class="bt3613-fee-line"/g)||[]).length,1,'Only recurri
    earlyTerminationFeeText:fee===null?'':fee===0?'No early closing fee.':'$'+fee+' early closing service fee.',
    financialRules:{...base.financialRules,closure:{...base.financialRules.closure,earlyCloseFee:fee,
     feeEvidence:{quote:fee===0?'No early closing fee.':'$'+fee+' early closing service fee.'}}}};
-  assert.match(feesFor(record),/<span>Monthly fee<\/span><b>\$15<\/b>/,'Monthly fee must remain visible');
+  assert.match(feesFor(record),/<span>Checking monthly fee<\/span><b>\$15<\/b>/,'Monthly fee must remain visible');
   assert.doesNotMatch(feesFor(record),/Closing early|Early closing fee|early-close fee|bt3810-caution/,'No closing-service-fee row for any historic charge');
   assert.doesNotMatch(sandbox.BT360.feeDetail(record),/Early closing fee|early-close fee/);
  }
@@ -285,8 +285,8 @@ const estimatedList=sandbox.BT360.archive([estimatedPast]);
 assert.match(estimatedList,/<strong>0<\/strong><small>Review offer<\/small>/,'A completed recorded waiting period must be ready for current-offer review');
 
 /* v3.8.14: direct account details retain recorded-date countdowns. */
-assert.match(require('node:fs').readFileSync('app.js','utf8'),/const APP_VERSION='3\.8\.50';/,'The on-screen app version reflects this release');
-assert.match(require('node:fs').readFileSync('index.html','utf8'),/app\.js\?v=3\.8\.50-cards1/,'The version label is refreshed on clients');
+assert.match(require('node:fs').readFileSync('app.js','utf8'),/const APP_VERSION='3\.8\.51';/,'The on-screen app version reflects this release');
+assert.match(require('node:fs').readFileSync('index.html','utf8'),/app\.js\?v=3\.8\.51-clarity1/,'The version label is refreshed on clients');
 const archiveFutureDate='2030-01-01';
 const recordedFuture=sandbox.BT360.archiveCountdown({eligible:archiveFutureDate,recorded:true});
 assert(recordedFuture&&recordedFuture.days>0&&recordedFuture.caption==='days left','A recorded future date must show its countdown');
@@ -671,4 +671,71 @@ console.log('Bank logo and attention hierarchy regression passed');
  assert.match(sandbox.BT360.closureCosts({...clear,feeScheduleSourceUrl:''}),/Early closure fee · Not verified/);
  assert.equal(JSON.stringify(legacy),original);
  assert.equal(JSON.stringify([...storage]),stored);
+}
+
+/* v3.8.51 clarity matrix: real clock anchors, source scopes, no storage writes. */
+{
+ const today=sandbox.td(),add=sandbox.addD,fmt=sandbox.fD;
+ const stored=JSON.stringify([...storage]);
+ const source=fixture();
+ Object.assign(source,{bank:'Synthetic Clarity Credit Union',id:'SYN-CLARITY',opened:add(today,-45),reqMet:'',bonusRecd:'',closed:'',customTimers:[],checklist:[]});
+ const quote='For days 31-90 after opening your checking account, keep a combined average daily balance of $10,000.';
+ source.tcSourceRaw+=' '+quote;
+ source.financialRules.requirements.push({id:'balance',accountId:'checking',kind:'balance-hold',amount:10000,text:quote,evidence:{source:'promotion',quote}});
+ const savedPaid={...source,reqMet:add(today,-10),bonusRecd:add(today,-4)};
+ const partial={...source,reqMet:add(today,-10),bonusPayments:[{id:'synthetic-partial',date:add(today,-4),amountCents:10000,final:false}]};
+ for(const item of [source,{...source,reqMet:add(today,-10)},partial,savedPaid,{...savedPaid,closed:today}]){
+  const original=JSON.stringify(item),html=sandbox.BT360.detailPanels(item);
+  if(!item.closed){
+   assert.match(html,/Checking monthly fee/);assert.match(html,/Share Savings: \$10/);
+   if(item.reqMet)assert.match(html,/Requirements recorded/);
+   assert.match(html,/Balance (?:countdown|period)|balance period/i);
+   if(item.bonusRecd)assert.match(html,/Confirm with the bank whether the balance condition still applies/);
+   if(!item.bonusRecd&&item.reqMet)assert.match(html,/recorded requirements date does not end this balance period/i);
+  } else assert.doesNotMatch(html,/bt-balance-countdown|bt3810-fees/);
+  assert.equal(JSON.stringify(item),original);
+ }
+ const oneOff={id:'old-qual',kind:'requirement',text:'Requirement due: qualifying deposits and monthly standing conditions',date:add(today,-1),done:false};
+ const fee={id:'fee',kind:'monthly-fee',text:'Monthly fee review',date:add(today,1),done:false};
+ const hold={id:'hold',kind:'hold',text:'Keep account open',date:add(today,2),done:false};
+ const active={...source,customTimers:[oneOff,fee,hold]};
+ const completed={...active,financialRules:{...active.financialRules,requirements:active.financialRules.requirements.filter(r=>r.id!=='balance')},reqMet:add(today,-4),bonusRecd:add(today,-1)};
+ const before=JSON.stringify(completed);
+ assert.match(sandbox.BT360.timerRows(active),/Requirement due/);
+ assert.doesNotMatch(sandbox.BT360.timerRows(completed),/Requirement due/);
+ assert.match(sandbox.BT360.timerRows(completed),/Monthly fee review/);assert.match(sandbox.BT360.timerRows(completed),/Keep account open/);
+ assert.match(sandbox.BT360.timerRows({...active,reqMet:add(today,-2)}),/Requirement due/,'Genuinely current balance or standing review may remain visible');
+ assert.equal(JSON.stringify(completed),before);
+ for(const opened of [add(today,-1),sandbox.addM(today,-6),sandbox.addM(today,-7)]){
+  for(const buffer of [0,3]){
+   const legacy={id:'SYN-HOLD-MATRIX',bank:'Synthetic Calendar Bank',accountType:'personal',opened,bonus:150,closeBufferDays:buffer,minHoldDays:180,checklist:[],closeRuleText:'If the account is closed within six calendar months of account opening, the bonus will be reclaimed.'};
+   const info=sandbox.BTFinancialRules.closeHoldInfo(legacy);assert(info);
+   const html=sandbox.BT360.closureCosts(legacy),text=html.match(/Keep-open period ends · ([^<]+)<\/b><p>([^<]+)/);
+   assert(text);assert.equal(text[1],fmt(info.holdUntil));
+   if(buffer)assert(text[2].includes('Tracker review '+fmt(info.reviewOn)+' (includes 3 extra days)'));
+   else assert(!text[2].includes('Tracker review'));
+   const days=sandbox.dB(today,info.holdUntil);
+   if(days>0)assert(text[2].includes(days+' days left'));
+   else assert(text[2].includes('Period ended'));
+   if(buffer&&info.reviewOn!==info.holdUntil)assert(!text[2].includes('ends '+fmt(info.reviewOn)));
+  }
+ }
+ assert.equal(JSON.stringify([...storage]),stored);
+}
+{
+ const today=sandbox.td(),add=sandbox.addD;
+ for(const remaining of [1,0,-1]){
+  const e={...fixture(),bank:'Synthetic Fee Boundary',opened:add(today,remaining-90),
+   feeScheduleRaw:'Account Closure Fee $30 if closed within 90 days of account opening.',feeScheduleSourceUrl:'https://example-bank.test/fees',termsVerifiedAt:today};
+  const fee=sandbox.BTFinancialRules.earlyClosureFeeInfo(e);assert(fee);assert.equal(fee.endsOn,add(today,remaining));
+  const html=sandbox.BT360.closureCosts(e);
+  assert.match(html,/Early closure fee · \$30/);
+  if(remaining>0)assert.match(html,/1 day left/);else assert.match(html,/Period ended/);
+  assert.match(html,/Separate fee advisory, not a bonus-retention rule/);
+ }
+ const legacy={bank:'Synthetic Companion Bank',id:'SYN-COMPANION',accountType:'personal',opened:add(today,-60),bonus:250,monthlyFeeYNText:'Checking: $0 monthly fee; required Share Savings: $5/month',customTimers:[],checklist:[]};
+ const old=sandbox.BT360.detailPanels(legacy);
+ assert.match(old,/Checking monthly fee<\/span><b>\$0/);assert.match(old,/Share Savings: \$5\/month/);
+ const noCompanion=sandbox.BT360.detailPanels({...legacy,monthlyFeeYNText:'$0'});
+ assert.match(noCompanion,/<span>Monthly fee<\/span><b>\$0/);
 }

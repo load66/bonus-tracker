@@ -20,6 +20,12 @@ This file is the single source of truth for every coding agent working in this r
 - Use the pinned official Playwright container and version-keyed Node API cache. Never reinstall browser binaries or unrelated dependencies on every run.
 - Browser testing policy is an infrastructure change, not permission to change Finance retirement, data storage, eligibility, lifecycle or financial behavior.
 
+## Export-derived release QA
+
+- Use realistic anonymized record shapes from the owner's prior export for local read-only validation when available. Raw private exports stay local and must never be committed, included in hosted CI fixtures, public artifacts, or logs.
+- Hosted tests use synthetic fixtures only. Exercise working, qualification recorded, partial and final receipt, closing/hold, archived and unresolved states; exact calendar boundaries, safety buffer versus contractual endpoints, early fee expiry, companion fee scopes, and active versus stale reminders. Assert financial records and storage stay unchanged during presentation.
+- Verify interactions and responsive layout on Chromium and WebKit at 320, 375, 390, 430px and desktop. Capture settled, readable synthetic screenshots without transient notifications for manual visual review before merge; do not deploy before full CI and live verification.
+
 ## Finances data safety
 
 - Never delete, reset or overwrite real financial history; migrations are additive and recoverable. Manual user decisions always override automation.

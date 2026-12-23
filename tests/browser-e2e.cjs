@@ -857,7 +857,7 @@ async function exercise(name,engine,url){
             feeEvidence:{quote:fee===0?'No early closing fee.':'$'+fee+' early closing fee.'}}}}));
         return cases.every(e=>{
           const panel=BT360.detailPanels(e);
-          return panel.includes('<span>Monthly fee</span>')&&!/Closing early|Early closing fee|early-close fee/.test(panel);
+          return panel.includes('<span>Checking monthly fee</span>')&&!/Closing early|Early closing fee|early-close fee/.test(panel);
         })&&JSON.stringify(original)===saved&&localStorage.getItem(SK)===stored;
       }));
     check('no advanced, notes, previous reminders or source disclosures on the main screen',
@@ -1048,7 +1048,7 @@ async function exercise(name,engine,url){
       &&await page.locator('.bt3810-fees').count()===1
       &&await page.locator('.bt3611-ready-extras,.bt3686-account-extras').count()===0);
     check('earned bonus shows only recurring account fees, not an early-close fee',
-      await page.locator('.bt3810-fees').innerText().then(t=>t.includes('Monthly')&&!t.includes('Closing early')));
+      await page.locator('.bt3810-fees').innerText().then(t=>/monthly/i.test(t)&&!t.includes('Closing early')));
     const sticky=await page.evaluate(()=>{
       const bar=document.querySelector('.bt360-detail-footer').getBoundingClientRect();
       const nav=document.querySelector('.tabs').getBoundingClientRect();
@@ -2677,6 +2677,47 @@ async function exercise(name,engine,url){
       await page.evaluate(()=>document.activeElement.classList.contains('bt-balance-countdown')));
     check('portable backup retains exact linked checklist records',
       await page.evaluate(()=>JSON.stringify(buildPortableBackupPayload().entries[0].checklist)===JSON.stringify(entries[0].checklist)));
+    // Export-derived shapes are synthetic in hosted QA: all actual dates remain
+    // immutable while current balance/retention/receipt details are projected.
+    const clarityBase=await page.evaluate(()=>deepCopy(entries[0]));
+    const clarityStored=await page.evaluate(()=>JSON.stringify(getBackupStorageKeys().map(k=>[k,localStorage.getItem(k)])));
+    for(const variant of ['working','requirements-recorded','partial','paid-early','closed']){
+      await page.evaluate(({base,variant})=>{
+       const e={...base,reqMet:variant==='working'?'':addD(td(),-3),bonusRecd:['paid-early','closed'].includes(variant)?addD(td(),-1):'',closed:variant==='closed'?td():'',customTimers:[]};
+       delete e.bonusPayments;
+       if(variant==='partial')e.bonusPayments=[{id:'synthetic-partial',date:addD(td(),-2),amountCents:10000,final:false}];
+       entries=[e];expanded=e.id;tab='tracker';R();
+      },{base:clarityBase,variant});
+      const card=page.locator('.bt360-detail-card');
+      if(variant==='closed')check('closed balance card never shows active balance or account fees',await card.locator('.bt-balance-countdown,.bt3810-fees').count()===0);
+      else{
+       check('clarity '+variant+' scope has primary and companion fee',await card.locator('.bt3810-fees').innerText().then(t=>t.includes('Checking monthly fee')&&t.includes('Share Savings')));
+       check('clarity '+variant+' saved balance period remains visible',await card.locator('.bt-balance-countdown').count()===1);
+       if(variant!=='working')check('recorded requirements date does not claim balance completion',await card.locator('.bt3810-dates').innerText().then(t=>t.includes('Requirements recorded')));
+       if(variant==='paid-early')check('early final payment shows review, not invented hold obligation',await card.locator('.bt-balance-countdown').innerText().then(t=>t.includes('Confirm with the bank whether the balance condition still applies')));
+      }
+      for(const width of [320,390,430,1280]){
+       await page.setViewportSize({width,height:844});
+       check('clarity matrix '+variant+' no overflow at '+width,await card.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth));
+      }
+      if(['requirements-recorded','paid-early'].includes(variant)){
+       await page.setViewportSize({width:390,height:844});
+       await page.waitForFunction(()=>!document.querySelector('.bt-toast'),{},{timeout:10000});
+       await page.locator('.scroll').evaluate(el=>el.scrollTop=0);
+       await page.screenshot({path:path.join(output,name+'-clarity-'+variant+'-390.png')});
+       await card.locator('.bt-balance-countdown').scrollIntoViewIfNeeded();
+       await page.screenshot({path:path.join(output,name+'-clarity-balance-'+variant+'-390.png')});
+      }
+    }
+    const holdMatrix=await page.evaluate(()=>{const e={id:'SYN-CLARITY-HOLD',bank:'Synthetic Calendar Bank',accountType:'personal',bonus:250,opened:addD(td(),-45),reqMet:addD(td(),-15),bonusRecd:'',closed:'',closeBufferDays:3,minHoldDays:180,checklist:[],customTimers:[],closeRuleText:'If the account is closed within six calendar months of account opening, the bonus will be reclaimed.'};entries=[e];expanded=e.id;tab='tracker';R();return BTFinancialRules.closeHoldInfo(e)});
+    check('exact keep-open date and review buffer have separate labels',await page.locator('.bt-closure-costs').innerText().then(t=>t.includes('Keep-open period ends')&&t.includes('Tracker review')&&t.includes('includes 3 extra days')));
+    await page.setViewportSize({width:390,height:844});await page.locator('.bt-closure-costs').scrollIntoViewIfNeeded();
+    await page.waitForFunction(()=>!document.querySelector('.bt-toast'),{},{timeout:10000});
+    await page.screenshot({path:path.join(output,name+'-clarity-hold-buffer-390.png')});
+    await page.evaluate(()=>{entries[0].bonusRecd=addD(td(),-2);entries[0].customTimers=[{id:'qual',kind:'requirement',text:'Requirement due: qualifying deposits and monthly standing conditions',date:addD(td(),-3),done:false},{id:'fee',kind:'monthly-fee',text:'Monthly fee review',date:addD(td(),5),done:false}];R()});
+    check('paid stale qualification hidden while real monthly fee reminder remains',await page.locator('.bt-card-secondary').innerText().then(t=>t.includes('Other active reminders · 1'))&&await page.locator('.bt-card-secondary').textContent().then(t=>t.includes('Monthly fee review')&&!t.includes('Requirement due')));
+    check('clarity renders never change exact stored records',await page.evaluate(before=>JSON.stringify(getBackupStorageKeys().map(k=>[k,localStorage.getItem(k)]))===before,clarityStored));
+
     await page.evaluate(saved=>{
       for(const key of Object.keys(localStorage))if(!Object.hasOwn(saved.storage,key))localStorage.removeItem(key);
       for(const [key,value] of Object.entries(saved.storage))localStorage.setItem(key,value);
