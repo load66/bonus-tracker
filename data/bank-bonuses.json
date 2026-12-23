@@ -1,27 +1,125 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-23T14:04:16.215790+00:00",
+  "checkedAt": "2026-12-23T23:16:11.926719+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-23T14:04:16.215790+00:00",
+      "checkedAt": "2026-12-23T23:16:11.926719+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-23T14:04:16.215790+00:00",
+      "checkedAt": "2026-12-23T23:16:11.926719+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-23T14:04:16.215790+00:00",
+      "checkedAt": "2026-12-23T23:16:11.926719+00:00",
       "status": "ok"
     }
   ],
   "offers": [
+    {
+      "title": "HSBC Premier Checking Bonus: Up to $3,000 Offer (Don’t Delay – Offer Ends Soon)",
+      "url": "https://www.hustlermoneyblog.com/hsbc-premier-checking-bonus/",
+      "publishedAt": "2026-12-23T18:24:51+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "hsbc premier|checking|3000|unknown",
+      "bank": "hsbc premier",
+      "product": "checking",
+      "amount": 3000,
+      "region": "unknown",
+      "offerKey": "hsbc premier|checking|3000|unknown",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-10-19T22:29:10.978712+00:00",
+      "lastSeen": "2026-12-23T18:24:51+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/hsbc-premier-checking-bonus/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "HSBC Premier Checking Bonus: Up to $3,000 Offer (Don’t Delay – Offer Ends Soon)",
+          "publishedAt": "2026-12-23T18:24:51+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": []
+    },
+    {
+      "title": "SoFi Promotions: $100, $400, $1,000, $5,000 Bonuses For Checking, Savings, Invest, Student Loan, Personal Loan Products",
+      "url": "https://www.hustlermoneyblog.com/sofi-promotions/",
+      "publishedAt": "2026-12-23T15:40:14+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "sofi|savings|100|unknown",
+      "bank": "sofi",
+      "product": "savings",
+      "amount": 100,
+      "region": "unknown",
+      "offerKey": "sofi|savings|100|unknown",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-23T23:16:11.926719+00:00",
+      "lastSeen": "2026-12-23T15:40:14+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/sofi-promotions/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "SoFi Promotions: $100, $400, $1,000, $5,000 Bonuses For Checking, Savings, Invest, Student Loan, Personal Loan Products",
+          "publishedAt": "2026-12-23T15:40:14+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "SoFi Checking & Savings $400 Bonus + Up to 4.60% APY – Ends 12/31/26",
+      "url": "https://www.hustlermoneyblog.com/sofi-checking-savings-bonus/",
+      "publishedAt": "2026-12-23T15:13:21+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "sofi|checking|400|unknown",
+      "bank": "sofi",
+      "product": "checking",
+      "amount": 400,
+      "region": "unknown",
+      "offerKey": "sofi|checking|400|unknown",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-11-18T20:42:49.202682+00:00",
+      "lastSeen": "2026-12-23T15:13:21+00:00",
+      "expiresAt": "2026-12-31",
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/sofi-checking-savings-bonus/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "SoFi Checking & Savings $400 Bonus + Up to 4.60% APY – Ends 12/31/26",
+          "publishedAt": "2026-12-23T15:13:21+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "previousAmount": 425,
+      "change": "Decreased",
+      "changeLabel": "$425 → $400",
+      "badges": [
+        "Decreased",
+        "Ending soon"
+      ]
+    },
     {
       "title": "Chase Bank Business Checking Bonus: $500 Offer Coupon – Ends 1/21/27",
       "url": "https://www.hustlermoneyblog.com/chase-business-checking-bonus/",
@@ -1040,38 +1138,6 @@
           "source": "Doctor of Credit",
           "title": "[In Branch Only] PenFed Credit Union $400 Checking Bonus",
           "publishedAt": "2026-12-14T19:00:49+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": [
-        "New"
-      ]
-    },
-    {
-      "title": "HSBC Premier Checking Bonus: Up to $3,000 Offer (Don’t Delay – Offer Ends Soon)",
-      "url": "https://www.hustlermoneyblog.com/hsbc-premier-checking-bonus/",
-      "publishedAt": "2026-12-14T18:25:51+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "hsbc premier|checking|3000|unknown",
-      "bank": "hsbc premier",
-      "product": "checking",
-      "amount": 3000,
-      "region": "unknown",
-      "offerKey": "hsbc premier|checking|3000|unknown",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-10-19T22:29:10.978712+00:00",
-      "lastSeen": "2026-12-14T18:25:51+00:00",
-      "expiresAt": null,
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/hsbc-premier-checking-bonus/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "HSBC Premier Checking Bonus: Up to $3,000 Offer (Don’t Delay – Offer Ends Soon)",
-          "publishedAt": "2026-12-14T18:25:51+00:00"
         }
       ],
       "firstSeenBaseline": false,
@@ -2141,38 +2207,6 @@
       ],
       "firstSeenBaseline": false,
       "badges": []
-    },
-    {
-      "title": "SoFi Checking & Savings $425 Bonus + Up to 4.40% APY – Ends 12/31/26",
-      "url": "https://www.hustlermoneyblog.com/sofi-checking-savings-bonus/",
-      "publishedAt": "2026-11-18T17:50:21+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "sofi|checking|425|unknown",
-      "bank": "sofi",
-      "product": "checking",
-      "amount": 425,
-      "region": "unknown",
-      "offerKey": "sofi|checking|425|unknown",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-11-18T20:42:49.202682+00:00",
-      "lastSeen": "2026-11-18T17:50:21+00:00",
-      "expiresAt": "2026-12-31",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/sofi-checking-savings-bonus/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "SoFi Checking & Savings $425 Bonus + Up to 4.40% APY – Ends 12/31/26",
-          "publishedAt": "2026-11-18T17:50:21+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": [
-        "Ending soon"
-      ]
     },
     {
       "title": "Rakuten: Earn $200 Cash Back with Alliant Credit Union Checking Account Sign-Up",
