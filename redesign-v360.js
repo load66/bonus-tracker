@@ -429,6 +429,14 @@ function monthlyFeeBadge(e){
 function balancePeriods(e){
  return window.BTFinancialRules?.bonusBalancePeriods?.(e,td())||[];
 }
+// A final payout does not establish whether an independently dated balance
+// window was waived. Review only exact, source-validated windows that extend
+// past an actual early payout; canonical financial rules and saved events stay untouched.
+function paidBalanceReviewPeriods(e){
+ if(!e?.bonusRecd||e.closed||!archiveDateValid(e.bonusRecd)||!window.BTFinancialRules?.validate?.(e)?.ok)return [];
+ return balancePeriods({...e,bonusRecd:''}).filter(p=>archiveDateValid(p.start)&&archiveDateValid(p.end)&&p.end>=td()&&e.bonusRecd<p.end);
+}
+function displayBalancePeriods(e){return e?.bonusRecd?paidBalanceReviewPeriods(e):balancePeriods(e)}
 function balancePeriodStatus(period){
  if(!period.start||!period.end)return 'Record qualifying funding';
  if(td()<period.start){
@@ -442,14 +450,15 @@ function balancePeriodStatus(period){
 }
 function balanceCountdown(e,periods){
  if(!periods.length)return '';
- return '<section class="bt3810-card bt-balance-countdown" tabindex="-1" aria-label="Balance countdown"><div class="bt3810-heading"><h3>Balance countdown</h3></div>'+
+ const pendingRecorded=archiveDateValid(e.reqMet)&&periods.some(p=>!p.end||p.end>=td()&&e.reqMet<=p.end);
+ return '<section class="bt3810-card bt-balance-countdown" tabindex="-1" aria-label="Balance countdown"><div class="bt3810-heading"><h3>'+safe(e.bonusRecd?'Saved balance period · review':'Balance countdown')+'</h3></div>'+(e.bonusRecd?'<p class="bt3810-muted">Final payment was recorded before this saved balance window ends. Confirm with the bank whether the balance condition still applies.</p>':pendingRecorded?'<p class="bt3810-muted">The recorded requirements date does not end this balance period. Keep the required balance until its last day; qualification still needs confirmation.</p>':'')+
   periods.map(period=>{
    const target=period.amount>0?amount(period.amount)+(period.metric==='average-daily-balance'?' average balance':' balance'):'Required balance';
    const range=period.start&&period.end?date(period.start)+' – '+date(period.end):'';
    const days=period.metric==='average-daily-balance'?' · Days '+period.firstDay+'–'+period.lastDay:'';
    const funding=period.requirementId?depositLedgerRows(e).filter(x=>x.purpose==='balance-funding'&&x.requirementId===period.requirementId):[];
    const add=period.requirementId&&!period.start?'<button type="button" class="bt360-link" onclick="openDepositRecord('+arg(e.id)+','+arg('')+','+arg(period.requirementId)+')">Record funding</button>':'';
-   return '<div class="bt3822-waiting-period"><b>'+safe(target)+'</b><p>'+safe(range+days)+'</p><p>'+safe(balancePeriodStatus(period))+'</p>'+add+
+   return '<div class="bt3822-waiting-period"><b>'+safe(target)+'</b><p>'+safe(range+days)+'</p><p>'+safe(e.bonusRecd?'Review whether this saved period still applies.':balancePeriodStatus(period))+'</p>'+add+
     (funding.length?'<details><summary>Funding records</summary>'+funding.map(row=>'<p>'+safe(date(row.date))+' · '+safe(amount(row.amountCents/100))+' <button type="button" class="bt360-link" onclick="openDepositRecord('+arg(e.id)+','+arg(row.id)+')">Edit</button> <button type="button" class="bt360-link" onclick="voidDepositRecord('+arg(e.id)+','+arg(row.id)+')">Void</button></p>').join('')+'</details>':'')+'</div>';
   }).join('')+'</section>';
 }
@@ -477,7 +486,10 @@ function cardNextAction(e,includeDue=true,periods=balancePeriods(e)){
   if(dashboardStage(e).code!=='READY_TO_CLOSE')return 'Check when you can close';
   return 'Close account when ready';
  }
- if(balance)return balancePeriodStatus(balance)+(balance.end?' · '+date(balance.end):'');
+ if(balance){
+  const milestone=archiveDateValid(balance.start)&&archiveDateValid(balance.end)?(today<balance.start?balance.start:balance.end):'';
+  return balancePeriodStatus(balance)+(milestone?' · '+date(milestone):'');
+ }
  if(e.reqMet)return 'Record your bonus when it appears in your account';
  const progress=requirementProgress(e);
  if(pendingStanding&&!progress.remaining)return 'Keep the account in good standing until '+date(pendingStanding.until);
@@ -514,6 +526,7 @@ function primaryAction(e){
  if(e.bonusRecd){
   if(!archiveDateValid(e.reqMet)||e.reqMet>td()||e.lifecycleReview?.requirements?.mode==='exception')return {label:'Review requirements',command:'openReqMet('+id+')'};
   if(e.lifecycleReview?.payment?.mode==='exception')return {label:'Review payment',command:'openRcv('+id+')'};
+  if(paidBalanceReviewPeriods(e).length)return {label:'Review balance window',command:'BT360.focusBalanceCountdown()'};
   const closeState=window.btEvaluateAccount?.(e)?.close?.status;
   if(closeState==='hold')return {label:'View closing hold',command:'BT360.showHold()'};
   if(closeState!=='ready'||window.btLifecycleMonthlyFeeNeedsReview?.(e))return {label:'Review closing checks',command:'BT360.showHold()'};
@@ -567,7 +580,8 @@ function accountSection(e,key,title,html,meta='',actions='',defaultOpen=false){
 // The active account view has no closing date until a real closure is recorded.
 // Historical/closed records retain the date in this same shared date projection.
 function recordedAccountDateRows(e){
- const rows=[['opened','Opened'],['reqMet','Requirements met'],['bonusRecd','Bonus paid']];
+ const pendingBalance=archiveDateValid(e?.reqMet)&&displayBalancePeriods(e).some(p=>!p.end||p.end>=td()&&e.reqMet<=p.end);
+ const rows=[['opened','Opened'],['reqMet',pendingBalance?'Requirements recorded':'Requirements met'],['bonusRecd','Bonus paid']];
  if(e?.closed)rows.push(['closed','Closed']);
  return rows;
 }
@@ -801,18 +815,29 @@ function derivedRequirementTimers(e,timers){
 // delete or complete the user's timer, and preserve ongoing fee reminders.
 function pastCycleReminder(e,t){
  if(!e?.reqMet&&!e?.bonusRecd&&!e?.closed)return false;
- const kind=String(t?.kind||'').toLowerCase();
- const label=timerShortTitle(t);
- const words=String(t?.text||'').toLowerCase();
- const feeOrHold=/monthly|recurring|service fee|maintenance fee|fee review|waiver|hold|closing|close review|minimum balance/.test(words)
-  ||/^(?:fee|monthly-fee|hold|close|close-review)$/.test(kind);
- if(feeOrHold)return false;
- if(e.bonusRecd||e.closed){
-  if(kind==='payout'||label==='Bonus pending'||/bonus (?:payment|payout|watch|pending)/.test(words))return true;
- }
- return /^(?:requirement|qualifying-deposit|deposit-deadline|funding-deadline|bonus-tier)$/.test(kind)
+ const kind=String(t?.kind||'').toLowerCase(),label=timerShortTitle(t),words=String(t?.text||'').toLowerCase();
+ const protectiveKind=/^(?:fee|monthly-fee|hold|close|close-review|balance-hold|standing|retention|clawback)$/.test(kind);
+ const explicitFee=/service fee|maintenance fee|monthly fee|fee review|fee waiver|avoid (?:the )?fee|inactivity fee/.test(words);
+ const explicitClosing=/closing (?:fee|restriction|review)|close review|bonus clawback|retention period|safe to close/.test(words);
+ if(protectiveKind||explicitFee||explicitClosing)return false;
+ const qualification=/^(?:requirement|qualifying-deposit|deposit-deadline|funding-deadline|bonus-tier)$/.test(kind)
   ||['Requirement due','Funding due','Day 90 bonus tier'].includes(label)
   ||/\b(?:qualifying deposits?|direct deposit deadline|deposit requirement|requirement deadline|bonus requirement|funding deadline)\b/.test(words);
+ const holdText=/\b(?:hold|standing|maintain|keep|remain|minimum balance|average balance)\b/.test(words);
+ const unresolvedPeriod=displayBalancePeriods(e).some(p=>!p.end||p.end>=td())||(e.financialRules?.requirements||[]).some(r=>{
+   const period=window.BTFinancialRules?.waitingRequirementPeriod?.(e,r);
+   return period&&(!period.until||period.until>=td());
+ });
+ // A definitive qualification reminder can mention a monthly deposit or balance
+ // condition without becoming a recurring account fee. Preserve actual
+ // outstanding source-backed holding and standing periods separately.
+ if(qualification){
+  if(holdText&&unresolvedPeriod)return false;
+  if(!e.bonusRecd&&!e.closed&&/\b(?:recurring|each month|every month|consecutive months)\b/.test(words)&&(e.financialRules?.requirements||[]).some(r=>r.recurrence))return false;
+  return true;
+ }
+ if(e.bonusRecd||e.closed)return kind==='payout'||label==='Bonus pending'||/bonus (?:payment|payout|watch|pending)/.test(words);
+ return false;
 }
 function pastCycleReminderHistory(e){
  const past=(Array.isArray(e.customTimers)?e.customTimers:[]).filter(t=>pastCycleReminder(e,t));
@@ -1221,7 +1246,11 @@ function simpleFees(e){
   const minimum=inactive.minimum?' '+inactive.minimumLabel+': '+inactive.minimum+'.':'';
   return inactive.label+': Inactivity fee '+inactive.charge+inactive.frequency+'. '+inactive.condition+minimum;
  });
- return '<section class="bt3810-card bt3810-fees"><h3>Fees</h3><div class="bt3810-pair"><span>Monthly fee</span><b>'+safe(fees.monthlyKnown?fees.monthly:'Not confirmed')+'</b></div>'
+ const primary=e.financialRules?.accounts?.find(a=>a?.role==='primary');
+ const primaryLabel=String(primary?.label||'');
+ const checking=/\bchecking\b/i.test(primaryLabel)||(!primary&&/\b(?:personal\s+)?checking\s*:/i.test(String(e.monthlyFeeYNText||'')));
+ const feeLabel=fees.companions.length?(checking?'Checking monthly fee':/\bsavings\b/i.test(primaryLabel)?'Savings monthly fee':'Primary account monthly fee'):'Monthly fee';
+ return '<section class="bt3810-card bt3810-fees"><h3>Fees</h3><div class="bt3810-pair"><span>'+safe(feeLabel)+'</span><b>'+safe(fees.monthlyKnown?fees.monthly:'Not confirmed')+'</b></div>'
   +(fees.monthly!=='$0'&&fees.summary&&fees.summary!=='Waiver conditions not confirmed'?'<p class="bt3810-fee-note">Avoid fee: '+safe(fees.summary)+'</p>':'')
   +notes.map(text=>'<p class="bt3810-fee-note">'+safe(text)+'</p>').join('')
   +'</section>';
@@ -1242,6 +1271,7 @@ function simpleState(e){
  let next=cardNextAction(e,false);
  const action=primaryAction(e);
  if(action.label==='Review closing checks')next=window.btLifecycleMonthlyFeeNeedsReview?.(e)?'Check the monthly and companion account fees before closing.':'Confirm bonus-retention and closing terms before recording closure.';
+ else if(action.label==='Review balance window')next='Review the saved balance window with your bank before closing.';
  else if(action.label==='Record closure')next='Closing restrictions are cleared in your saved record. Record closure only after the bank confirms it.';
  return '<section class="bt3810-card bt3810-status"><div class="bt3810-heading"><h3>'+safe(name)+'</h3><span>Next step</span></div><p class="bt-card-next-action">'+safe(next)+'</p></section>';
 }
@@ -1278,12 +1308,18 @@ function closureCosts(e,selectedDate='',stagePrompt=false){
   if(e.bonusRecd){
    const info=closeDateInfo(e);
    if(decision==='hold'||decision==='review'||decision!=='ready'&&!window.btLifecycleMonthlyFeeNeedsReview?.(e))rows.push({label:'Closing review',value:info.value,timing:info.note,link:closureSourceLink(e.promoSourceUrl,'Saved promotion terms')});
-   if(decision==='ready')rows.push({label:'Closing review',value:'Ready to record closure',timing:'Confirm the account is actually closed, after checking pending transactions and fees.'});
+   if(decision==='ready')rows.push(paidBalanceReviewPeriods(e).length?{label:'Closing review',value:'Review saved balance window',timing:'Confirm with the bank whether the earlier payment changed the balance condition.'}:{label:'Closing review',value:'Ready to record closure',timing:'Confirm the account is actually closed, after checking pending transactions and fees.'});
   }else rows.push({label:'Closing review',value:'After final payment',timing:'Keep the account open through the required reward period.'});
  }
  if(stagePrompt||!e.bonusRecd){
   const hold=rules?.closeHoldInfo(e);
-  if(hold?.holdUntil)rows.push({label:'Keep-open period',value:date(hold.holdUntil),timing:timing(hold.reviewOn||hold.holdUntil)});
+  if(hold?.holdUntil){
+   const buffer=Number(hold.bufferDays);
+   let text=timing(hold.holdUntil).replace(' · ends '+date(hold.holdUntil),'').replace('Period ended '+date(hold.holdUntil),'Period ended');
+   if(archiveDateValid(hold.reviewOn)&&hold.reviewOn!==hold.holdUntil&&Number.isInteger(buffer)&&buffer>0)
+    text+=' · Tracker review '+date(hold.reviewOn)+' (includes '+buffer+' extra '+(buffer===1?'day':'days')+')';
+   rows.push({label:'Keep-open period ends',value:date(hold.holdUntil),timing:text});
+  }
  }
  if(e.bonusRecd&&!e.closed)for(const rule of e.financialRules?.requirements||[]){
   const period=rules?.waitingRequirementPeriod?.(e,rule);
@@ -1300,7 +1336,7 @@ function closureCosts(e,selectedDate='',stagePrompt=false){
   rows.map(row=>'<div class="bt3822-waiting-period"><b>'+safe(row.label)+' · '+safe(row.value)+'</b><p>'+safe(row.timing)+'</p>'+uniqueLink(row.link)+'</div>').join('')+advisory+actions+'</section>';
 }
 function detailPanels(e){
- const periods=balancePeriods(e);
+ const periods=displayBalancePeriods(e);
  let html='<div class="bt3810-detail">'+simpleState(e)+simpleDates(e)+(typeof lifecycleReviewPanel==='function'?lifecycleReviewPanel(e):'');
  if(!e.reqMet&&!e.bonusRecd&&!e.closed)html+=simpleRequirements(e);
  html+=balanceCountdown(e,periods);
