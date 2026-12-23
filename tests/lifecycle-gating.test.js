@@ -108,3 +108,40 @@ assert(run('lifecycleRequirementIssues(__sourceChoice,"2026-02-01").some(x=>x.in
 console.log('Lifecycle gates passed: explicit stage attestations, exact dated split receipts/tax, no inferred completion, review exceptions, backup and closure preservation.');
 
 run('clearLifecycleUndo();cfm=null');
+
+// Audit fixes: a legacy final receipt before a verified balance window is
+// evidence for review, not proof the bank waived an independent condition.
+{
+ const source=require('./fixtures/financial-rules.cjs').fixture(),now=s.td(),add=s.addD;
+ const quote='For days 31-90 after opening your checking account, keep a combined average daily balance of $10,000.';
+ source.tcSourceRaw+=' '+quote;
+ source.financialRules.requirements.push({id:'audit-balance',accountId:'checking',kind:'balance-hold',amount:10000,text:quote,evidence:{source:'promotion',quote}});
+ const base={...source,id:'SYN-AUDIT-BALANCE',bank:'Synthetic Audit CU',opened:add(now,-45),reqMet:add(now,-5),bonusRecd:add(now,-2),closed:'',monthlyFeeChecked:true};
+ const before=JSON.stringify(base);
+ s.__audit=base;
+ assert.equal(run('BTFinancialRules.validate(__audit).ok'),true);
+ assert.equal(run('btEvaluateAccount(__audit).close.status'),'received-not-ready');
+ assert.notEqual(run('btLifecycleStageForEntry(__audit).code'),'READY_TO_CLOSE');
+ assert.notEqual(run('BT360.dashboardStage(__audit).code'),'READY_TO_CLOSE');
+ assert.notEqual(run('btNextActionForEntry(__audit).kind'),'close');
+ assert.equal(run('BT360.primaryAction(__audit).label'),'Review balance window');
+ assert.match(run('BT360.detailPanels(__audit)'),/Review the saved balance window with your bank/);
+ assert.match(run('lifecycleCloseIssues(__audit,td(),true).join(" ")'),/saved balance window/);
+ const period=s.BTFinancialRules.paidBalanceReviewPeriods(base,now)[0];
+ assert.equal(s.BTFinancialRules.paidBalanceReviewPeriods(base,period.end).length,1);
+ assert.equal(s.BTFinancialRules.paidBalanceReviewPeriods(base,add(period.end,1)).length,0);
+ const elapsed={...base,opened:add(now,-91),bonusRecd:add(now,-10),reqMet:add(now,-12)};s.__elapsed=elapsed;
+ assert.equal(run('btEvaluateAccount(__elapsed).close.status'),'ready');
+ assert.equal(run('lifecycleCloseIssues(__elapsed,td(),true).length'),0);
+ assert.match(run('lifecycleCloseIssues(__elapsed,addD(td(),-5),true).join(" ")'),/saved balance window/,'Historical actual closure date still controls the review even after the window ends');
+ const optional=JSON.parse(JSON.stringify(base)),option='Either maintain a $10,000 average daily balance during days 31 through 90 after opening the account OR receive a qualifying direct deposit.';
+ optional.tcSourceRaw+=' '+option;optional.financialRules.requirements.at(-1).text=option;optional.financialRules.requirements.at(-1).evidence.quote=option;
+ assert.equal(s.BTFinancialRules.validate(optional).ok,true);
+ assert.equal(s.BTFinancialRules.paidBalanceReviewPeriods(optional,now).length,0,'No mandatory balance review from an unchosen alternative');
+ assert.equal(JSON.stringify(base),before);
+ run('cfm=null;entries=[deepCopy(__audit)];sv(SK,entries);startCloseFlow(entries[0].id);closePrompt.closeDate=td();closePrompt.monthlyFeeChecked=true;closePrompt.simpleCloseConfirmed=true');
+ const saved=storage.get('bt_e_v4');run('saveSimpleClose()');assert.equal(storage.get('bt_e_v4'),saved);
+ run('closePrompt.exceptionReason="Synthetic bank confirmed actual closure before balance end";saveSimpleClose()');assert.equal(run('entries[0].closed'),now);assert.equal(run('entries[0].lifecycleReview.closure.mode'),'exception');
+ assert.equal(run('entries[0].tcSourceRaw'),base.tcSourceRaw);
+ run("clearLifecycleUndo();cfm=null");delete s.__audit;delete s.__elapsed;
+}

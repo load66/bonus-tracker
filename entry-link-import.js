@@ -1,7 +1,7 @@
 /* BonusTracker v3.4.74 — strict verified JSON import with professional in-app review and conditional multi-rule churn. */
 (function(){
   'use strict';
-  const VER='3.8.51';
+  const VER='3.8.52';
   const LINK_LIMIT=24000;
   const LINK_VERSION='v1.';
   const fileLimit=2000000;
