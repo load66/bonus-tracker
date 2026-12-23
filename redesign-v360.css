@@ -583,6 +583,7 @@ body:has(.bt-ba-backdrop) .bt360-detail-footer{display:none!important}
 .bt3719-attention-list .bt360-list-row small,.bt3719-soon-list .bt360-list-row small{font-size:11px;line-height:1.45;color:#a0a6b8;margin-top:2px}
 .bt3719-attention-list .bt360-list-row .bt3719-task-context{color:#80889d}
 .bt3719-task-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:none;max-width:35%}
+.bt3719-task-right small,.bt366-compact-right small{font-size:10px;color:#a8b4c6;line-height:1.25;text-align:right;white-space:normal}
 .bt3719-task-right strong{font-size:13px;font-weight:900;font-variant-numeric:tabular-nums;color:#f2f3f7}
 .bt3719-attention-list .bt360-chip,.bt3719-soon-list .bt360-chip{font-size:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .bt3719-soon .bt3719-section-title .bt360-link{margin-left:auto;font-size:12px;min-height:30px;padding:0}

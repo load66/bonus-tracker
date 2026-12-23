@@ -128,12 +128,13 @@ function hero(rows,year,metrics){
   ).join(''):'<p class="bt367-month-empty">No bonuses</p>';
   detail='<section class="bt367-month-detail" aria-label="'+x.name+' '+year+' collected bonuses"><div class="bt367-month-detail-head"><b>'+x.name+' '+year+' · '+amount(x.total)+' collected · '+x.accounts.length+' '+(x.accounts.length===1?'bonus':'bonuses')+'</b><button type="button" aria-label="Close month details" onclick="BT360.closeHeroMonth()">×</button></div><div class="bt367-month-list">'+rowsHtml+'</div></section>';
  }
- return '<section class="bt360-hero"><div class="bt360-hero-top"><div class="bt360-kicker">COLLECTED IN '+year+'</div><button id="bt-cloud-open" class="cloud-status-button bt360-backup" onclick="btOpenCloudBackup()"><span class="bt360-cloud-icon" aria-hidden="true">✓</span><span class="cloud-dashboard-summary">'+(window.BTICloudBackup?.isManualBackup?.()?'iCloud backup':'Cloud backup')+'</span></button></div><strong class="bt360-hero-amount">'+amount(total)+'</strong><p aria-label="Current pending bonus amounts">'+amount(progress)+' in progress · '+amount(awaiting)+' awaiting</p><div class="bt367-month-chart" role="group" aria-label="Collected by month in '+year+'">'+bars+'</div>'+detail+'</section>';
+ return '<section class="bt360-hero"><div class="bt360-hero-top"><div class="bt360-kicker">COLLECTED IN '+year+'</div><button id="bt-cloud-open" class="cloud-status-button bt360-backup" onclick="btOpenCloudBackup()"><span class="bt360-cloud-icon" aria-hidden="true">✓</span><span class="cloud-dashboard-summary">'+(window.BTICloudBackup?.isManualBackup?.()?'iCloud backup':'Cloud backup')+'</span></button></div><strong class="bt360-hero-amount">'+amount(total)+'</strong><p aria-label="Current pending bonus amounts">'+(isCurrentYear?'':'Current: ')+amount(progress)+' in progress · '+amount(awaiting)+' awaiting</p><div class="bt367-month-chart" role="group" aria-label="Collected by month in '+year+'">'+bars+'</div>'+detail+'</section>';
 }
 function attentionStatus(x){
  const entry=typeof entries!=='undefined'?entries.find(e=>e.id===x.entryId):null;
  return dashboardStage(entry,x);
 }
+function hasPostedPartial(e){return !!e&&!e.bonusRecd&&!e.closed&&typeof bonusPostedPartialAmount==='function'&&bonusPostedPartialAmount(e)>0}
 function attentionDateNote(x){
  if(x.task?.activityKind==='waiting-period'&&x.dateContext?.confirmed&&x.dateContext.date)return 'Minimum period ends '+date(x.dateContext.date);
  const c=x?.dateContext||{};
@@ -149,7 +150,7 @@ function attentionDateNote(x){
   const late=urgent!==null&&urgent<0?' · '+Math.abs(urgent)+' day'+(urgent===-1?'':'s')+' overdue':urgent===0?' · Today':'';
   return prefix+date(c.date)+late;
  }
- if(['AWAITING_BONUS','REQUIREMENTS_MET'].includes(x.stageCode))return 'Payment date not saved';
+ if(['AWAITING_BONUS','REQUIREMENTS_MET'].includes(x.stageCode))return hasPostedPartial(entry)?'Final payment not recorded':'Payment date not saved';
  if(x.stageCode==='HOLD_OPEN'||paid)return 'Check closing date';
  if(['COOLDOWN','ELIGIBLE'].includes(x.stageCode))return 'Check next offer date';
  return 'Check '+deadline.toLowerCase();
@@ -161,7 +162,7 @@ function dashboardTaskTitle(x,entry,queue){
  if(['ELIGIBLE','COOLDOWN'].includes(x.stageCode))return x.stageCode==='ELIGIBLE'?'Review a new offer':'Wait before applying again';
  if(x.stageCode==='HOLD_OPEN')return 'Keep this account open';
  if(entry?.bonusRecd||['BONUS_RECEIVED','READY_TO_CLOSE'].includes(x.stageCode))return dashboardStage(entry,x).code==='READY_TO_CLOSE'?'Close account when ready':'Check when you can close';
- if(['AWAITING_BONUS','REQUIREMENTS_MET'].includes(x.stageCode))return queue==='waiting'?'Watch for bonus payment':'Check bonus payment';
+ if(['AWAITING_BONUS','REQUIREMENTS_MET'].includes(x.stageCode))return hasPostedPartial(entry)?'Check remaining bonus payment':queue==='waiting'?'Watch for bonus payment':'Check bonus payment';
  if(x.task?.activityKind==='direct-deposit'&&entry){
   const pending=(entry.financialRules?.requirements||[]).filter(r=>r.kind==='direct-deposit'&&!requirementRecord(entry,r)?.done);
   if(pending.length===1){const label=window.BTFinancialRules?.requirementActionLabel?.(pending[0]);if(label)return label;}
@@ -288,7 +289,7 @@ function tasks(rows){
   html+='<article class="bt3641-attention-item" data-attention-id="'+safe(x.entryId)+'">'
    +'<button type="button" class="bt360-list-row bt3641-attention-toggle bt3812-bank-detail-link" data-attention-link="'+safe(x.entryId)+'" aria-label="Open '+safe(x.bank||'bank')+' details" onclick="openAccountFromActionCenter('+arg(x.entryId)+')">'
    +bankLogo(x.bank,true)+'<span class="bt360-grow bt3729-needs-copy"><b class="bt3729-bank-name">'+safe(x.bank||'Bank')+'</b><small class="bt3729-task-title">'+title+'</small><small class="bt3729-task-meta'+(attentionUrgency(x)!==null&&attentionUrgency(x)<0?' is-overdue':'')+'">'+safe(meta)+'</small>'+monthlyFeeBadge(item)+closureFeeSummary(item)+'</span>'
-   +'<span class="bt3719-task-right">'+(item?.bonus?'<strong>'+safe(amount(item.bonus))+'</strong>':'')+actionBadge(x,false)+'</span>'
+   +'<span class="bt3719-task-right">'+(item?.bonus?'<strong>'+safe(amount(hasPostedPartial(item)?bonusRemainingAmount(item):item.bonusRecd?bonusPaidAmount(item):item.bonus))+'</strong>'+(hasPostedPartial(item)?'<small>Remaining</small>':''):'')+actionBadge(x,false)+'</span>'
    +(['ACTION_NEEDED','IN_PROGRESS'].includes(x.stageCode)?attentionCardProgress(item):'')+'</button></article>';
  });
  return html+'</div></section>';
@@ -508,7 +509,7 @@ function compactRow(e){
  return '<div class="card bt366-compact-account" data-bt-entry-id="'+safe(e.id)+'"><button type="button" class="card-h bt366-compact-row" onclick="openAccountFromActionCenter('+arg(e.id)+')">'
   +bankLogo(e.bank,true)+'<span class="bt360-grow"><b>'+safe(e.bank)+'</b>'+(audience==='all'?kindTag(e):'')+'<small class="bt-card-next-action">'+safe(next)+'</small>'+monthlyFeeBadge(e)+closureFeeSummary(e)+(arrival?'<small class="bt3684-arrival-compact">'+safe(arrival)+'</small>':'')
   +(progress.total&&!e.closed&&!e.bonusRecd&&!e.reqMet?'<span class="bt366-compact-track" role="progressbar" aria-label="Recorded requirement and task checks" aria-valuemin="0" aria-valuemax="'+progress.total+'" aria-valuenow="'+progress.done+'"><i style="width:'+progress.percent+'%"></i></span><small>'+progress.done+' of '+progress.total+' '+(progress.total===1?'step':'steps')+' checked</small>':'')
-  +'</span><span class="bt366-compact-right"><strong>'+amount(e.bonusRecd&&typeof bonusPaidAmount==='function'?bonusPaidAmount(e):e.bonus)+'</strong>'+(e.bonusRecd?'':bonusPaidAmount(e)>0?'<small>Selected reward</small>':'')+'<em class="bt360-chip">'+safe(shownStage)+'</em></span></button></div>';
+  +'</span><span class="bt366-compact-right"><strong>'+amount(e.bonusRecd&&typeof bonusPaidAmount==='function'?bonusPaidAmount(e):e.bonus)+'</strong>'+(hasPostedPartial(e)?'<small>Selected reward</small>':'')+'<em class="bt360-chip">'+safe(shownStage)+'</em></span></button></div>';
 }
 function standingWaitActive(e){
  if(e.closed||e.bonusRecd||e.reqMet||requirementProgress(e).remaining!==0)return false;

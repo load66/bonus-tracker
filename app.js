@@ -1980,6 +1980,13 @@ function bonusPaidCents(e){
   return Array.isArray(e?.bonusPayments)?rows.reduce((sum,r)=>sum+r.amountCents,0):e?.bonusRecd?Math.round(Number(e.bonus||0)*100):0;
 }
 function bonusPaidAmount(e){return bonusPaidCents(e)/100}
+function bonusPostedPartialAmount(e,asOf=td()){
+ return bonusPaymentLedger(e).filter(p=>p.date<=asOf).reduce((sum,p)=>sum+p.amountCents,0)/100;
+}
+function bonusRemainingAmount(e,asOf=td()){
+ if(e?.bonusRecd||e?.closed)return 0;
+ return Math.max(0,Math.round(Number(e?.bonus||0)*100)-Math.round(bonusPostedPartialAmount(e,asOf)*100))/100;
+}
 function bonusPaymentRowsForCycle(e){
   if(Array.isArray(e?.bonusPayments))return bonusPaymentLedger(e).map(p=>({...e,bonus:p.amountCents/100,bonusRecd:p.date,_taxPaymentId:p.id}));
   return taxReady(e)?[e]:[];
@@ -4674,7 +4681,7 @@ function bonusPipelineMetrics(rows,year){
   const out={collected:completedYrTotal(year),awaiting:0,inProgress:0,actionNeeded:0,openCount:0,cooldownCount:0,eligibleCount:0,readyCloseCount:0,actionCount:0,awaitingCount:0};
   (rows||[]).forEach(e=>{
     if(!e||!e.bank)return;
-    const st=lifecycleViewForEntry(e),posted=bonusPaymentLedger(e).filter(p=>p.date<=td()).reduce((sum,p)=>sum+p.amountCents,0),bonus=Math.max(0,Math.round(Number(e.bonus||0)*100)-posted)/100;
+    const st=lifecycleViewForEntry(e),bonus=bonusRemainingAmount(e);
     if(!e.closed&&archiveDateValid(e.opened))out.openCount++;
     if(!e.closed&&!archiveDateValid(e.opened)&&!e.reqMet&&!e.bonusRecd){out.actionCount++;return;}
     if(st.code==='COOLDOWN')out.cooldownCount++;
