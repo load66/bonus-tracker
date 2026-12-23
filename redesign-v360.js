@@ -486,7 +486,10 @@ function cardNextAction(e,includeDue=true,periods=balancePeriods(e)){
   if(dashboardStage(e).code!=='READY_TO_CLOSE')return 'Check when you can close';
   return 'Close account when ready';
  }
- if(balance)return balancePeriodStatus(balance)+(balance.end?' · '+date(balance.end):'');
+ if(balance){
+  const milestone=archiveDateValid(balance.start)&&archiveDateValid(balance.end)?(today<balance.start?balance.start:balance.end):'';
+  return balancePeriodStatus(balance)+(milestone?' · '+date(milestone):'');
+ }
  if(e.reqMet)return 'Record your bonus when it appears in your account';
  const progress=requirementProgress(e);
  if(pendingStanding&&!progress.remaining)return 'Keep the account in good standing until '+date(pendingStanding.until);

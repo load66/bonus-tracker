@@ -2681,6 +2681,16 @@ async function exercise(name,engine,url){
     // immutable while current balance/retention/receipt details are projected.
     const clarityBase=await page.evaluate(()=>deepCopy(entries[0]));
     const clarityStored=await page.evaluate(()=>JSON.stringify(getBackupStorageKeys().map(k=>[k,localStorage.getItem(k)])));
+    for(const offset of [-25,-45,-90,-91]){
+     const expected=await page.evaluate(({base,offset})=>{entries=[{...base,opened:addD(td(),offset),reqMet:'',bonusRecd:'',closed:''}];expanded=entries[0].id;tab='tracker';R();const p=BTFinancialRules.bonusBalancePeriods(entries[0],td())[0];return {start:fD(p.start),end:fD(p.end),before:td()<p.start,active:td()<p.end,last:td()===p.end}}, {base:clarityBase,offset});
+     const status=await page.locator('.bt3810-status .bt-card-next-action').innerText();
+     check('balance next step references correct clock for offset '+offset,expected.before?status.includes('Starts in')&&status.includes(expected.start)&&!status.includes(expected.end):expected.last?status.includes('Last day')&&status.includes(expected.end):expected.active?status.includes('until the last day')&&status.includes(expected.end)&&!status.includes(expected.start):!status.includes('Starts in')&&!status.includes('until the last day'));
+     await page.setViewportSize({width:390,height:844});
+     await page.waitForFunction(()=>!document.querySelector('.bt-toast'),{},{timeout:10000});
+     await page.locator('.scroll').evaluate(el=>el.scrollTop=0);
+     await page.screenshot({path:path.join(output,name+'-clarity-balance-clock-'+Math.abs(offset)+'-390.png')});
+    }
+
     for(const variant of ['working','requirements-recorded','partial','paid-early','closed']){
       await page.evaluate(({base,variant})=>{
        const e={...base,reqMet:variant==='working'?'':addD(td(),-3),bonusRecd:['paid-early','closed'].includes(variant)?addD(td(),-1):'',closed:variant==='closed'?td():'',customTimers:[]};

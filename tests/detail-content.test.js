@@ -682,6 +682,16 @@ console.log('Bank logo and attention hierarchy regression passed');
  const quote='For days 31-90 after opening your checking account, keep a combined average daily balance of $10,000.';
  source.tcSourceRaw+=' '+quote;
  source.financialRules.requirements.push({id:'balance',accountId:'checking',kind:'balance-hold',amount:10000,text:quote,evidence:{source:'promotion',quote}});
+ for(const offset of [-25,-45,-90,-91]){
+  const e={...source,opened:add(today,offset),reqMet:''};
+  const window=sandbox.BTFinancialRules.bonusBalancePeriods(e,today)[0];
+  assert(window?.start&&window?.end);
+  const status=sandbox.BT360.detailPanels(e).match(/class="bt-card-next-action">([^<]+)/)[1];
+  if(today<window.start){assert(status.includes('Starts in')&&status.includes(fmt(window.start)));assert(!status.includes(fmt(window.end)));}
+  else if(today===window.end)assert(status.includes('Last day')&&status.includes(fmt(window.end)));
+  else if(today<window.end){assert(status.includes('until the last day')&&status.includes(fmt(window.end)));assert(!status.includes(fmt(window.start)));}
+  else assert(!status.includes('Starts in')&&!status.includes('until the last day'));
+ }
  const savedPaid={...source,reqMet:add(today,-10),bonusRecd:add(today,-4)};
  const partial={...source,reqMet:add(today,-10),bonusPayments:[{id:'synthetic-partial',date:add(today,-4),amountCents:10000,final:false}]};
  for(const item of [source,{...source,reqMet:add(today,-10)},partial,savedPaid,{...savedPaid,closed:today}]){
