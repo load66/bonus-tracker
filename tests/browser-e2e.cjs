@@ -2719,6 +2719,29 @@ async function exercise(name,engine,url){
        await page.screenshot({path:path.join(output,name+'-clarity-balance-'+variant+'-390.png')});
       }
     }
+    // v3.8.52 audit regression: final receipt and active balance review must
+    // agree across directory, queue, detail and actual closure safety.
+    await page.evaluate(base=>{
+      const early={...base,opened:addD(td(),-45),reqMet:addD(td(),-6),bonusRecd:addD(td(),-2),closed:'',monthlyFeeChecked:true,customTimers:[]};
+      entries=[early];expanded=null;tab='tracker';BT360.setAudience('all');R();
+    },clarityBase);
+    check('early paid balance review cannot advertise ready through any stage',await page.evaluate(()=>{const e=entries[0];return btEvaluateAccount(e).close.status!=='ready'&&BT360.dashboardStage(e).code!=='READY_TO_CLOSE'&&btNextActionForEntry(e).kind!=='close'&&lifecycleCloseIssues(e,td(),true).some(x=>x.includes('saved balance window'))&&!BT360.compactRow(e).includes('Ready to close')}));
+    await page.evaluate(()=>{expanded=entries[0].id;R()});
+    check('early paid detail shows bank review rather than mandatory hold',await page.locator('.bt3810-status .bt-card-next-action').innerText().then(t=>/review the saved balance window/i.test(t))&&await page.locator('.bt-closure-costs').innerText().then(t=>t.includes('Balance window review')&&!t.includes('Ready to record closure')));
+    await page.setViewportSize({width:390,height:844});await page.waitForFunction(()=>!document.querySelector('.bt-toast'),{},{timeout:10000});await page.locator('.scroll').evaluate(el=>el.scrollTop=0);await page.screenshot({path:path.join(output,name+'-audit-balance-review-390.png')});
+    await page.evaluate(()=>{entries[0].opened=addD(td(),-91);R()});
+    check('elapsed exact balance period permits normal review when other conditions clear',await page.evaluate(()=>BTFinancialRules.paidBalanceReviewPeriods(entries[0],td()).length===0&&BTFinancialRules.paidBalanceReviewPeriods(entries[0],addD(td(),-2)).length===1));
+    await page.evaluate(()=>{const e={id:'SYN-AUDIT-PARTIAL',bank:'Synthetic Audit Partial',accountType:'personal',opened:'2025-11-01',reqMet:'2025-12-01',bonusRecd:'',closed:'',bonus:250,bonusPayments:[{id:'p1',date:'2025-12-25',amountCents:5000,final:false},{id:'p2',date:'2026-01-02',amountCents:5000,final:false}],previousCycles:[{id:'SYN-AUDIT-OLD',bank:'Synthetic Old',accountType:'personal',opened:'2023-09-01',reqMet:'2023-11-01',bonusRecd:'2024-01-01',closed:'2024-02-01',bonus:40}]};entries=[e];expanded=null;dashYear=2026;tab='tracker';R()});
+    check('real Tracker hero excludes both partial components from pending reward',await page.locator('.bt360-hero p').first().innerText().then(t=>t.includes('$150 awaiting')));
+    check('partial queue distinguishes final date and displays only remaining reward',await page.locator('[data-attention-id="SYN-AUDIT-PARTIAL"]').innerText().then(t=>t.includes('Final payment not recorded')&&t.includes('$150')&&t.includes('Remaining')&&!t.includes('$250')));
+    const auditHistoricalYear=page.getByLabel('Collected year');await auditHistoricalYear.selectOption('2024');
+    check('Tracker historical year uses archived actual receipt and current pending amount',await page.locator('.bt360-hero-amount').innerText()==='$40'&&await page.locator('.bt360-hero p').first().innerText().then(t=>t.includes('Current:')&&t.includes('$150 awaiting')));
+    await page.setViewportSize({width:390,height:844});await page.waitForFunction(()=>!document.querySelector('.bt-toast'),{},{timeout:10000});await page.screenshot({path:path.join(output,name+'-audit-partial-tracker-390.png')});
+    await page.getByRole('button',{name:'Tax',exact:true}).click();await page.locator('.bt360-tax-years button').filter({hasText:/^2024$/}).click();
+    check('Tax historical button retrieves the same exact prior receipt',await page.locator('.bt360-tax-summary strong').innerText()==='$40');
+    for(const width of [320,390,430,1280]){await page.setViewportSize({width,height:844});check('Historical Tax no horizontal overflow at '+width,await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
+    await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.join(output,name+'-audit-historical-tax-390.png')});
+    await page.evaluate(()=>{tab='tracker';dashYear=new Date().getFullYear();taxYear=dashYear;R()});
     const holdMatrix=await page.evaluate(()=>{const e={id:'SYN-CLARITY-HOLD',bank:'Synthetic Calendar Bank',accountType:'personal',bonus:250,opened:addD(td(),-45),reqMet:addD(td(),-15),bonusRecd:'',closed:'',closeBufferDays:3,minHoldDays:180,checklist:[],customTimers:[],closeRuleText:'If the account is closed within six calendar months of account opening, the bonus will be reclaimed.'};entries=[e];expanded=e.id;tab='tracker';R();return BTFinancialRules.closeHoldInfo(e)});
     check('exact keep-open date and review buffer have separate labels',await page.locator('.bt-closure-costs').innerText().then(t=>t.includes('Keep-open period ends')&&t.includes('Tracker review')&&t.includes('includes 3 extra days')));
     await page.setViewportSize({width:390,height:844});await page.locator('.bt-closure-costs').scrollIntoViewIfNeeded();

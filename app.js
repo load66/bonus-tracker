@@ -1,7 +1,7 @@
 /* Version 3.5.2: retired Finance, preserved canonical BonusTracker. */
 const SK='bt_e_v4',TK='bt_t_v4',DD_KEY='bt_dd_methods',REQ_KEY='bt_bank_reqs',BK_KEY='bt_last_backup',PHONE_KEY='bt_phone_book_v1',DP_USER_KEY='bt_user_datapoints_v1',COMMUNITY_DP_KEY='bt_community_datapoints_v1',COMMUNITY_DP_SEED_KEY='bt_community_datapoints_seed_v2',PROFILE_EVT_KEY='bt_profile_events_v1';
 
-const APP_VERSION='3.8.51';
+const APP_VERSION='3.8.52';
 // Remove only obsolete Finance UI preferences; never clear Tracker or backups.
 try{localStorage.removeItem('bt_finance_hide_v2');localStorage.removeItem('bt_finance_tx_filter')}catch{}
 try{window.BT_APP_VERSION=APP_VERSION}catch{}
@@ -728,6 +728,7 @@ function closeReadiness(e,closeDate=''){
   if(financial?.mode!=='legacy'&&financial)add(financial.ok,'Financial rules consistent',financial.ok?'Evidence and calculation fields agree':financial.issues.map(x=>x.message).join('; '),'danger');
   add(!!e.reqMet,'Requirement met date saved',e.reqMet?fD(e.reqMet):'Save Req Met before closing','danger');
   add(!!e.bonusRecd,'Bonus received',e.bonusRecd?fD(e.bonusRecd):'Do not close before the bonus posts','danger');
+  if(window.BTFinancialRules?.paidBalanceReviewPeriods?.(e,target)?.length)add(false,'Saved balance window needs review','Confirm with the bank whether the balance condition still applies','warn');
   if(calendarHold){
     add(dB(target,calendarHold.reviewOn)<=0,'Calendar-month hold + safety buffer complete','Review on '+fD(calendarHold.reviewOn)+' · '+calendarHold.months+'-month anniversary '+fD(calendarHold.holdUntil),'danger');
   }else if(ruleDays>0||window.BTCloseRules?.calendarMonths?.(e)){
@@ -1903,6 +1904,7 @@ function status(e){
   // A completed calendar-month hold does not override an unverified service fee.
   const c=e&&!e.closed&&window.BTFinancialRules?.closeHoldInfo(e);
   if(c&&e.bonusRecd){
+    if(td()>=c.reviewOn&&window.BTFinancialRules?.paidBalanceReviewPeriods?.(e,td())?.length)return 'BONUS RECEIVED';
     const ready=closeReadiness(e);
     return ready.cls==='safe'?'SAFE TO CLOSE':'WAITING TO CLOSE';
   }
@@ -1978,6 +1980,13 @@ function bonusPaidCents(e){
   return Array.isArray(e?.bonusPayments)?rows.reduce((sum,r)=>sum+r.amountCents,0):e?.bonusRecd?Math.round(Number(e.bonus||0)*100):0;
 }
 function bonusPaidAmount(e){return bonusPaidCents(e)/100}
+function bonusPostedPartialAmount(e,asOf=td()){
+ return bonusPaymentLedger(e).filter(p=>p.date<=asOf).reduce((sum,p)=>sum+p.amountCents,0)/100;
+}
+function bonusRemainingAmount(e,asOf=td()){
+ if(e?.bonusRecd||e?.closed)return 0;
+ return Math.max(0,Math.round(Number(e?.bonus||0)*100)-Math.round(bonusPostedPartialAmount(e,asOf)*100))/100;
+}
 function bonusPaymentRowsForCycle(e){
   if(Array.isArray(e?.bonusPayments))return bonusPaymentLedger(e).map(p=>({...e,bonus:p.amountCents/100,bonusRecd:p.date,_taxPaymentId:p.id}));
   return taxReady(e)?[e]:[];
@@ -2020,6 +2029,10 @@ function taxReceiptRows(rows=entries){
     });
     return result;
   });
+}
+function receiptYears(defaultYears,selected){
+  const actual=taxReceiptRows().filter(e=>archiveDateValid(e.bonusRecd)&&e.bonusRecd<=td()).map(taxYearOf).filter(Number.isInteger);
+  return [...new Set([...defaultYears,...actual,...(Number.isInteger(selected)?[selected]:[])])].sort((a,b)=>a-b);
 }
 function taxEntriesForYear(yr){
   return taxReceiptRows().filter(e=>taxYearOf(e)===Number(yr)&&e.bonusRecd<=td())
@@ -4668,7 +4681,7 @@ function bonusPipelineMetrics(rows,year){
   const out={collected:completedYrTotal(year),awaiting:0,inProgress:0,actionNeeded:0,openCount:0,cooldownCount:0,eligibleCount:0,readyCloseCount:0,actionCount:0,awaitingCount:0};
   (rows||[]).forEach(e=>{
     if(!e||!e.bank)return;
-    const st=lifecycleViewForEntry(e),bonus=Math.max(0,Number(e.bonus||0)-(e.bonusRecd?0:bonusPaidAmount(e)));
+    const st=lifecycleViewForEntry(e),bonus=bonusRemainingAmount(e);
     if(!e.closed&&archiveDateValid(e.opened))out.openCount++;
     if(!e.closed&&!archiveDateValid(e.opened)&&!e.reqMet&&!e.bonusRecd){out.actionCount++;return;}
     if(st.code==='COOLDOWN')out.cooldownCount++;
@@ -5044,7 +5057,7 @@ function R(){
   document.body.classList.toggle('bt360-detail-active',bt360Detail);
   let h='',overview='';
   h+='<div class="hdr"><div class="hdr-shell"><div class="hdr-row"><div class="hdr-brand"><h1><em>Bonus</em>Tracker</h1><span class="app-version" aria-label="App version">v'+APP_VERSION+'</span></div>';
-  if(tab==='tracker')h+='<label class="bt362-year-pill">Year <select id="bt362-year" aria-label="Collected year" onchange="dashYear=Number(this.value);BT360.clearHeroMonth();R()">'+[thisYr-1,thisYr,thisYr+1].map(y=>'<option value="'+y+'"'+(dashYear===y?' selected':'')+'>'+y+'</option>').join('')+'</select></label>';
+  if(tab==='tracker')h+='<label class="bt362-year-pill">Year <select id="bt362-year" aria-label="Collected year" onchange="dashYear=Number(this.value);BT360.clearHeroMonth();R()">'+receiptYears([thisYr-1,thisYr,thisYr+1],dashYear).map(y=>'<option value="'+y+'"'+(dashYear===y?' selected':'')+'>'+y+'</option>').join('')+'</select></label>';
   else h+='<span class="mobile-page-caption">'+esc({bonuses:'Bank offers',tax:'Tax',tips:'Datapoints',storage:'Terms archive',archive:'Account archive'}[tab]||'')+'</span>';
   h+='<button type="button" class="bt360-header-bell" aria-label="Notifications" onclick="BT360.openNotifications()"><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></button><button type="button" class="bt360-header-settings" aria-label="Settings" onclick="BT360.openSettings()">•••</button>';
   h+='<details id="bt-data-menu" class="header-data-menu"><summary aria-label="Data and backup menu" title="Data and backup menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></summary><div class="header-data-panel" role="group" aria-label="Data and recovery actions"><h3>Data & recovery</h3><button onclick="this.closest(\'details\').open=false;switchMainTab(\'archive\')"><strong>Archived accounts</strong><small>Completed, non-repeatable offers and their history</small></button><button onclick="this.closest(\'details\').open=false;btOpenCloudBackup()"><strong>'+(window.BTICloudBackup?.isManualBackup?.()?'iCloud Drive backup':'Cloud backup & recovery')+'</strong><small>'+(window.BTICloudBackup?.isManualBackup?.()?'Save or restore a full backup file':'Automatic protection and recovery versions')+'</small></button><button onclick="this.closest(\'details\').open=false;requestBackupExport()"><strong>Export backup file</strong><small>Save a dated full copy to iCloud Drive</small></button><button onclick="this.closest(\'details\').open=false;importBackup()"><strong>Import backup file</strong><small>Review and restore a downloaded copy</small></button><button class="data-menu-danger" onclick="this.closest(\'details\').open=false;resetAllData()"><strong>Reset this device</strong><small>Requires confirmation and a safety backup</small></button></div></details></div>';
@@ -5625,7 +5638,7 @@ function rTax(){
  const previousSetup=document.querySelector('.bt-tax-setup');
  if(previousSetup){taxQuickOpen=document.querySelector('.bt-tax-quick-settings')?.open||false;taxAdvancedOpen=document.querySelector('.bt-tax-advanced')?.open||false;taxSetupOpen=previousSetup.open;taxImportOpen=document.querySelector('.bt-tax-import')?.open||false;taxOptionsOpen=document.querySelector('.bt-tax-options')?.open||false;}
  else{taxQuickOpen=false;taxAdvancedOpen=false;taxSetupOpen=false;taxImportOpen=false;taxOptionsOpen=false;}
- const yrs=[];for(let y=2025;y<=2040;y++)yrs.push(y);
+ const yrs=receiptYears(Array.from({length:16},(_,i)=>2025+i),taxYear);
  const audience=window.BT360?.audience||'all';
  const yrE=taxEntriesForYear(taxYear).filter(e=>!window.BT360||window.BT360.scope(e));
  const yrA=yrE.reduce((sum,e)=>sum+Number(e.bonus||0),0);
@@ -7225,6 +7238,7 @@ function lifecycleCloseIssues(e,date,checked){
   if(e?.lifecycleReview?.payment?.mode==='exception')issues.push('Review the unresolved payment confirmation.');
   const ready=window.btEvaluateAccount?.(projected)?.close;
   if(ready?.status!=='ready')issues.push('Bonus retention, payout or hold conditions are not cleared.');
+  if(window.BTFinancialRules?.paidBalanceReviewPeriods?.(projected,date||td())?.length)issues.push('Review the saved balance window with the bank before closing.');
   issues.push(...closeRiskWarnings(projected,date));
   if(lifecycleMonthlyFeeNeedsReview(projected))issues.push('Check monthly/companion fees and pending activity before closing.');
   return [...new Set(issues)];
@@ -7301,10 +7315,7 @@ function reqMetWarnings(e,date){
   for(const r of e?.financialRules?.requirements||[]){
     // The current schema records source wording, not a typed selected branch
     // for an either/or requirement. Never impose unchosen minimum periods.
-    const text=String(r.text||'')+' '+(String(r.evidence?.quote||'').length<=320?String(r.evidence?.quote||''):'');
-    // A choice of qualifying account or source does not remove a shared hold.
-    const alternative=/\b(?:either|one of the following|any one of|alternative option)\b[^.]{0,300}\b(?:maintain|keep|hold|receive|make|deposit|enroll|open|complete)\b[^.]{0,300}\bor\s+(?:you may\s+)?(?:maintain|keep|hold|receive|make|deposit|enroll|open|complete)\b/i.test(text);
-    if(alternative)continue;
+    if(window.BTFinancialRules?.isAlternativeRequirement?.(r))continue;
     const wait=window.BTFinancialRules?.waitingRequirementPeriod?.(e,r);
     if(wait?.until&&date&&date<wait.until)w.push('The saved '+wait.days+'-day account-standing period ends '+fD(wait.until)+'. Confirm the bank allowed completion before that date.');
     const period=window.BTFinancialRules?.balanceMeasurementWindow?.(e,r)||periods.find(p=>p.requirementId===r.id);

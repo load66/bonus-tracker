@@ -33,6 +33,7 @@
   }
   function closureUnresolved(e){
     if(!e)return true;
+    if(window.BTFinancialRules?.paidBalanceReviewPeriods?.(e,today())?.length)return true;
     const structured=e.financialRules?.closure;
     const financial=window.BTFinancialRules?.validate?.(e);
     if(financial&&financial.mode!=='legacy'&&!financial.ok)return true;
@@ -122,7 +123,8 @@
   }
   function closeDecision(e,legacy){
     const unresolved=[];
-    if(closureUnresolved(e))unresolved.push('Bonus-retention or holding terms require review.');
+    if(window.BTFinancialRules?.paidBalanceReviewPeriods?.(e,today())?.length)unresolved.push('Review the saved balance window with the bank before closing.');
+    if(closureUnresolved(e)&&!unresolved.length)unresolved.push('Bonus-retention or holding terms require review.');
     const notes=e?.bonusRecd&&!e?.reqMet?['Requirements completion date was not recorded; this is not evidence of the exact date.']:[];
     const status=legacy==='SAFE TO CLOSE'?'ready':legacy==='WAITING TO CLOSE'||legacy==='3-DAY BUFFER'?'hold':legacy==='BONUS RECEIVED'?'received-not-ready':legacy==='ARCHIVED'?'archived':'not-ready';
     return{status,blockers:unresolved.map(x=>({message:x})),unresolved,notes,evidence:[{field:'closeRuleText',value:e?.closeRuleText||''},{field:'closeRestrictionType',value:closeType(e)}],dates:{safe:typeof safeCloseDate==='function'?safeCloseDate(e):''}};

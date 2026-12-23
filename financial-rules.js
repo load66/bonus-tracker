@@ -289,9 +289,9 @@
     const days=Number(match[1]);
     return days>=1&&days<=366?days:null;
   }
-  function bonusBalancePeriods(e,today){
+  function bonusBalancePeriods(e,today,includeRequirement=()=>true){
     if(e?.closed||e?.bonusRecd)return [];
-    return (e?.financialRules?.requirements||[]).flatMap(requirement=>{
+    return (e?.financialRules?.requirements||[]).filter(includeRequirement).flatMap(requirement=>{
       const fixed=balanceMeasurementWindow(e,requirement);
       if(fixed)return [{...fixed,amount:requirement.amount}];
       const days=depositHoldDuration(e,requirement);
@@ -304,6 +304,19 @@
       const start=dates.length===1?dates[0]:'';
       return [{start,end:start?shiftPayoutDate(start,days,'calendar-days'):'',days,amount:requirement.amount,requirementId:requirement.id}];
     });
+  }
+  function isAlternativeRequirement(r){
+    // The schema does not identify a chosen alternative. An either/or action
+    // cannot become a mandatory independent condition; account/source choices
+    // alone do not remove a hold shared by all options.
+    const text=String(r?.text||'')+' '+(String(r?.evidence?.quote||'').length<=320?String(r?.evidence?.quote||''):'');
+    return /\b(?:either|one of the following|any one of|alternative option)\b[^.]{0,300}\b(?:maintain|keep|hold|receive|make|deposit|enroll|open|complete)\b[^.]{0,300}\bor\s+(?:you may\s+)?(?:maintain|keep|hold|receive|make|deposit|enroll|open|complete)\b/i.test(text);
+  }
+  // A recorded final payment before an exact, validated balance window ends is
+  // review evidence, not proof the bank waived or still requires that balance.
+  function paidBalanceReviewPeriods(e,asOf){
+    if(!e?.bonusRecd||e.closed||!date(e.bonusRecd)||!date(asOf)||!validate(e).ok)return [];
+    return bonusBalancePeriods({...e,bonusRecd:''},asOf,r=>!isAlternativeRequirement(r)).filter(p=>date(p.start)&&date(p.end)&&p.end>=asOf&&e.bonusRecd<p.end);
   }
   function arrivalLabel(range){
     if(!range||!date(range.start)||!date(range.end))return '';
@@ -479,7 +492,7 @@
     if(['fees','waiver','companion'].includes(intent))missing=s.warnings.filter(x=>/fee|waiv/i.test(x));
     return{answer:text,step,missing,factIds:['financialrules'],local:true};
   }
-  const api=Object.freeze({VERSION,validate,summarize,answer,intentFor,waiverText,estimatedArrival,arrivalLabel,payoutWindowFromText,arrivalRule,arrivalSource,closeHoldInfo,earlyClosureFeeInfo,bonusClawbackInfo,retentionNeedsReview,balanceMeasurementWindow,bonusBalancePeriods,isWaitingRequirement,waitingRequirementPeriod,requirementActionLabel});
+  const api=Object.freeze({VERSION,validate,summarize,answer,intentFor,waiverText,estimatedArrival,arrivalLabel,payoutWindowFromText,arrivalRule,arrivalSource,closeHoldInfo,earlyClosureFeeInfo,bonusClawbackInfo,retentionNeedsReview,balanceMeasurementWindow,bonusBalancePeriods,paidBalanceReviewPeriods,isAlternativeRequirement,isWaitingRequirement,waitingRequirementPeriod,requirementActionLabel});
   if(typeof module==='object'&&module.exports)module.exports=api;
   if(root)root.BTFinancialRules=api;
 })(typeof window!=='undefined'?window:globalThis);

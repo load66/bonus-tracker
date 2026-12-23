@@ -133,3 +133,28 @@ run('taxEstimateReset();taxReturnClear();');
 console.log('Tax profile and automatic all-receipt projection passed.');
 console.log('Tax history traceability passed: recursive saved cycles, canonical duplicate checks, exact account links, dates, totals, no invented events and read-only history preservation');
 process.exit(0);
+
+// Actual posted receipt years, including prior cycles, drive the chart and Tax
+// selectors; live pending totals never count already received partial components.
+{
+ const now=run('td()');
+ const prior={id:'SYN-OLD-RECEIPT',bank:'Synthetic Earlier Receipt',accountType:'personal',opened:'2023-09-01',reqMet:'2023-11-01',bonusRecd:'2024-01-01',closed:'2024-02-01',bonus:40};
+ const active={id:'SYN-AUDIT-PARTIAL',bank:'Synthetic Audit Partial',accountType:'personal',opened:'2025-11-01',reqMet:'2025-12-01',bonusRecd:'',closed:'',bonus:250,bonusPayments:[{id:'p1',date:'2025-12-25',amountCents:5000,final:false},{id:'p2',date:'2026-01-02',amountCents:5000,final:false}],previousCycles:[prior]};
+ const biz={...active,id:'SYN-AUDIT-BIZ',bank:'Synthetic Audit Business',accountType:'business',bonus:200,bonusPayments:[{id:'p3',date:'2026-07-01',amountCents:2500,final:false}],previousCycles:[]};
+ run('entries='+JSON.stringify([active,biz])+';BT360.setAudience("all");taxYear=2024;dashYear=2024;tab="tracker";R()');
+ const before=run('JSON.stringify(entries)'),stored=JSON.stringify([...storage]);
+ assert.match(run('BT360.hero(entries,2024)'),/Current: \$0 in progress · \$325 awaiting/);
+ assert.match(run('BT360.tasks(entries)'),/Final payment not recorded/);
+ assert.match(run('BT360.tasks(entries)'),/\$150<\/strong><small>Remaining<\/small>/);
+ assert.match(run('BT360.compactRow(entries[0])'),/\$250<\/strong><small>Selected reward<\/small>/);
+ assert.match(run('BT360.hero(entries,2026)'),/\$0 in progress · \$325 awaiting/);
+ assert.match(run('rTax()'),/PERSONAL \+ BUSINESS · 2024/);
+ assert.equal(run('completedYrTotal(2024)'),40);assert.equal(run('completedYrTotal(2025)'),50);assert.equal(run('completedYrTotal(2026)'),75);
+ assert(run('receiptYears([2025,2026,2027],2024).includes(2024)'));
+ run('BT360.setAudience("personal")');assert.match(run('BT360.hero(entries,2026)'),/\$150 awaiting/);
+ run('BT360.setAudience("business")');assert.match(run('BT360.hero(entries,2026)'),/\$175 awaiting/);
+ assert.equal(run('JSON.stringify(entries)'),before);assert.equal(JSON.stringify([...storage]),stored);
+ run('entries[0].bonusPayments.push({id:"future-shape",date:"2041-01-01",amountCents:1000,final:false});BT360.setAudience("personal")');
+ assert.match(run('BT360.hero(entries,2026)'),/\$150 awaiting/,'A future dated receipt cannot reduce current pending amounts');
+ assert(!run('receiptYears([2025,2026,2027],2024).includes(2041)'));
+}

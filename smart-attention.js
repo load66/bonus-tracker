@@ -87,6 +87,8 @@
       return result(ready,gate.anchorLabel(rule.basis)+' '+dateText(rule.anchorDate)+' + '+gate.periodLabel(rule.period)+' → official '+dateText(official)+' · safe reapply '+dateText(ready)+' (includes eligibility safety buffer)');
     }
     if(e.bonusRecd){
+      const balance=window.BTFinancialRules?.paidBalanceReviewPeriods?.(e,typeof td==='function'?td():new Date().toISOString().slice(0,10))||[];
+      if(balance.length)return unknown('Confirm whether the saved balance window still applies after the recorded payment.');
       const exactHold=window.BTFinancialRules?.closeHoldInfo(e);
       if(exactHold)return result(exactHold.reviewOn,exactHold.months+' calendar months from '+(exactHold.basis==='opened'?'account opening':closeRuleBasisLabel(exactHold.basis))+' · hold anniversary '+dateText(exactHold.holdUntil)+' · review '+dateText(exactHold.reviewOn));
       const core=window.BTCloseRules;
@@ -179,6 +181,7 @@
     if(e.closed)return base(next.context.confirmed?(stage.code==='ELIGIBLE'?'Review a new offer':'Wait for eligibility'):'Add eligibility date','Review eligibility');
     if(e.bonusRecd){
       if(next.kind==='close')return base('Review and close the account','Review closure','milestone');
+      if(window.BTFinancialRules?.paidBalanceReviewPeriods?.(e,td())?.length)return base('Review saved balance window','Review balance window','lifecycle','Confirm with the bank whether the balance condition still applies after payment.');
       return base(stage.code==='HOLD_OPEN'?'Keep the account open':'Verify closure terms','Review close checks');
     }
     if(next.kind==='bonus')return base('Confirm bonus payment','Confirm received','milestone');
