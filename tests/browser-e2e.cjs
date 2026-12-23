@@ -776,7 +776,7 @@ async function exercise(name,engine,url){
       await page.locator('.bt360-steps,.bt3686-account-extras').count()===0);
     check('simple screen has one dates card and no technical disclosures',
       await page.locator('.bt3810-dates').count()===1&&
-      await page.locator('.bt360-detail-card details').count()===0);
+      await page.locator('.bt360-detail-card details:not(.bt-card-secondary):not(.bt-card-secondary details):not(.bt-card-receipts)').count()===0);
     check('in-progress account cannot record a bonus as received without confirmation',
       await page.locator('.bt360-detail-footer .bt360-primary').innerText().then(t=>t==='Mark requirements done'||t==='Review requirements'));
     check('account actions open from one menu, not an Advanced view',
@@ -861,7 +861,7 @@ async function exercise(name,engine,url){
         })&&JSON.stringify(original)===saved&&localStorage.getItem(SK)===stored;
       }));
     check('no advanced, notes, previous reminders or source disclosures on the main screen',
-      await page.locator('.bt360-detail-card details:not(.bt-stage-review details)').count()===0&&
+      await page.locator('.bt360-detail-card details:not(.bt-stage-review details):not(.bt-card-secondary):not(.bt-card-secondary details):not(.bt-card-receipts)').count()===0&&
       !(await page.locator('.bt360-detail-card').innerText()).includes('Original terms:'));
     check('lifecycle review details remain collapsed and isolated from legacy advanced drawers',await page.locator('.bt360-detail-card .bt-stage-review details[open]').count()===0);
     const overviewBefore=await page.evaluate(()=>JSON.stringify([localStorage.getItem('bt_e_v4'),localStorage.getItem('bt_tc_archive_v1')]));
@@ -1070,7 +1070,7 @@ async function exercise(name,engine,url){
     await page.evaluate(x=>{entries[0]=JSON.parse(x);R()},evidenceBefore.entry);
     check('paid detail has no redundant panels or advanced disclosures',
       await page.locator('.bt3810-status,.bt3810-dates,.bt3810-fees').count()===3
-      &&await page.locator('.bt360-detail-card details').count()===0);
+      &&await page.locator('.bt360-detail-card details:not(.bt-card-secondary):not(.bt-card-secondary details):not(.bt-card-receipts)').count()===0);
     await page.screenshot({path:path.join(output,name+'-bonus-detail-ready-390.png')});
 
     // Preserve the underlying timer and task editors even when paid-account
@@ -2259,7 +2259,7 @@ async function exercise(name,engine,url){
     check('arrival range is visible on account card',await page.locator('.bt3684-arrival-compact').innerText()==='Estimated bonus arrival: Nov 8–Dec 8, 2026');
     await page.locator('.bt366-compact-row').first().click();
     check('arrival detail shows one plain range',await page.locator('.bt3810-arrival').count()===1&&await page.locator('.bt3810-arrival .bt3810-pair b').innerText()==='Estimated bonus arrival: Nov 8–Dec 8, 2026');
-    check('arrival appears before key dates without duplicating it',await page.locator('.bt3810-arrival').evaluate(el=>!!(el.compareDocumentPosition(document.querySelector('.bt3810-dates'))&Node.DOCUMENT_POSITION_FOLLOWING)));
+    check('key dates appear before a single payment arrival projection',await page.locator('.bt3810-dates').evaluate(el=>!!(el.compareDocumentPosition(document.querySelector('.bt3810-arrival'))&Node.DOCUMENT_POSITION_FOLLOWING)));
     check('saved terms and history stay out of the main view',!await page.locator('[data-section="terms"] > summary').isVisible()&&!await page.locator('[data-section="history"] > summary').isVisible());
     await page.evaluate(()=>{entries[0].financialRules=null;entries[0].schemaVersion=1;entries[0].payoutTimingText='Bonus paid within 60 calendar days after requirements are met.';R();});
     check('missing completion date cannot invent an arrival date',await page.evaluate(()=>!BTFinancialRules.estimatedArrival(entries[0])&&document.querySelectorAll('.bt3810-arrival').length===0));
@@ -2405,6 +2405,26 @@ async function exercise(name,engine,url){
     await page.locator('#rcv_date').fill('2026-06-01');await page.locator('#rcv_amount').fill('150');await confirmRcvStage('final');
     await button('Save').click();await button('Review experience').click();await button('Not now').click();
     check('final confirmation preserves actual separate payment dates and selected reward',await page.evaluate(bank=>{const e=entries.find(x=>x.bank===bank);const rows=taxReceiptRows([e]);return e.bonusRecd==='2026-06-01'&&e.bonus===250&&rows.length===2&&rows.map(x=>x.bonus).sort((a,b)=>a-b).join(',')==='100,150'&&BTFinancialRules.validate(e).ok},linkSource.bank));
+    // Shared card hierarchy and actual payment controls across viewport sizes.
+    await page.evaluate(bank=>{expanded=entries.find(e=>e.bank===bank).id;tab='tracker';R()},linkSource.bank);
+    const detailPane=page.locator('.bt360-detail-card');
+    check('multi-component payments provide collapsed actual receipts without duplicate total',await detailPane.locator('.bt-card-receipts').count()===1&&await detailPane.locator('.bt-card-receipts').evaluate(el=>!el.open)&&!(await detailPane.locator('.bt-card-payments').innerText()).includes('$250'));
+    await detailPane.locator('.bt-card-receipts > summary').click();
+    check('component receipt controls show exact actual amounts and dates',await detailPane.locator('.bt-stage-payment').count()===2&&await detailPane.locator('.bt-stage-payment').allTextContents().then(rows=>rows.some(t=>t.includes('$100'))&&rows.some(t=>t.includes('$150'))));
+    await detailPane.getByRole('button',{name:'Review payment',exact:true}).first().click();
+    check('actual component edit opens existing dated payment',await page.locator('#rcv_date').inputValue()==='2026-05-15');
+    await button('Cancel').click();
+    for(const width of [320,375,390,430,1280]){
+      await page.setViewportSize({width,height:844});
+      check('standard split-payment card fits '+width,await detailPane.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth));
+      check('standard account action links have touch targets '+width,await detailPane.locator('.bt-card-payments button,.bt-card-receipts > summary,.bt-closure-costs button').evaluateAll(nodes=>nodes.filter(n=>n.getClientRects().length).every(n=>n.getBoundingClientRect().height>=44)));
+      if(width===390){await detailPane.locator('.bt-card-payments').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(output,name+'-standard-card-split-390.png')});}
+    }
+    await page.setViewportSize({width:390,height:844});
+    const realSplit=await page.evaluate(()=>deepCopy(entries.find(e=>e.id===expanded)));
+    await page.evaluate(e=>{entries=entries.map(x=>x.id===e.id?{...e,closed:'2026-07-01'}:x);R()},realSplit);
+    check('closed card shows actual dates and explicit next review only',await detailPane.locator('.bt3810-cycle').isVisible()&&await detailPane.locator('.bt3810-fees').count()===0);
+    await page.locator('.scroll').evaluate(el=>el.scrollTop=0);await page.screenshot({path:path.join(output,name+'-standard-card-closed-390.png')});
     await page.evaluate(before=>{before.keys.forEach(([k,v])=>{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)});entries=JSON.parse(before.entries);expanded=before.expanded;tab=before.tab;cfm=null;R()},stagedLifecycleBackup);
     await page.evaluate(()=>{
       window.__replacementSavedEntries=JSON.parse(JSON.stringify(entries));window.__replacementSavedStorage=localStorage.getItem('bt_e_v4');

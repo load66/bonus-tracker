@@ -133,7 +133,7 @@ assert.equal(typeof sandbox.runBankAction,'function','Checklist edit handler rem
 const structuredOnly={...e,reqDays:0,requiredDaysText:'',customTimers:[]};
 const structuredBanner=sandbox.BT360.detailPanels(structuredOnly);
 assert.match(structuredBanner,/Due Jan 13, 2027/,'Structured deadline stays visible on the active requirement');
-assert.doesNotMatch(structuredBanner,/\d+ days left/,'Simple view omits redundant countdown badges');
+assert.equal((structuredBanner.match(/bt-card-deadline/g)||[]).length,1,'One exact deadline countdown is attached to the actionable task');
 const doneRequirement={...structuredOnly,reqMet:'2026-10-17'};
 assert.match(sandbox.BT360.detailPanels(doneRequirement),/Waiting for bonus/);
 assert.match(sandbox.BT360.detailFooter(doneRequirement),/>Edit<\/button>/,'Edit retains date correction');
@@ -178,7 +178,7 @@ assert.doesNotMatch(sandbox.BT360.timerRows(paidRequirement),/data-source="saved
  const uncertain=sandbox.BT360.detailPanels(unverified);
  assert.match(uncertain,/Not confirmed/,'Unknown next cycle must remain unconfirmed');
  assert.doesNotMatch(uncertain,/Oct 30, 2027|Rule review needed|Eligibility rule missing/);
- assert.match(sandbox.BT360.detailFooter(unverified),/startCloseFlow\(&quot;SYN-UNVERIFIED-PAID&quot;,'actual'\)/,
+ assert.match(sandbox.BT360.detailPanels(unverified),/startCloseFlow\(&quot;SYN-UNVERIFIED-PAID&quot;\)/,
   'An unknown future bonus rule cannot block recording an actual closure');
  assert.equal(sandbox.BT360.primaryAction(paid).label,'Review closing checks');
  const closed={...paid,closed:'2026-11-10'};
@@ -207,7 +207,8 @@ const reqIndex=sectionHeadings.indexOf('Requirements'),feeIndex=sectionHeadings.
 assert(reqIndex>=0&&feeIndex>reqIndex,'Simple detail must show active requirements before fees');
 assert.equal(sectionHeadings.filter(title=>title==='Fees').length,1,'Monthly and required companion charges share one concise fees card');
 assert.match(inProgressLayout,/Add deposit/,'Direct-deposit recorder remains available for active offers');
-assert.doesNotMatch(inProgressLayout,/openTimerEditor|Previous cycle reminders/,'Old timer links no longer clutter the main detail');
+assert.match(inProgressLayout,/bt-card-secondary[^>]*><summary>Other active reminders/,'Secondary saved reminders are collapsed');
+assert.doesNotMatch(inProgressLayout,/Previous cycle reminders/,'Prior-cycle timers do not clutter active detail');
 assert.equal(typeof sandbox.runBankAction,'function','Existing reminder handler remains intact');
 
 const fees=sandbox.BT360.feeDetail(e);
@@ -276,7 +277,7 @@ assert.match(coolingList,/A previous checking bonus within 12 months is ineligib
 assert.match(coolingList,/Details/);
 assert.doesNotMatch(coolingList,/Needs review · verify eligibility rules/);
 const coolingDetail=sandbox.BT360.detailPanels(cooldownNoDate);
-assert.doesNotMatch(coolingDetail,/Add eligibility rule|Next bonus/,'Historical detail must not duplicate Archive eligibility');
+assert.match(coolingDetail,/Next bonus review[\s\S]*Date needs review/,'Historical account shows unknown review rather than asserting eligibility');
 assert.doesNotMatch(coolingDetail,/previous checking bonus within 12 months/,'Long rule excerpts stay in Archive, not the everyday detail');
 const estimatedPast={...cooldownNoDate,id:'SYNT-P-85',opened:'2020-01-01',closed:'2021-01-01',
  churn:'1',eligibilityText:'Legacy saved one-year rule, no verified supporting source.'};
@@ -284,8 +285,8 @@ const estimatedList=sandbox.BT360.archive([estimatedPast]);
 assert.match(estimatedList,/<strong>0<\/strong><small>Review offer<\/small>/,'A completed recorded waiting period must be ready for current-offer review');
 
 /* v3.8.14: direct account details retain recorded-date countdowns. */
-assert.match(require('node:fs').readFileSync('app.js','utf8'),/const APP_VERSION='3\.8\.49';/,'The on-screen app version reflects this release');
-assert.match(require('node:fs').readFileSync('index.html','utf8'),/app\.js\?v=3\.8\.49-facts1/,'The version label is refreshed on clients');
+assert.match(require('node:fs').readFileSync('app.js','utf8'),/const APP_VERSION='3\.8\.50';/,'The on-screen app version reflects this release');
+assert.match(require('node:fs').readFileSync('index.html','utf8'),/app\.js\?v=3\.8\.50-cards1/,'The version label is refreshed on clients');
 const archiveFutureDate='2030-01-01';
 const recordedFuture=sandbox.BT360.archiveCountdown({eligible:archiveFutureDate,recorded:true});
 assert(recordedFuture&&recordedFuture.days>0&&recordedFuture.caption==='days left','A recorded future date must show its countdown');
@@ -637,7 +638,7 @@ console.log('Bank logo and attention hierarchy regression passed');
  assert.equal(fee.amount,25);
  assert.equal(fee.endsOn,'2027-03-11');
  const detail=sandbox.BT360.detailPanels(older);
- assert(detail.indexOf('Early closure fee')>=0&&detail.indexOf('Early closure fee')<detail.indexOf('Key dates'));
+ assert(detail.indexOf('Early closure fee')>=0&&detail.indexOf('Early closure fee')>detail.indexOf('Key dates'));
  assert.match(detail,/Official fee schedule/);
  assert.doesNotMatch(detail,/Bonus clawback/);
  assert.equal(rules.earlyClosureFeeInfo({...older,accountType:'business'}),null);

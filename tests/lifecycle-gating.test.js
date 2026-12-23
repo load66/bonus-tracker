@@ -64,7 +64,7 @@ assert.equal(run('rcvSubmit()'),true);assert.equal(run('entries[0].reqMet'),'');
 assert.equal(run('entries[0].bonusRecd'),'2026-02-01');assert.equal(run('entries[0].lifecycleReview.payment.mode'),'exception');
 assert.equal(run('btLifecycleStageForEntry(entries[0]).code'),'ACTION_NEEDED');
 assert.notEqual(run('btEvaluateAccount(entries[0]).close.status'),'ready');
-assert.match(run('lifecycleReviewPanel(entries[0])'),/Already closed/);
+assert.match(run('BT360.detailPanels(entries[0])'),/Already closed\? Record actual closure/);
 // Unexpected actual closure is also allowed as a reasoned exception; no missing payment/date is guessed.
 run('cfm=null;startCloseFlow(entries[0].id);closePrompt.closeDate="2026-02-02";closePrompt.simpleCloseConfirmed=true');
 saved=storage.get('bt_e_v4');run('saveSimpleClose()');assert.equal(storage.get('bt_e_v4'),saved);

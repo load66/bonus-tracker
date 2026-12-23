@@ -1,7 +1,7 @@
 /* Version 3.5.2: retired Finance, preserved canonical BonusTracker. */
 const SK='bt_e_v4',TK='bt_t_v4',DD_KEY='bt_dd_methods',REQ_KEY='bt_bank_reqs',BK_KEY='bt_last_backup',PHONE_KEY='bt_phone_book_v1',DP_USER_KEY='bt_user_datapoints_v1',COMMUNITY_DP_KEY='bt_community_datapoints_v1',COMMUNITY_DP_SEED_KEY='bt_community_datapoints_seed_v2',PROFILE_EVT_KEY='bt_profile_events_v1';
 
-const APP_VERSION='3.8.49';
+const APP_VERSION='3.8.50';
 // Remove only obsolete Finance UI preferences; never clear Tracker or backups.
 try{localStorage.removeItem('bt_finance_hide_v2');localStorage.removeItem('bt_finance_tx_filter')}catch{}
 try{window.BT_APP_VERSION=APP_VERSION}catch{}
@@ -1985,10 +1985,14 @@ function bonusPaymentRowsForCycle(e){
 function bonusPaymentPanel(e){
   const rows=bonusPaymentLedger(e);
   if(!rows.length&&!e.bonusRecd)return '';
-  return '<section class="bt3810-card bt-stage-review" aria-label="Actual bonus payments"><h3>Actual payments · '+esc(fM(bonusPaidAmount(e)))+'</h3>'+
-    (rows.length?rows:[{id:'',date:e.bonusRecd,amountCents:bonusPaidCents(e),final:true}]).map(p=>'<div class="bt-stage-payment"><span>'+esc(fD(p.date))+(p.component?' · '+esc(p.component):'')+(p.final?' · Final confirmed':'')+'</span><b>'+esc(fM(p.amountCents/100))+'</b><button type="button" class="bt360-link" onclick="openRcv('+esc(JSON.stringify(e.id))+',null,'+esc(JSON.stringify(p.id))+')">Review</button></div>').join('')+
-    (!e.bonusRecd?'<p>Reward completion has not been confirmed; keep the account in its current stage.</p>':'')+
-    '<button type="button" class="bt360-link" onclick="openRcv('+esc(JSON.stringify(e.id))+',null,'+esc(JSON.stringify('new'))+')">Record another payment</button></section>';
+  const receipts=rows.length?rows:[{id:'',date:e.bonusRecd,amountCents:bonusPaidCents(e),final:true}];
+  const single=receipts.length===1&&!!e.bonusRecd;
+  const attr=value=>esc(JSON.stringify(value)).replace(/"/g,'&quot;');
+  const review=p=>'<button type="button" class="bt360-link" onclick="openRcv('+attr(e.id)+',null,'+attr(p.id)+')">Review payment</button>';
+  return '<section class="bt3810-card bt-stage-review bt-card-payments" aria-label="Actual bonus payments"><div class="bt3810-heading"><h3>Actual payments</h3><span>'+esc(e.bonusRecd?'Complete':'Partial · more expected')+'</span></div>'+
+    (single?'<p>Payment confirmed '+esc(fD(receipts[0].date))+(receipts[0].component?' · '+esc(receipts[0].component):'')+'</p>'+review(receipts[0]):(!e.bonusRecd?'<p><b>'+esc(fM(bonusPaidAmount(e)))+'</b> received so far. Reward completion is not confirmed.</p>':'<p>'+receipts.length+' payments confirmed.</p>')+
+    '<details class="bt-card-receipts"'+(window.BT360?.accountSectionIsOpen?.(e.id,'receipts')?' open':'')+' ontoggle="BT360.setAccountSectionOpen('+attr(e.id)+',\'receipts\',this.open)"><summary>View '+receipts.length+' payment '+(receipts.length===1?'receipt':'receipts')+'</summary>'+receipts.map(p=>'<div class="bt-stage-payment"><span>'+esc(fD(p.date))+(p.component?' · '+esc(p.component):'')+(p.final?' · Final confirmed':'')+'</span><b>'+esc(fM(p.amountCents/100))+'</b>'+review(p)+'</div>').join('')+'</details>')+
+    '<button type="button" class="bt360-link" onclick="openRcv('+attr(e.id)+',null,'+attr('new')+')">Record another payment</button></section>';
 }
 function taxReady(e){
   return !!(e&&e.bonusRecd&&(e.bonus||0)>0)
@@ -7267,7 +7271,7 @@ function lifecycleReviewPanel(e){
   if(e.bonusRecd&&!e.closed&&!e.reqMet&&!groups.some(x=>x.name==='Requirements review'))groups.push({name:'Requirements review',issues:['Actual completion date not recorded.']});
   if(!bonusPaymentLedgerValid(e))groups.push({name:'Payment record review',issues:['Saved payment history cannot be verified.']});
   if(!groups.length)return '';
-  return '<section class="bt3810-card bt-stage-review" aria-label="Lifecycle follow-up"><h3>Review needed</h3>'+groups.map(g=>'<p><b>'+esc(g.name)+'</b> · '+esc(g.issues[0]||'Confirm actual details.')+'</p><details><summary>Review details</summary><ul>'+g.issues.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+(g.reason?'<p>'+esc(g.reason)+'</p>':'')+'</details>').join('')+(!e.closed?'<button type="button" class="bt360-link" onclick="startCloseFlow('+esc(JSON.stringify(e.id))+')">Already closed? Record actual closure</button>':'')+'</section>';
+  return '<section class="bt3810-card bt-stage-review" aria-label="Lifecycle follow-up"><h3>Review needed</h3>'+groups.map(g=>'<p><b>'+esc(g.name)+'</b> · '+esc(g.issues[0]||'Confirm actual details.')+'</p><details><summary>Review details</summary><ul>'+g.issues.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+(g.reason?'<p>'+esc(g.reason)+'</p>':'')+'</details>').join('')+'</section>';
 }
 function reqMetInputError(value){
   const raw=String(value||'').trim();

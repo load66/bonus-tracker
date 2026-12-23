@@ -335,11 +335,12 @@ function reviewRecordAccount(id){
  return true;
 }
 function setRecordReviewOpen(value,element){if(element?.isConnected===false)return;recordReviewOpen=!!value}
-function recordReviewPanel(rows){
+function recordReviewPanel(rows,archiveNotes=false){
  if(typeof recordReconciliationIssues!=='function')return '';
  const issues=recordReconciliationIssues(rows).filter(x=>x.owners.some(scope));
  if(!issues.length)return '';
  const urgent=issues.filter(x=>x.priority===0).length,actionable=issues.filter(x=>x.priority<2),historical=issues.filter(x=>x.priority===2);
+ if(archiveNotes?!historical.length:!actionable.length&&!urgent)return '';
  const counts=new Map();
  rows.forEach(e=>counts.set(e?.id,(counts.get(e?.id)||0)+1));
  const card=x=>{
@@ -348,6 +349,7 @@ function recordReviewPanel(rows){
   const actions=x.owners.filter(e=>e.id&&counts.get(e.id)===1&&scope(e)).map(e=>'<button type="button" onclick="BT360.reviewRecordAccount('+arg(e.id)+')" aria-label="'+safe('Review '+e.bank+' saved account')+'">'+safe(x.owners.length>1?e.bank+(e.opened?' · '+date(e.opened):''):'View account')+'</button>').join('')+(x.cycle?'<button type="button" onclick="BT360.showTerms('+arg(x.owners[0].bank)+')">Saved history</button>':'');
   return '<article class="bt-record-review-card" data-record-issue="'+safe(x.kind)+'"><span class="bt-record-review-bank">'+safe(banks+history)+'</span><h4>'+safe(x.title)+'</h4><p>'+safe(x.detail)+'</p>'+ (actions?'<div class="bt-record-review-actions">'+actions+'</div>':'')+'</article>';
  };
+ if(archiveNotes)return '<details class="bt-record-history-notes bt3810-card" aria-label="Optional historical notes"><summary>Optional historical notes · '+historical.length+'</summary><div class="bt-record-review-body"><p>These older gaps are not current warnings. Original records remain unchanged.</p>'+historical.map(card).join('')+'</div></details>';
  return '<details class="bt-record-review" aria-label="Record review"'+(recordReviewOpen?' open':'')+' ontoggle="BT360.setRecordReviewOpen(this.open,this)"><summary><span><strong>Record review</strong><small>'+safe(urgent?urgent+' date or identity issue'+(urgent===1?'':'s')+' to check first':(actionable.length?'Review possible record gaps':'Optional historical notes')+(historical.length?' · '+historical.length+' historical':''))+'</small></span><b>'+actionable.length+'</b><span aria-hidden="true" class="bt-record-review-chevron">⌄</span></summary><div class="bt-record-review-body"><p>Automatic check of saved accounts and prior cycles. Warnings are suggestions only; records and eligibility calculations are unchanged.</p>'+actionable.map(card).join('')+(historical.length?'<details class="bt-record-history-notes"><summary>Optional historical notes · '+historical.length+'</summary>'+historical.map(card).join('')+'</details>':'')+'</div></details>';
 }
 function home(rows,year,metrics){
@@ -514,7 +516,7 @@ function primaryAction(e){
   if(e.lifecycleReview?.payment?.mode==='exception')return {label:'Review payment',command:'openRcv('+id+')'};
   const closeState=window.btEvaluateAccount?.(e)?.close?.status;
   if(closeState==='hold')return {label:'View closing hold',command:'BT360.showHold()'};
-  if(closeState!=='ready'||window.btLifecycleMonthlyFeeNeedsReview?.(e))return {label:'Review closing checks',command:'startCloseFlow('+id+',\'actual\')'};
+  if(closeState!=='ready'||window.btLifecycleMonthlyFeeNeedsReview?.(e))return {label:'Review closing checks',command:'BT360.showHold()'};
   return {label:'Record closure',command:'startCloseFlow('+id+',\'actual\')'};
  }
  if(e.reqMet&&(!archiveDateValid(e.reqMet)||e.reqMet>td()||e.lifecycleReview?.requirements?.mode==='exception'))return {label:'Review requirements',command:'openReqMet('+id+')'};
@@ -540,18 +542,19 @@ function openNextTask(id){
   next?.focus({preventScroll:true});
  });
 }
-function showHold(){document.querySelector('.bt3810-fees,.bt3810-status')?.scrollIntoView({behavior:'smooth',block:'center'})}
+function showHold(){const target=document.querySelector('.bt-closure-costs');target?.focus({preventScroll:true});target?.scrollIntoView({behavior:'smooth',block:'start'})}
 function showEligibility(){document.querySelector('.bt3810-cycle')?.scrollIntoView({behavior:'smooth',block:'center'})}
 function detailHead(e){
  const label=e.closed?'Closed':e.lifecycleReview?.requirements?.mode==='exception'||e.lifecycleReview?.payment?.mode==='exception'?'Review needed':!e.opened?'Opening pending':e.bonusRecd?'Bonus received':e.reqMet?'Waiting for bonus':standingWaitActive(e)?'Waiting period':'In progress';
  return '<div class="bt360-detail-header"><div class="bt360-detail-bar">'
-  +'<button onclick="BT360.back()" aria-label="Back to accounts">‹</button><span>'+safe(label)+'</span>'
+  +'<button onclick="BT360.back()" aria-label="Back to accounts">‹</button><span>Account details</span>'
   +'<button onclick="openBankActions('+arg(e.id)+')" aria-label="More account actions">•••</button></div>'
   +'<div class="bt360-detail-identity">'+bankLogo(e.bank,true)
   +'<div class="bt360-grow"><h2>'+safe(e.bank)+'</h2><p>'+safe(accountAudience(e)==='business'?'Business':'Personal')+' account</p></div>'
-  +'<strong>'+amount(e.bonusRecd&&typeof bonusPaidAmount==='function'?bonusPaidAmount(e):e.bonus)+'</strong></div></div>';
+  +'<div class="bt-card-reward"><small>'+safe(e.bonusRecd?'Paid bonus':'Offer reward')+'</small><strong>'+amount(e.bonusRecd&&typeof bonusPaidAmount==='function'?bonusPaidAmount(e):e.bonus)+'</strong></div></div></div>';
 }
 function setAccountSectionOpen(id,key,value){accountSections.set(String(id)+'|'+key,!!value)}
+function accountSectionIsOpen(id,key){return accountSections.get(String(id)+'|'+key)===true}
 function revealAccountSection(key){
  const node=[...document.querySelectorAll('.bt3640-section')].find(n=>n.dataset.section===key);
  if(node){const extras=node.closest('.bt3686-account-extras');if(extras){extras.open=true;setAccountSectionOpen(node.dataset.entryId,'extras',true);}node.open=true;setAccountSectionOpen(node.dataset.entryId,key,true);}
@@ -819,13 +822,13 @@ function pastCycleReminderHistory(e){
    +'<button type="button" class="bt360-link" onclick="openTimerEditor('+arg(e.id)+','+arg(t.id)+')">Edit</button></div>').join('')
   +'</details>';
 }
-function timerRows(e){
+function timerRows(e,derive=true){
  const timers=(Array.isArray(e.customTimers)?e.customTimers:[]).filter(t=>!pastCycleReminder(e,t));
  const rows=timers.map(t=>{
   const title=timerShortTitle(t),detail=String(t.text||'Timer'),kind=/payout|bonus/i.test(title)?'payout':/close|hold/i.test(title)?'close':'date';
   return '<details class="bt3611-timer-row"><summary><span class="bt3611-timer-icon" aria-hidden="true">'+timerSvg(kind)+'</span><span class="bt3611-timer-body"><b>'+safe(title)+'</b><small>'+safe(timerFriendlyDate(t,e))+'</small></span><span class="bt360-chip '+(!t.date?'warning':'')+'">'+safe(timerChip(t))+'</span></summary><div class="bt3611-timer-full">'+safe(detail)+(t.startDate&&t.daysRequired?'<p>Started '+safe(date(t.startDate))+' · '+Number(t.daysRequired)+' days · due '+safe(date(t.date))+'</p>':'')+'<button class="bt360-link" type="button" onclick="openTimerEditor('+arg(e.id)+','+arg(t.id)+')">Edit timer</button></div></details>';
  }).join('');
- return rows+derivedRequirementTimers(e,timers);
+ return rows+(derive?derivedRequirementTimers(e,timers):'');
 }
 function waiverCondition(c){
  if(c?.operator&&Array.isArray(c.conditions))return c.conditions.map(waiverCondition).join(c.operator==='all'?' + ':' · ');
@@ -1153,6 +1156,13 @@ function simpleDates(e){
    +safe(archiveDateValid(e[key])?date(e[key]):e[key]?'Needs review':'—')+'</dd></div>').join('')
   +'</dl></section>';
 }
+function actionDeadlineChip(d){
+ const remaining=dB(td(),d);
+ if(!Number.isFinite(remaining))return '';
+ const label=remaining<0?Math.abs(remaining)+' days overdue':remaining===0?'Due today':remaining===1?'1 day left':remaining+' days left';
+ const tone=remaining<=3?'red':remaining<=7?'amber':'neutral';
+ return '<span class="bt-card-deadline '+tone+'">'+safe(label)+'</span>';
+}
 function simpleRequirements(e){
  if(e.reqMet||e.bonusRecd||e.closed)return '';
  const savedList=Array.isArray(e.financialRules?.requirements)?e.financialRules.requirements:[];
@@ -1167,10 +1177,12 @@ function simpleRequirements(e){
   const label=r.recurrence&&String(r.text||'').trim()?String(r.text).replace(/\s+/g,' ').trim():requirementTitle(r,e),checked=!!requirementRecord(e,r)?.done;
   const due=checked?'':detailRequirementDate(e,r);
   const balance=window.BTFinancialRules?.balanceMeasurementWindow?.(e,r);
-  const when=balance?date(balance.start)+' – '+date(balance.end)+' · Days '+balance.firstDay+'–'+balance.lastDay:due?'Due '+date(due):'';
+  const when=balance?(balance.start&&balance.end?date(balance.start)+' – '+date(balance.end)+' · Days '+balance.firstDay+'–'+balance.lastDay:'Balance period date needs review'):due?'Due '+date(due):'';
+  const dueContext=typeof btRequirementDeadlineContext==='function'?btRequirementDeadlineContext(e,r):null;
+  const urgency=!checked&&!balance&&dueContext?.confirmed&&archiveDateValid(dueContext.date)?actionDeadlineChip(dueContext.date):'';
   if(balance){shownDates.add(balance.start);shownDates.add(balance.end)}else if(due)shownDates.add(due);
   return '<div class="bt3810-task"><button type="button" role="checkbox" aria-label="'+safe(label)+'" aria-checked="'+checked+'" onclick="BT360.toggleRequirement('+arg(e.id)+','+arg(r.id)+')">'+(checked?'✓':'')+'</button>'
-   +'<span><b>'+safe(label)+'</b>'+(when?'<small>'+safe(when)+'</small>':'')+'</span></div>';
+   +'<span><b>'+safe(label)+'</b>'+(when?'<small>'+safe(when)+'</small>':'')+urgency+'</span></div>';
  }).join('');
  const extras=checks.map((c,i)=>({c,i})).filter(({c})=>c&&String(c.text||'').trim()&&!linked.has(c))
   .map(({c,i})=>'<div class="bt3810-task"><button type="button" role="checkbox" aria-label="'+safe(c.text||'Task')+'" aria-checked="'+!!c.done+'" onclick="toggleCk('+arg(e.id)+','+i+')">'+(c.done?'✓':'')+'</button><span><b>'+safe(c.text||'Task')+'</b></span></div>').join('');
@@ -1215,21 +1227,23 @@ function simpleFees(e){
   +'</section>';
 }
 function simpleNextCycle(e){
- if(!e.bonusRecd&&!e.closed)return '';
- const info=eligibleInfo(e);
- const policy=window.btEligibilityPolicyEntry?.(e)||e;
+ if(!e.closed)return '';
+ const info=eligibleInfo(e),policy=window.btEligibilityPolicyEntry?.(e)||e;
  const check=window.BTEligibilityGate?.recorded?.(policy);
  const nonrepeatable=check?.ok&&check.decision==='nonrepeatable';
- const value=nonrepeatable?'One-time bonus':info?.recorded&&info.eligible?date(info.eligible):'Add eligibility rule';
- return '<section class="bt3810-cycle bt3810-card"><div class="bt3810-pair"><span>Next bonus</span><b>'+safe(value)+'</b></div></section>';
+ const value=nonrepeatable?'One-time offer':info?.recorded&&archiveDateValid(info.eligible)?date(info.eligible):'Date needs review';
+ return '<section class="bt3810-card bt3810-cycle" aria-label="Next bonus review"><h3>Next bonus review</h3><div class="bt3810-pair"><span>Saved waiting period</span><b>'+safe(value)+'</b></div><p class="bt3810-muted">'+safe(nonrepeatable?'Saved terms allow this reward only once.':info?.recorded&&info.eligible?'Review the current offer after this date. Not a guarantee of eligibility.':'Confirm the saved eligibility rule and actual starting date.')+'</p><button type="button" class="bt360-link" onclick="BT360.showTerms('+arg(e.bank)+')">View saved history and offers</button></section>';
 }
 function simpleState(e){
  const paid=!!e.bonusRecd,closed=!!e.closed,complete=!!e.reqMet;
  const balance=balancePeriods(e).some(p=>!p.end||p.end>=td());
  const waiting=standingWaitActive(e);
- const name=closed?'Closed':e.lifecycleReview?.requirements?.mode==='exception'||e.lifecycleReview?.payment?.mode==='exception'?'Review needed':paid?'Bonus received':balance?'Balance requirement':complete?'Waiting for bonus':waiting?'Waiting period':'In progress';
- const next=cardNextAction(e,false);
- return '<section class="bt3810-card bt3810-status"><div class="bt3810-heading"><h3>'+safe(name)+'</h3></div><p class="bt-card-next-action">'+safe(next)+'</p></section>';
+ const name=closed?'Closed':!e.opened?'Opening pending':e.lifecycleReview?.requirements?.mode==='exception'||e.lifecycleReview?.payment?.mode==='exception'?'Review needed':paid?'Bonus received':balance?'Balance requirement':complete?'Waiting for bonus':waiting?'Waiting period':'In progress';
+ let next=cardNextAction(e,false);
+ const action=primaryAction(e);
+ if(action.label==='Review closing checks')next=window.btLifecycleMonthlyFeeNeedsReview?.(e)?'Check the monthly and companion account fees before closing.':'Confirm bonus-retention and closing terms before recording closure.';
+ else if(action.label==='Record closure')next='Closing restrictions are cleared in your saved record. Record closure only after the bank confirms it.';
+ return '<section class="bt3810-card bt3810-status"><div class="bt3810-heading"><h3>'+safe(name)+'</h3><span>Next step</span></div><p class="bt-card-next-action">'+safe(next)+'</p></section>';
 }
 function earlyClosureFeeStatus(e){
  const info=window.BTFinancialRules?.earlyClosureFeeInfo?.(e);
@@ -1259,8 +1273,15 @@ function closureCosts(e,selectedDate='',stagePrompt=false){
   if(days<=0)return 'Period ended '+date(endsOn);
   return days+' '+(days===1?'day':'days')+' left · ends '+date(endsOn);
  };
- if(!stagePrompt)rows.push({label:'Early closure fee',value:feeValue,timing:fee?(fee.amount===0?'The saved fee schedule confirms no early closure fee.':timing(fee.endsOn)):'Check with the bank before closing.',link:closureSourceLink(fee?.sourceUrl,'Official fee schedule')});
- if(stagePrompt){
+ if(!stagePrompt){
+  const decision=window.btEvaluateAccount?.(e)?.close?.status;
+  if(e.bonusRecd){
+   const info=closeDateInfo(e);
+   if(decision==='hold'||decision==='review'||decision!=='ready'&&!window.btLifecycleMonthlyFeeNeedsReview?.(e))rows.push({label:'Closing review',value:info.value,timing:info.note,link:closureSourceLink(e.promoSourceUrl,'Saved promotion terms')});
+   if(decision==='ready')rows.push({label:'Closing review',value:'Ready to record closure',timing:'Confirm the account is actually closed, after checking pending transactions and fees.'});
+  }else rows.push({label:'Closing review',value:'After final payment',timing:'Keep the account open through the required reward period.'});
+ }
+ if(stagePrompt||!e.bonusRecd){
   const hold=rules?.closeHoldInfo(e);
   if(hold?.holdUntil)rows.push({label:'Keep-open period',value:date(hold.holdUntil),timing:timing(hold.reviewOn||hold.holdUntil)});
  }
@@ -1270,31 +1291,30 @@ function closureCosts(e,selectedDate='',stagePrompt=false){
  }
  if(clawback)rows.push({label:'Bonus clawback',value:'Bonus may be taken back',timing:timing(clawback.endsOn),link:closureSourceLink(e.promoSourceUrl,'Saved promotion terms')});
  if(stagePrompt&&!rows.length)return '';
- return '<section class="bt3810-card bt-closure-costs" aria-label="'+(stagePrompt?'Closing restrictions':'Closing costs')+'"><div class="bt3810-heading"><h3>'+(stagePrompt?'Closing restrictions':'Closing costs')+'</h3></div>'+
-  rows.map(row=>'<div class="bt3822-waiting-period"><b>'+safe(row.label)+' · '+safe(row.value)+'</b><p>'+safe(row.timing)+'</p>'+(row.link||'')+'</div>').join('')+'</section>';
+ const advisory=stagePrompt?'':'<div class="bt3822-waiting-period bt-card-fee-advisory"><b>'+safe('Early closure fee · '+feeValue)+'</b><p>'+safe(fee?(fee.amount===0?'Saved fee schedule confirms no early closure fee.':timing(fee.endsOn)):'Fee amount and timing not verified.')+'</p><p>Separate fee advisory, not a bonus-retention rule.</p>'+closureSourceLink(fee?.sourceUrl,'Official fee schedule')+'</div>';
+ const actionLabel=window.btLifecycleMonthlyFeeNeedsReview?.(e)?'Review monthly and companion fees':'Review saved closing terms';
+ const actions=stagePrompt||e.closed?'':(e.bonusRecd&&window.btEvaluateAccount?.(e)?.close?.status!=='ready'?'<button type="button" class="bt360-link" onclick="BT360.openRuleEditor('+arg(e.id)+',\'close\')">'+actionLabel+'</button>':'')+(e.opened&&primaryAction(e).label!=='Record closure'?'<button type="button" class="bt360-link" onclick="startCloseFlow('+arg(e.id)+')">Already closed? Record actual closure</button>':'');
+ const renderedLinks=new Set();
+ const uniqueLink=link=>{if(!link||renderedLinks.has(link))return '';renderedLinks.add(link);return link;};
+ return '<section class="bt3810-card bt-closure-costs" tabindex="-1" aria-label="'+(stagePrompt?'Closing restrictions':'Closing costs')+'"><div class="bt3810-heading"><h3>'+(stagePrompt?'Closing restrictions':'Closing costs')+'</h3></div>'+
+  rows.map(row=>'<div class="bt3822-waiting-period"><b>'+safe(row.label)+' · '+safe(row.value)+'</b><p>'+safe(row.timing)+'</p>'+uniqueLink(row.link)+'</div>').join('')+advisory+actions+'</section>';
 }
 function detailPanels(e){
  const periods=balancePeriods(e);
- // No expandable saved terms, history, redundant reminders or technical rule
- // panels on the everyday screen; the complete data remains in storage/Archive.
- let html='<div class="bt3810-detail">'+simpleState(e)+(typeof lifecycleReviewPanel==='function'?lifecycleReviewPanel(e):'')+(typeof bonusPaymentPanel==='function'?bonusPaymentPanel(e):'')+(e.closed?'':closureCosts(e))+balanceCountdown(e,periods);
+ let html='<div class="bt3810-detail">'+simpleState(e)+simpleDates(e)+(typeof lifecycleReviewPanel==='function'?lifecycleReviewPanel(e):'');
  if(!e.reqMet&&!e.bonusRecd&&!e.closed)html+=simpleRequirements(e);
+ html+=balanceCountdown(e,periods);
  if(!e.closed&&!e.bonusRecd){
   const arrival=window.BTFinancialRules?.arrivalLabel?.(window.BTFinancialRules?.estimatedArrival?.(e));
   if(arrival&&!periods.some(p=>!p.end||p.end>=td()||e.reqMet&&e.reqMet<=p.end))html+='<section class="bt3810-card bt3810-arrival"><div class="bt3810-pair"><span>Bonus payment</span><b>'+safe(arrival)+'</b></div></section>';
  }
- html+=simpleDates(e);
- html+=simpleFees(e);
- if(!e.closed&&e.bonusRecd){
-  const calendar=window.BTFinancialRules?.closeHoldInfo?.(e);
-  const hold=calendar?.reviewOn||(typeof safeCloseDate==='function'?safeCloseDate(e):'');
-  const future=archiveDateValid(hold)&&hold>td();
-  html+='<p class="bt3810-closing-note">'+(future?'Review closing restrictions through '+safe(date(hold))+'. ':'')
-   +'Before closing, check fees, pending transfers, and your account balance. Recording closure only updates this tracker.</p>';
- }
- if(!e.closed&&e.bonusRecd&&primaryAction(e).label!=='Record closure'&&(!e.lifecycleReview?.payment||e.lifecycleReview.payment.mode!=='exception')&&e.reqMet&&e.lifecycleReview?.requirements?.mode!=='exception')html+='<button type="button" class="bt360-link" onclick="startCloseFlow('+arg(e.id)+')">Already closed? Record actual closure</button>';
+ html+=(typeof bonusPaymentPanel==='function'?bonusPaymentPanel(e):'');
+ if(!e.closed)html+=closureCosts(e)+simpleFees(e);
+ html+=simpleNextCycle(e);
+ const dueDates=new Set((e.financialRules?.requirements||[]).map(r=>typeof btRequirementDeadlineContext==='function'?btRequirementDeadlineContext(e,r):null).filter(x=>x?.confirmed).map(x=>x.date));
+ const secondary=(e.customTimers||[]).filter(t=>!pastCycleReminder(e,t)&&!t.done&&!(dueDates.has(t.date)&&['Requirement due','Funding due','Day 90 bonus tier'].includes(timerShortTitle(t))));
+ if(!e.closed&&secondary.length)html+='<details class="bt3810-card bt-card-secondary"'+(accountSectionIsOpen(e.id,'secondary')?' open':'')+' ontoggle="BT360.setAccountSectionOpen('+arg(e.id)+',\'secondary\',this.open)"><summary>Other active reminders · '+secondary.length+'</summary>'+timerRows({...e,customTimers:secondary},false)+'</details>';
  if(e.schemaVersion===3&&e.financialRules&&window.btVerifiedImportOpenReceipt)html+='<button type="button" class="btn-s" onclick="btVerifiedImportOpenReceipt('+arg(e.id)+')">View saved terms receipt</button>';
- // Future eligibility belongs in Archive, not the current bank detail.
  return html+'</div>';
 }
 function detailFooter(e){
@@ -1361,6 +1381,7 @@ function archive(rows){
  h+=panel('Still waiting',cooling.length?'<div class="bt360-list">'+cooling.map(row).join('')+'</div>':'<p class="bt360-muted">No accounts in the waiting period.</p>','<span class="bt360-subtitle">soonest first</span>');
  if(unresolved.length)h+=panel('Other history · terms need review','<div class="bt360-list">'+unresolved.map(row).join('')+'</div>');
  if(archiveOfferFocus)return h;
+ h+=recordReviewPanel(rows,true);
  h+=rTermsStorage({embedded:true,excludeClosed:true});
  h+='<details class="bt360-archived-tools"'+(legacyArchiveOpen?' open':'')+' ontoggle="BT360.setArchiveToolsOpen(this.open,this)"><summary>Completed, non-repeatable accounts · edit and review</summary>'+window.rTracker(rows,true)+'</details>';
  return h;
@@ -1650,6 +1671,6 @@ function restoreNavigationView(view,detail){
  window.bt360ArchiveDetailId=tab==='archive'?detail:null;
  notificationPanelOpen=false;
 }
-window.BT360={recordReviewPanel,reviewRecordAccount,setRecordReviewOpen,navigationView,restoreNavigationView,closureCosts,focusBalanceCountdown,inactiveFeePresentation,dashboardStage,dashboardTaskTitle,attentionDateNote,accountFeeWarnings,monthlyFeeBadge,requirementProgress,attentionCardProgress,toggleRequirement,requirementRecord,sourceEvidenceStatus,sourceEvidencePanel,dashboardQueueFor,toggleAttention,toggleAccountList,openAccountSearch,closeAccountSearch,get selectedAttentionId(){return selectedAttentionId},get accountListOpen(){return accountListOpen},setAccountSectionOpen,revealAccountSection,cloudStatusText,accountDates,accountSaveStatus,infoRow,feeSnapshot,closeCheckPresentation,get audience(){return audience},get selectedStage(){return selectedStage},get archivePane(){return archivePane},get notificationsOpen(){return notificationPanelOpen},scope,accountAudience,kindTag,segments,setAudience,setStage,heroMonthData,toggleHeroMonth,closeHeroMonth,clearHeroMonth,openHeroBonus,compactRow,primaryAction,openNextTask,showHold,showEligibility,resetStage,stages,hero,home,tasks,eligibleSoon,eligibleInfo,upcomingReminders,churnReviewPlan,churnReviewMarkup,detailHead,detailPanels,detailFooter,openRuleEditor,openActivity,closeActivity,setReadyExtrasOpen,requirementRows,timerRows,feeDetail,back,archive,archiveCountdown,goArchive,showTerms,openArchived,openOfferArchive,setArchiveToolsOpen,viewOffers,settings,openSettings,closeSettings,setNotice,openPhonebook,closePhonebook,openPhoneForClose,refreshUsage,setHostingAmount,hostSettings,usageCard,backUpNow,cloudSettingsCard,notifications,openNotifications,closeNotifications,openNotification};
+window.BT360={accountSectionIsOpen,recordReviewPanel,reviewRecordAccount,setRecordReviewOpen,navigationView,restoreNavigationView,closureCosts,focusBalanceCountdown,inactiveFeePresentation,dashboardStage,dashboardTaskTitle,attentionDateNote,accountFeeWarnings,monthlyFeeBadge,requirementProgress,attentionCardProgress,toggleRequirement,requirementRecord,sourceEvidenceStatus,sourceEvidencePanel,dashboardQueueFor,toggleAttention,toggleAccountList,openAccountSearch,closeAccountSearch,get selectedAttentionId(){return selectedAttentionId},get accountListOpen(){return accountListOpen},setAccountSectionOpen,revealAccountSection,cloudStatusText,accountDates,accountSaveStatus,infoRow,feeSnapshot,closeCheckPresentation,get audience(){return audience},get selectedStage(){return selectedStage},get archivePane(){return archivePane},get notificationsOpen(){return notificationPanelOpen},scope,accountAudience,kindTag,segments,setAudience,setStage,heroMonthData,toggleHeroMonth,closeHeroMonth,clearHeroMonth,openHeroBonus,compactRow,primaryAction,openNextTask,showHold,showEligibility,resetStage,stages,hero,home,tasks,eligibleSoon,eligibleInfo,upcomingReminders,churnReviewPlan,churnReviewMarkup,detailHead,detailPanels,detailFooter,openRuleEditor,openActivity,closeActivity,setReadyExtrasOpen,requirementRows,timerRows,feeDetail,back,archive,archiveCountdown,goArchive,showTerms,openArchived,openOfferArchive,setArchiveToolsOpen,viewOffers,settings,openSettings,closeSettings,setNotice,openPhonebook,closePhonebook,openPhoneForClose,refreshUsage,setHostingAmount,hostSettings,usageCard,backUpNow,cloudSettingsCard,notifications,openNotifications,closeNotifications,openNotification};
 if(typeof R==='function')R();
 })();
