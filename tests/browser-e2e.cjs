@@ -857,7 +857,7 @@ async function exercise(name,engine,url){
             feeEvidence:{quote:fee===0?'No early closing fee.':'$'+fee+' early closing fee.'}}}}));
         return cases.every(e=>{
           const panel=BT360.detailPanels(e);
-          return panel.includes('<span>Checking monthly fee</span>')&&!/Closing early|Early closing fee|early-close fee/.test(panel);
+          return (BT360.feeSnapshot(e).companions.length?/<span>(?:Checking|Savings|Primary account) monthly fee<\/span>/.test(panel):panel.includes('<span>Monthly fee</span>'))&&!/Closing early|Early closing fee|early-close fee/.test(panel);
         })&&JSON.stringify(original)===saved&&localStorage.getItem(SK)===stored;
       }));
     check('no advanced, notes, previous reminders or source disclosures on the main screen',
