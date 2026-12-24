@@ -1,23 +1,23 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-23T23:16:11.926719+00:00",
+  "checkedAt": "2026-12-24T06:25:26.229186+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-23T23:16:11.926719+00:00",
+      "checkedAt": "2026-12-24T06:25:26.229186+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-23T23:16:11.926719+00:00",
+      "checkedAt": "2026-12-24T06:25:26.229186+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-23T23:16:11.926719+00:00",
+      "checkedAt": "2026-12-24T06:25:26.229186+00:00",
       "status": "ok"
     }
   ],
@@ -43,8 +43,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/hsbc-premier-checking-bonus/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "HSBC Premier Checking Bonus: Up to $3,000 Offer (Don’t Delay – Offer Ends Soon)",
           "publishedAt": "2026-12-23T18:24:51+00:00"
         }
@@ -73,8 +73,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/sofi-promotions/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "SoFi Promotions: $100, $400, $1,000, $5,000 Bonuses For Checking, Savings, Invest, Student Loan, Personal Loan Products",
           "publishedAt": "2026-12-23T15:40:14+00:00"
         }
@@ -105,18 +105,14 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/sofi-checking-savings-bonus/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "SoFi Checking & Savings $400 Bonus + Up to 4.60% APY – Ends 12/31/26",
           "publishedAt": "2026-12-23T15:13:21+00:00"
         }
       ],
       "firstSeenBaseline": false,
-      "previousAmount": 425,
-      "change": "Decreased",
-      "changeLabel": "$425 → $400",
       "badges": [
-        "Decreased",
         "Ending soon"
       ]
     },
