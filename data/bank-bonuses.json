@@ -1,27 +1,99 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-24T06:25:26.229186+00:00",
+  "checkedAt": "2026-12-24T18:58:13.762195+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-24T06:25:26.229186+00:00",
+      "checkedAt": "2026-12-24T18:58:13.762195+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-24T06:25:26.229186+00:00",
+      "checkedAt": "2026-12-24T18:58:13.762195+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-24T06:25:26.229186+00:00",
+      "checkedAt": "2026-12-24T18:58:13.762195+00:00",
       "status": "ok"
     }
   ],
   "offers": [
+    {
+      "title": "Chase Bank Coupon Codes: $125, $300, $400, $500, $1000, $3000 Checking Bonuses (December 2026)",
+      "url": "https://www.hustlermoneyblog.com/chase-coupons/",
+      "publishedAt": "2026-12-24T18:13:23+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "chase|checking|125|unknown",
+      "bank": "chase",
+      "product": "checking",
+      "amount": 125,
+      "region": "unknown",
+      "offerKey": "chase|checking|125|unknown",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-10-11T22:04:05+00:00",
+      "lastSeen": "2026-12-24T18:13:23+00:00",
+      "expiresAt": "2027-01-27",
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/chase-coupons/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "Chase Bank Coupon Codes: $125, $300, $400, $500, $1000, $3000 Checking Bonuses (December 2026)",
+          "publishedAt": "2026-12-24T18:13:23+00:00"
+        },
+        {
+          "url": "https://www.hustlermoneyblog.com/chase-high-school-checking-bonus/",
+          "sourceId": "hmb",
+          "source": "Hustler Money Blog",
+          "title": "Chase High School Checking $125 Sign-Up Bonus Coupon – Ends 1/27/27",
+          "publishedAt": "2026-12-18T04:55:52+00:00"
+        }
+      ],
+      "firstSeenBaseline": true,
+      "previousAmount": 900,
+      "change": "Decreased",
+      "changeLabel": "$900 → $125",
+      "badges": [
+        "Decreased"
+      ]
+    },
+    {
+      "title": "Truist Bank $500 Checking Bonus – Ends 2/2/27",
+      "url": "https://www.hustlermoneyblog.com/truist-bank-checking-bonus/",
+      "publishedAt": "2026-12-24T18:12:01+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "truist bank|checking|500|unknown",
+      "bank": "truist bank",
+      "product": "checking",
+      "amount": 500,
+      "region": "unknown",
+      "offerKey": "truist bank|checking|500|unknown",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-10-12T17:27:01+00:00",
+      "lastSeen": "2026-12-24T18:12:01+00:00",
+      "expiresAt": "2027-02-02",
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/truist-bank-checking-bonus/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "Truist Bank $500 Checking Bonus – Ends 2/2/27",
+          "publishedAt": "2026-12-24T18:12:01+00:00"
+        }
+      ],
+      "firstSeenBaseline": true,
+      "badges": []
+    },
     {
       "title": "HSBC Premier Checking Bonus: Up to $3,000 Offer (Don’t Delay – Offer Ends Soon)",
       "url": "https://www.hustlermoneyblog.com/hsbc-premier-checking-bonus/",
@@ -891,41 +963,6 @@
       "badges": []
     },
     {
-      "title": "Chase High School Checking $125 Sign-Up Bonus Coupon – Ends 1/27/27",
-      "url": "https://www.hustlermoneyblog.com/chase-high-school-checking-bonus/",
-      "publishedAt": "2026-12-18T04:55:52+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "chase|checking|125|unknown",
-      "bank": "chase",
-      "product": "checking",
-      "amount": 125,
-      "region": "unknown",
-      "offerKey": "chase|checking|125|unknown",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-10-11T22:04:05+00:00",
-      "lastSeen": "2026-12-18T04:55:52+00:00",
-      "expiresAt": "2027-01-27",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/chase-high-school-checking-bonus/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "Chase High School Checking $125 Sign-Up Bonus Coupon – Ends 1/27/27",
-          "publishedAt": "2026-12-18T04:55:52+00:00"
-        }
-      ],
-      "firstSeenBaseline": true,
-      "previousAmount": 900,
-      "change": "Decreased",
-      "changeLabel": "$900 → $125",
-      "badges": [
-        "Decreased"
-      ]
-    },
-    {
       "title": "U.S. Bank Business Checking Bonus: $400 or $1200 Offer (Nationwide) – Ends 1/13/27",
       "url": "https://www.hustlermoneyblog.com/us-bank-business-checking-bonus/",
       "publishedAt": "2026-12-17T18:23:11+00:00",
@@ -1073,9 +1110,7 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": [
-        "New"
-      ]
+      "badges": []
     },
     {
       "title": "KeyBank Promotions: $300, $500 Checking, Business Bonuses – Ends 5/21/27",
@@ -1105,9 +1140,7 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": [
-        "New"
-      ]
+      "badges": []
     },
     {
       "title": "[In Branch Only] PenFed Credit Union $400 Checking Bonus",
@@ -1720,36 +1753,6 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": []
-    },
-    {
-      "title": "Truist Bank $500 Checking Bonus – Ends 2/2/27",
-      "url": "https://www.hustlermoneyblog.com/truist-bank-checking-bonus/",
-      "publishedAt": "2026-12-04T18:17:01+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "truist bank|checking|500|unknown",
-      "bank": "truist bank",
-      "product": "checking",
-      "amount": 500,
-      "region": "unknown",
-      "offerKey": "truist bank|checking|500|unknown",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-10-12T17:27:01+00:00",
-      "lastSeen": "2026-12-04T18:17:01+00:00",
-      "expiresAt": "2027-02-02",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/truist-bank-checking-bonus/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "Truist Bank $500 Checking Bonus – Ends 2/2/27",
-          "publishedAt": "2026-12-04T18:17:01+00:00"
-        }
-      ],
-      "firstSeenBaseline": true,
       "badges": []
     },
     {
