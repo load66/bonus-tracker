@@ -131,3 +131,9 @@
 .dp-focus-links{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
 .dp-focus-links button{flex:1 1 110px}
 .dp-unscoped{margin:8px 0;border:1px solid #38454A;background:#192126;border-radius:12px;padding:10px}
+
+/* Personal evidence is a distinct, accessible reusable history. */
+.bt362-data-view .research-report.verified-experience{border-color:#34745d;background:linear-gradient(145deg,#152a28,#18212c 72%);box-shadow:inset 3px 0 #51c899}
+.dp-confirm-result{margin-top:12px;display:block;width:100%;min-height:44px;border-radius:10px;border:1px solid #4e7b93;background:#213c50;color:#c7eaff;font-weight:700;padding:9px 12px;text-align:center}
+.dp-memory-label,.dp-prior-methods{padding:10px;border:1px solid #34745d;border-radius:10px;background:#132b27;color:#b2f3d5;font-size:12px;margin-top:10px;line-height:1.5}
+.dp-prior-methods small{display:block;color:#acc8c5;margin-bottom:8px}.dp-prior-methods button{display:inline-block;max-width:100%;overflow-wrap:anywhere;border:1px solid #34745d;background:#214238;color:#d5f7e9;border-radius:9px;padding:9px;margin:3px;min-height:40px}

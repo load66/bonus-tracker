@@ -2719,7 +2719,7 @@ async function exercise(name,engine,url){
        await page.screenshot({path:path.join(output,name+'-clarity-balance-'+variant+'-390.png')});
       }
     }
-    // v3.8.52 audit regression: final receipt and active balance review must
+    // v3.8.53 audit regression: final receipt and active balance review must
     // agree across directory, queue, detail and actual closure safety.
     await page.evaluate(base=>{
       const early={...base,opened:addD(td(),-45),reqMet:addD(td(),-6),bonusRecd:addD(td(),-2),closed:'',monthlyFeeChecked:true,customTimers:[]};

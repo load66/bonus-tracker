@@ -52,6 +52,10 @@ for(const text of ['Bonus paid after review.','Within 30 business days after acc
  if(sandbox.BTFinancialRules.arrivalRule(unknown))assert.equal(check(sandbox,unknown,unknown,sandbox.BTBonusAI.contextFor(unknown)).range,null,'Business/statement calendars never become guessed dates');
  else assert.throws(()=>check(sandbox,unknown,unknown,sandbox.BTBonusAI.contextFor(unknown)),/no supported source-backed clock/,'Vague and conflicting payout rules must block generator delivery');
 }
+for(const text of ['Your checking bonus (“adjusted interest”) will be credited to your new checking account within 60 days following the completion of all the offer requirements.','Your statement will show your checking bonus as an adjusted interest credit within 60 days after you have completed required activities.']){
+ const sample=entry({text},2,'Synthetic Example','personal');
+ const rule=sandbox.BTFinancialRules.arrivalRule(sample);assert.equal(rule.basis,'reqmet');assert.equal(rule.max,60);
+}
 const noDate={...e,reqMet:''};assert.equal(check(sandbox,noDate,noDate,sandbox.BTBonusAI.contextFor(noDate)).range,null);
 // Run the mandatory generator command and inspect its real receipt.
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'bt-arrival-validator-'));

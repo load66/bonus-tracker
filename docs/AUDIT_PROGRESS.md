@@ -6,6 +6,8 @@ Public-safe fields only: versions, commit hashes, PR links, sanitized issue titl
 
 ## Handoff
 
+- v3.8.53: exact source-backed payout clocks; explicit experience confirmation, durable paid-closure deposit history and prior-cycle scoped method suggestions. Pending release CI Chromium/WebKit and visual review; do not deploy before checks pass.
+
 - v3.8.52: audited actual partial-receipt pipeline totals, shared source-backed balance-window review in close decisions and actual-date confirmation, and dynamic historical receipt years across Tracker and Tax. Preserve actual ledger, offer terms, archived cycles and existing offer alerts. Require full unit, Chromium/WebKit, visual review and live release verification.
 
 - v3.8.51: read-only card clarity for completed qualification reminders, independently labeled exact keep-open and tracker-review dates, scoped primary and companion fees, and review of a saved balance window extending past recorded qualification/payment. Synthetic lifecycle and viewport matrix; preserve all source data and original offer alerts. Require full unit, Chromium/WebKit, visual review and live release verification.
