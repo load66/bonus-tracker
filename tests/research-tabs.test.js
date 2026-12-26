@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),vm=require('node:vm');
 const {sandbox:s,storage}=require('./full-app-smoke.test.js');
 const run=code=>vm.runInContext(code,s);
 try{
- const syntheticCycle={id:'synthetic-cycle',bank:'Synthetic CU',accountType:'business',bonus:50,opened:'2026-01-01',bonusRecd:'2026-02-01',closed:'2026-02-02',depositProduct:'Business Checking',depositEvidence:[
+ const syntheticCycle={id:'synthetic-cycle',bank:'Synthetic CU',accountType:'business',bonus:50,opened:'2026-01-01',bonusRecd:'2026-02-01',closed:'2026-02-02',productName:'Business Checking',depositEvidence:[
  {id:'d1',method:'Synthetic payroll',cycleOpened:'2026-01-01',date:'2026-01-15',amountCents:50000,bankConfirmed:true,confirmedAt:'2026-01-16'},
  {id:'d2',method:'Unconfirmed ACH',cycleOpened:'2026-01-01',date:'2026-01-15',amountCents:3000,bankConfirmed:false},
  {id:'d3',method:'Funding',purpose:'balance-funding',cycleOpened:'2026-01-01',date:'2026-01-15',amountCents:2000,bankConfirmed:true,confirmedAt:'2026-01-16'}]};
@@ -15,7 +15,7 @@ try{
  const prev=s.loadUserDatapoints();s.saveUserDatapoints(memory);
  assert.equal(s.priorDepositMethods({...syntheticCycle,id:'new-cycle',opened:'2026-03-01'})[0],'Synthetic payroll');
  assert.equal(s.priorDepositMethods({...syntheticCycle,accountType:'personal',opened:'2026-03-01'}).length,0);
- assert.equal(s.priorDepositMethods({...syntheticCycle,depositProduct:'Other product',opened:'2026-03-01'}).length,0);
+ assert.equal(s.priorDepositMethods({...syntheticCycle,productName:'Other product',opened:'2026-03-01'}).length,0);
  assert(s.renderSimpleReport(memory[0],true).includes('Saved from confirmed deposit'));
  assert(s.renderSimpleReport({id:'note',method:'Unknown',outcome:'unknown'},true).includes('Confirm result'));
  s.saveUserDatapoints(prev);

@@ -4098,7 +4098,7 @@ function profileStatusChip(group){const st=group.currentStatus;if(st==='TIME TO 
 function hasDirectDepositRequirement(e){
  try{return (window.BTEligibilityGate?.normalizedRules?.(e)||[]).some(r=>r.kind==='direct-deposit')||/direct[ -]?deposits?|\bpayroll\b|\bq?dd\b/i.test([e?.completeBonusText,...(e?.customTimers||[]).map(t=>t.text),...(e?.checklist||[]).map(t=>t.text)].join(' '))}catch{return false}
 }
-function dpCycleProduct(e){return String(e?.financialRules?.accounts?.find(a=>a.role==='primary')?.label||e?.depositProduct||'').trim()}
+function dpCycleProduct(e){const name=String(e?.financialRules?.accounts?.find(a=>a.role==='primary')?.label||e?.productName||e?.accountName||'').trim(),type=entryProductType(e);return name||(type!=='unknown'?accountProductLabel(type)+' (category)':'')}
 function savedCycleDepositExperiences(e,rows){
  if(!e?.opened||!e.closed||!e.bonusRecd||!bonusPaymentLedgerValid(e)||!bonusPaidAmount(e)||e.bonusRecd>e.closed)return [];
  const existing=new Set(rows.map(x=>x.id)),identity=entryBankIdentity(e),product=dpCycleProduct(e);
@@ -4119,7 +4119,7 @@ function choosePriorDepositMethod(method){
 function priorDepositMethodsMarkup(p){
  const e=entries.find(x=>x.id===p.entryId);if(!e||p.fundingId||p.recordId)return '';
  const methods=priorDepositMethods(e);if(!methods.length)return '';
- return '<div class="dp-prior-methods"><b>Previously counted for this product</b><small>Historical results only. Confirm this new deposit separately.</small>'+methods.map(m=>'<button type="button" onclick="choosePriorDepositMethod('+profileSectionAttr(JSON.stringify(m))+')">'+esc(m)+'</button>').join('')+'</div>';
+ return '<div class="dp-prior-methods"><b>Previously counted for this product or saved category</b><small>Historical results only. Confirm this new deposit separately.</small>'+methods.map(m=>'<button type="button" onclick="choosePriorDepositMethod('+profileSectionAttr(JSON.stringify(m))+')">'+esc(m)+'</button>').join('')+'</div>';
 }
 function reviewCycleExperience(entryId,stage){
  const e=entries.find(x=>x.id===entryId);if(!e)return;
