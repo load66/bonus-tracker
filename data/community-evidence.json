@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "checkedAt": "2026-12-25T19:15:23Z",
+  "checkedAt": "2026-12-26T18:02:11Z",
   "sources": [
     {
       "id": "doc",
       "status": "ok",
-      "checkedAt": "2026-12-25T19:15:23Z",
-      "lastSuccessfulAt": "2026-12-25T19:15:23Z",
+      "checkedAt": "2026-12-26T18:02:11Z",
+      "lastSuccessfulAt": "2026-12-26T18:02:11Z",
       "url": "https://www.doctorofcredit.com/knowledge-base/list-methods-banks-count-direct-deposits/"
     },
     {
       "id": "reddit",
       "status": "restricted",
-      "checkedAt": "2026-12-25T19:15:23Z",
+      "checkedAt": "2026-12-26T18:02:11Z",
       "lastSuccessfulAt": null,
       "url": "https://www.reddit.com/r/churning/search/?q=Bank%20Bonus%20Weekly&restrict_sr=1&sort=new"
     }
@@ -24,7 +24,7 @@
       "method": "Ally → American Express",
       "outcome": "worked",
       "link": "https://www.doctorofcredit.com/knowledge-base/list-methods-banks-count-direct-deposits/#American_Express",
-      "checkedAt": "2026-12-25",
+      "checkedAt": "2026-12-26",
       "firstSeenAt": "2026-12-22"
     },
     {
@@ -33,7 +33,7 @@
       "method": "Bluevine → PNC",
       "outcome": "worked",
       "link": "https://www.doctorofcredit.com/knowledge-base/list-methods-banks-count-direct-deposits/#PNC",
-      "checkedAt": "2026-12-25",
+      "checkedAt": "2026-12-26",
       "firstSeenAt": "2026-12-22"
     },
     {
@@ -42,7 +42,7 @@
       "method": "Current → PNC",
       "outcome": "worked",
       "link": "https://www.doctorofcredit.com/knowledge-base/list-methods-banks-count-direct-deposits/#PNC",
-      "checkedAt": "2026-12-25",
+      "checkedAt": "2026-12-26",
       "firstSeenAt": "2026-12-22"
     },
     {
@@ -51,7 +51,7 @@
       "method": "Fidelity → PNC",
       "outcome": "worked",
       "link": "https://www.doctorofcredit.com/knowledge-base/list-methods-banks-count-direct-deposits/#PNC",
-      "checkedAt": "2026-12-25",
+      "checkedAt": "2026-12-26",
       "firstSeenAt": "2026-12-22"
     },
     {
@@ -60,7 +60,7 @@
       "method": "Current → E*TRADE",
       "outcome": "worked",
       "link": "https://www.doctorofcredit.com/knowledge-base/list-methods-banks-count-direct-deposits/#ETrade",
-      "checkedAt": "2026-12-25",
+      "checkedAt": "2026-12-26",
       "firstSeenAt": "2026-12-22"
     },
     {
@@ -69,7 +69,7 @@
       "method": "Fidelity → E*TRADE",
       "outcome": "worked",
       "link": "https://www.doctorofcredit.com/knowledge-base/list-methods-banks-count-direct-deposits/#ETrade",
-      "checkedAt": "2026-12-25",
+      "checkedAt": "2026-12-26",
       "firstSeenAt": "2026-12-22"
     },
     {
@@ -78,7 +78,7 @@
       "method": "Bank of America → TD Bank",
       "outcome": "worked",
       "link": "https://www.doctorofcredit.com/knowledge-base/list-methods-banks-count-direct-deposits/#TD_Bank",
-      "checkedAt": "2026-12-25",
+      "checkedAt": "2026-12-26",
       "firstSeenAt": "2026-12-22"
     },
     {
@@ -87,7 +87,7 @@
       "method": "E*TRADE → TD Bank",
       "outcome": "worked",
       "link": "https://www.doctorofcredit.com/knowledge-base/list-methods-banks-count-direct-deposits/#TD_Bank",
-      "checkedAt": "2026-12-25",
+      "checkedAt": "2026-12-26",
       "firstSeenAt": "2026-12-22"
     },
     {
@@ -96,7 +96,7 @@
       "method": "Fidelity → TD Bank",
       "outcome": "worked",
       "link": "https://www.doctorofcredit.com/knowledge-base/list-methods-banks-count-direct-deposits/#TD_Bank",
-      "checkedAt": "2026-12-25",
+      "checkedAt": "2026-12-26",
       "firstSeenAt": "2026-12-22"
     }
   ]
