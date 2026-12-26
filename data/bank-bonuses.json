@@ -1,27 +1,62 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-26T13:28:32.727414+00:00",
+  "checkedAt": "2026-12-26T22:05:50.689010+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-26T13:28:32.727414+00:00",
+      "checkedAt": "2026-12-26T22:05:50.689010+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-26T13:28:32.727414+00:00",
+      "checkedAt": "2026-12-26T22:05:50.689010+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-26T13:28:32.727414+00:00",
+      "checkedAt": "2026-12-26T22:05:50.689010+00:00",
       "status": "ok"
     }
   ],
   "offers": [
+    {
+      "title": "[GA, Select Counties] Robins Financial Credit Union $400 Checking Bonus",
+      "url": "https://www.doctorofcredit.com/ga-select-counties-robins-financial-credit-union-200-checking-bonus/",
+      "publishedAt": "2026-12-26T15:30:55+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "robins financial credit union|checking|400|GA",
+      "bank": "robins financial credit union",
+      "product": "checking",
+      "amount": 400,
+      "region": "GA",
+      "offerKey": "robins financial credit union|checking|400|GA",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-10-31T21:44:30.222052+00:00",
+      "lastSeen": "2026-12-26T15:30:55+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/ga-select-counties-robins-financial-credit-union-200-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[GA, Select Counties] Robins Financial Credit Union $400 Checking Bonus",
+          "publishedAt": "2026-12-26T15:30:55+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "previousAmount": 300,
+      "change": "Increased",
+      "changeLabel": "$300 → $400",
+      "badges": [
+        "Increased"
+      ]
+    },
     {
       "title": "Chase Bank Coupon Codes: $125, $300, $400, $500, $1000, $3000 Checking Bonuses (December 2026)",
       "url": "https://www.hustlermoneyblog.com/chase-coupons/",
@@ -3304,36 +3339,6 @@
           "source": "Doctor of Credit",
           "title": "[PA & MD only] ACNB $1,000-$3,000 Business Checking bonus",
           "publishedAt": "2026-10-31T15:00:46+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": []
-    },
-    {
-      "title": "[GA, Select Counties] Robins Financial Credit Union $300 Checking Bonus",
-      "url": "https://www.doctorofcredit.com/ga-select-counties-robins-financial-credit-union-200-checking-bonus/",
-      "publishedAt": "2026-10-31T14:30:55+00:00",
-      "source": "Doctor of Credit",
-      "sourceId": "doc",
-      "availability": "regional",
-      "groupKey": "robins financial credit union|checking|300|GA",
-      "bank": "robins financial credit union",
-      "product": "checking",
-      "amount": 300,
-      "region": "GA",
-      "offerKey": "robins financial credit union|checking|300|GA",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-10-31T21:44:30.222052+00:00",
-      "lastSeen": "2026-10-31T14:30:55+00:00",
-      "expiresAt": null,
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.doctorofcredit.com/ga-select-counties-robins-financial-credit-union-200-checking-bonus/",
-          "sourceId": "doc",
-          "source": "Doctor of Credit",
-          "title": "[GA, Select Counties] Robins Financial Credit Union $300 Checking Bonus",
-          "publishedAt": "2026-10-31T14:30:55+00:00"
         }
       ],
       "firstSeenBaseline": false,
