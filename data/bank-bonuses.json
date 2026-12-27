@@ -1,27 +1,91 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-27T13:40:08.167934+00:00",
+  "checkedAt": "2026-12-27T22:28:48.606906+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-27T13:40:08.167934+00:00",
+      "checkedAt": "2026-12-27T22:28:48.606906+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-27T13:40:08.167934+00:00",
+      "checkedAt": "2026-12-27T22:28:48.606906+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-27T13:40:08.167934+00:00",
+      "checkedAt": "2026-12-27T22:28:48.606906+00:00",
       "status": "ok"
     }
   ],
   "offers": [
+    {
+      "title": "[CA] California Coast Credit Union $250 Checking Bonus, Direct Deposit Required",
+      "url": "https://www.doctorofcredit.com/ca-california-coast-credit-union-150-checking-bonus-direct-deposit-required/",
+      "publishedAt": "2026-12-27T19:30:23+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "california coast credit union|checking|250|CA",
+      "bank": "california coast credit union",
+      "product": "checking",
+      "amount": 250,
+      "region": "CA",
+      "offerKey": "california coast credit union|checking|250|CA",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-27T22:28:48.606906+00:00",
+      "lastSeen": "2026-12-27T19:30:23+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/ca-california-coast-credit-union-150-checking-bonus-direct-deposit-required/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[CA] California Coast Credit Union $250 Checking Bonus, Direct Deposit Required",
+          "publishedAt": "2026-12-27T19:30:23+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "(Upcoming) SoFi Checking & Savings $400 + $400 Signup Bonus (Nationwide; Requires $5,000 Direct Deposit)",
+      "url": "https://www.doctorofcredit.com/sofi-checking-5000-direct-deposit-required/",
+      "publishedAt": "2026-12-27T14:00:42+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "nationwide",
+      "groupKey": "upcoming sofi|checking|400|nationwide",
+      "bank": "upcoming sofi",
+      "product": "checking",
+      "amount": 400,
+      "region": "nationwide",
+      "offerKey": "upcoming sofi|checking|400|nationwide",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-27T22:28:48.606906+00:00",
+      "lastSeen": "2026-12-27T14:00:42+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/sofi-checking-5000-direct-deposit-required/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "(Upcoming) SoFi Checking & Savings $400 + $400 Signup Bonus (Nationwide; Requires $5,000 Direct Deposit)",
+          "publishedAt": "2026-12-27T14:00:42+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
     {
       "title": "[GA, Select Counties] Robins Financial Credit Union $400 Checking Bonus",
       "url": "https://www.doctorofcredit.com/ga-select-counties-robins-financial-credit-union-200-checking-bonus/",
@@ -882,9 +946,7 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": [
-        "New"
-      ]
+      "badges": []
     },
     {
       "title": "Alliant Credit Union $100-$400 Checking Bonus",
