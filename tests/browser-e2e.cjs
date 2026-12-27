@@ -2612,12 +2612,17 @@ async function exercise(name,engine,url){
     check('task research opens exact bank and account type',await page.evaluate(()=>tab==='tips'&&dpTaskBankKey===datapointBankKey(entries[0])));
     check('confirmed experience appears in task research',await page.locator('.bt366-dp-item').innerText().then(t=>t.includes('Synthetic payroll')&&t.includes('Counted')));
     const savedDP=await page.evaluate(()=>{const old=loadUserDatapoints();saveUserDatapoints([...old,{id:'E2E-OLD-NOTE',bank:entries[0].bank,accountType:'business',method:'Synthetic older note',outcome:'unknown',note:'Original saved note'}]);R();return old;});
+    const olderNote=page.locator('.bt366-dp-item').filter({hasText:'Synthetic older note'});
+    const countedNote=page.locator('.bt366-dp-item').filter({hasText:'Synthetic payroll'});
+    await countedNote.locator('summary').first().click();
+    await olderNote.locator('summary').first().click();
+    check('both experience cards are expanded',await olderNote.evaluate(e=>e.open)&&await countedNote.evaluate(e=>e.open));
     for(const width of [320,375,390,430,1280]){
       await page.setViewportSize({width,height:844});
       check('experience cards fit '+width+'px',await page.locator('.research-report.personal').first().evaluate(e=>e.scrollWidth<=e.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth));
-      if(width===390){await page.waitForFunction(()=>!document.querySelector('.bt-toast'));await page.screenshot({path:path.join(output,name+'-datapoint-cards-390.png')});}
+      if(width===390){await page.waitForFunction(()=>!document.querySelector('.bt-toast'));await countedNote.scrollIntoViewIfNeeded();await page.screenshot({path:path.join(output,name+'-datapoint-cards-390.png')});}
     }
-    await page.locator('.research-report.personal').filter({hasText:'Synthetic older note'}).getByRole('button',{name:'Confirm result →'}).click();
+    await olderNote.getByRole('button',{name:'Confirm result →'}).click();
     check('legacy note opens explicit result confirmation',await page.evaluate(()=>dpEditor.id==='E2E-OLD-NOTE'&&dpEditor.note==='Original saved note'&&!dpEditor.confirmedByUser&&!dpEditor.eventDate));
     await page.getByRole('button',{name:'Cancel',exact:true}).click();
     await page.evaluate(rows=>{saveUserDatapoints(rows);R()},savedDP);
