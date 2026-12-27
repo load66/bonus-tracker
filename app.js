@@ -1,7 +1,7 @@
 /* Version 3.5.2: retired Finance, preserved canonical BonusTracker. */
 const SK='bt_e_v4',TK='bt_t_v4',DD_KEY='bt_dd_methods',REQ_KEY='bt_bank_reqs',BK_KEY='bt_last_backup',PHONE_KEY='bt_phone_book_v1',DP_USER_KEY='bt_user_datapoints_v1',COMMUNITY_DP_KEY='bt_community_datapoints_v1',COMMUNITY_DP_SEED_KEY='bt_community_datapoints_seed_v2',PROFILE_EVT_KEY='bt_profile_events_v1';
 
-const APP_VERSION='3.8.52';
+const APP_VERSION='3.8.53';
 // Remove only obsolete Finance UI preferences; never clear Tracker or backups.
 try{localStorage.removeItem('bt_finance_hide_v2');localStorage.removeItem('bt_finance_tx_filter')}catch{}
 try{window.BT_APP_VERSION=APP_VERSION}catch{}
@@ -4098,6 +4098,29 @@ function profileStatusChip(group){const st=group.currentStatus;if(st==='TIME TO 
 function hasDirectDepositRequirement(e){
  try{return (window.BTEligibilityGate?.normalizedRules?.(e)||[]).some(r=>r.kind==='direct-deposit')||/direct[ -]?deposits?|\bpayroll\b|\bq?dd\b/i.test([e?.completeBonusText,...(e?.customTimers||[]).map(t=>t.text),...(e?.checklist||[]).map(t=>t.text)].join(' '))}catch{return false}
 }
+function dpCycleProduct(e){const name=String(e?.financialRules?.accounts?.find(a=>a.role==='primary')?.label||e?.productName||e?.accountName||'').trim(),type=entryProductType(e);return name||(type!=='unknown'?accountProductLabel(type)+' (category)':'')}
+function savedCycleDepositExperiences(e,rows){
+ if(!e?.opened||!e.closed||!e.bonusRecd||!bonusPaymentLedgerValid(e)||!bonusPaidAmount(e)||e.bonusRecd>e.closed)return [];
+ const existing=new Set(rows.map(x=>x.id)),identity=entryBankIdentity(e),product=dpCycleProduct(e);
+ return depositLedgerRows(e).filter(x=>x.purpose!=='balance-funding'&&x.bankConfirmed===true&&x.method&&x.date>=e.opened&&x.date<=e.bonusRecd&&dpValidDate(x.confirmedAt)&&x.confirmedAt<=td()).map(x=>{
+  const id='cycle-deposit:'+e.id+':'+e.opened+':'+x.id;
+  if(existing.has(id))return null;
+  return normalizeUserDatapoint({id,bank:e.bank,entryId:e.id,cycleOpened:e.opened,closedCycleDate:e.closed,accountType:e.accountType|| (identity.type==='B'?'business':'personal'),product,method:x.method,outcome:'worked',confirmedByUser:true,confirmedAt:x.confirmedAt,lastConfirmedAt:x.confirmedAt,eventDate:x.confirmedAt,depositDate:x.date,depositAmount:x.amountCents/100,bonusReceivedDate:e.bonusRecd,evidenceStage:'closed-ledger',sourceDepositId:x.id,note:x.note||'',createdAt:td(),updatedAt:td()});
+ }).filter(Boolean);
+}
+function priorDepositMethods(e){
+ const product=dpCycleProduct(e);if(!product)return [];
+ const key=datapointBankKey(e), rows=loadUserDatapoints().filter(x=>x.confirmedByUser&&x.product===product&&datapointBankKey(x)===key&&x.cycleOpened&&x.cycleOpened!==e.opened);
+ return [...new Set(rows.filter(x=>x.outcome==='worked'&&!rows.some(y=>y.outcome==='failed'&&y.method.toLowerCase()===x.method.toLowerCase())).map(x=>x.method))].slice(0,6);
+}
+function choosePriorDepositMethod(method){
+ if(!depositPrompt)return;depositRecordChanged('method',method);depositPrompt.bankConfirmed=false;depositPrompt.reconfirmed=false;R();
+}
+function priorDepositMethodsMarkup(p){
+ const e=entries.find(x=>x.id===p.entryId);if(!e||p.fundingId||p.recordId)return '';
+ const methods=priorDepositMethods(e);if(!methods.length)return '';
+ return '<div class="dp-prior-methods"><b>Previously counted for this product or saved category</b><small>Historical results only. Confirm this new deposit separately.</small>'+methods.map(m=>'<button type="button" onclick="choosePriorDepositMethod('+profileSectionAttr(JSON.stringify(m))+')">'+esc(m)+'</button>').join('')+'</div>';
+}
 function reviewCycleExperience(entryId,stage){
  const e=entries.find(x=>x.id===entryId);if(!e)return;
  const identity=entryBankIdentity(e);
@@ -4105,7 +4128,7 @@ function reviewCycleExperience(entryId,stage){
  // deposit qualified. Start a fresh report; edit saved reports explicitly.
  dpEditor={type:'user',mode:'new',id:'',
  bank:e.bank,accountType:identity.type==='B'?'business':'personal',entryId:e.id,cycleOpened:e.opened||'',
- product:'',bonusAmount:bonusPaidAmount(e)||e.bonus||0,bonusReceivedDate:e.bonusRecd||'',requirementConfirmedDate:e.reqMet||'',method:'',
+ product:dpCycleProduct(e),bonusAmount:bonusPaidAmount(e)||e.bonus||0,bonusReceivedDate:e.bonusRecd||'',requirementConfirmedDate:e.reqMet||'',method:'',
  note:'',eventDate:'',outcome:'',depositAmount:'',
  confirmedByUser:false,evidenceStage:stage,originalFingerprint:''};R();
 }
@@ -5664,18 +5687,21 @@ function rTax(){
 }
 function dpSelect(key,label,options){return '<label class="research-filter">'+esc(label)+'<select aria-label="'+esc(label)+'" onchange="setDPFilter(\''+key+'\',this.value)">'+options.map(([v,t])=>'<option value="'+v+'"'+(dpFilters[key]===v?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>'}
 function dpSimpleOutcome(item,personal=false){
- if(personal&&!item.confirmedByUser)return 'Not confirmed';
+ if(personal&&!item.confirmedByUser)return item.outcome==='pending'?'Pending':'Not confirmed';
  return {worked:'Counted',failed:"Didn't count",mixed:'Mixed results',pending:'Pending'}[item.outcome]||'Not confirmed';
 }
 function renderSimpleReport(item,personal=false){
  const link=safeExternalUrl(item.link),curated=!personal&&(item.publicIndex===true||(window.BTCommunityCatalog?.reports||[]).some(x=>x.id===item.id));
- let h='<article class="research-report'+(personal?' personal':'')+'"><div class="research-report-top"><h3>'+esc(item.method||'Deposit method not specified')+'</h3><span class="research-result '+esc(personal&&!item.confirmedByUser?'unknown':item.outcome||'unknown')+'">'+esc(dpSimpleOutcome(item,personal))+'</span></div>';
+ let h='<article class="research-report'+(personal?' personal':'')+(personal&&item.confirmedByUser&&item.outcome==='worked'?' verified-experience':'')+'"><div class="research-report-top"><h3>'+esc(item.method||'Deposit method not specified')+'</h3><span class="research-result '+esc(personal&&!item.confirmedByUser&&item.outcome!=='pending'?'unknown':item.outcome||'unknown')+'">'+esc(dpSimpleOutcome(item,personal))+'</span></div>';
  if(dpValidDate(item.eventDate))h+='<time class="experience-help" datetime="'+esc(item.eventDate)+'">'+esc(fD(item.eventDate))+'</time>';
- if(personal)h+='<span class="dp-provenance '+(item.confirmedByUser?'confirmed':'')+'">'+(item.confirmedByUser?'My confirmed experience':'My unconfirmed note')+'</span>';
+ if(personal)h+='<span class="dp-provenance '+(item.confirmedByUser?'confirmed':'')+'">'+(item.confirmedByUser?'Confirmed by me':item.outcome==='pending'?'Awaiting bank result':'My unconfirmed note')+'</span>';
  else h+='<span class="dp-provenance">'+(item.evidenceKind==='source-index'?'Publisher index · outcome date unknown':'Community report · not bank-approved')+'</span>';
  if(item.publicIndex){h+='<small class="dp-index-checked">Index checked '+esc(fD(item.checkedAt))+' · individual result not independently verified</small>';}
  if((personal||item.evidenceKind)&&item.product)h+='<small class="dp-product-scope">'+esc(item.product)+' · '+esc(['personal','business'].includes(item.accountType)?dpAccountLabel(item.accountType):'Scope unverified')+'</small>';
  if((personal&&item.note)||(!personal&&item.evidenceKind&&item.result))h+='<details class="dp-evidence-description"><summary>Evidence details</summary><p>'+esc(personal?item.note:item.result)+'</p></details>';
+ if(personal&&item.cycleOpened)h+='<small class="dp-product-scope">Cycle opened '+esc(fD(item.cycleOpened))+(item.closedCycleDate?' · closed '+esc(fD(item.closedCycleDate)):'')+'</small>';
+ if(personal&&item.evidenceStage==='closed-ledger'&&item.confirmedByUser&&item.outcome==='worked')h+='<div class="dp-memory-label">✓ Saved from confirmed deposit · successful past cycle. Recheck for future offers.</div>';
+ if(personal&&!item.confirmedByUser)h+='<button type="button" class="dp-confirm-result" onclick="openUserDPEditor('+profileSectionAttr(JSON.stringify(item.id))+')">Confirm result →</button>';
  if(link)h+='<a class="research-source" href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">View source ↗</a>';
  if(!curated)h+='<details class="dp-report-manage"><summary aria-label="Manage report">⋯</summary><div class="ph-actions"><button class="ph-mini" onclick="'+(personal?'openUserDPEditor':'openCommunityDPEditor')+'('+profileSectionAttr(JSON.stringify(item.id))+')">Edit</button><button class="ph-mini" onclick="'+(personal?'deleteUserDP':'deleteCommunityDP')+'('+profileSectionAttr(JSON.stringify(item.id))+')">Remove</button></div></details>';
  return h+'</article>';
@@ -5804,7 +5830,7 @@ function renderCloseReadinessList(e,p){
 }
 function renderCloseDepositResult(p){
  const input=(key,label,type='text',placeholder='')=>'<div class="fg"><label for="close-dp-'+key+'">'+label+'</label><input id="close-dp-'+key+'" type="'+type+'" '+(type==='date'?'max="'+td()+'"':'maxlength="'+(key==='method'?160:300)+'"')+' value="'+esc(p['report'+key]||'')+'" placeholder="'+esc(placeholder)+'" oninput="if(closePrompt)closePrompt.report'+key+'=this.value"></div>';
- return '<details class="close-deposit-result"><summary>Deposit result (optional)</summary><p class="experience-help">Save your experience in Data for next time.</p>'+input('method','Deposit method','text','e.g. Robinhood ACH or employer payroll')+'<div class="fg"><label for="close-dp-outcome">Did it count?</label><select id="close-dp-outcome" onchange="if(closePrompt)closePrompt.reportoutcome=this.value">'+[['','Choose a result'],['worked','Counted'],['failed',"Didn’t count"],['mixed','Mixed results'],['pending','Still waiting'],['unknown','Not sure']].map(([value,label])=>'<option value="'+value+'"'+(p.reportoutcome===value?' selected':'')+'>'+label+'</option>').join('')+'</select></div>'+input('date','Result date (optional)','date')+input('link','Source link (optional)','url','https://…')+'</details>';
+ return '<details class="close-deposit-result"><summary>Deposit result (optional)</summary><p class="experience-help">Choose a result and its actual checked date to personally confirm it. Leave blank if you cannot identify which deposit counted.</p>'+input('method','Deposit method','text','e.g. Robinhood ACH or employer payroll')+'<div class="fg"><label for="close-dp-outcome">Did it count?</label><select id="close-dp-outcome" onchange="if(closePrompt)closePrompt.reportoutcome=this.value">'+[['','Choose a result'],['worked','I checked: counted'],['failed','I checked: didn’t count'],['mixed','I checked: mixed results'],['pending','Still waiting'],['unknown','Not sure']].map(([value,label])=>'<option value="'+value+'"'+(p.reportoutcome===value?' selected':'')+'>'+label+'</option>').join('')+'</select></div>'+input('date','Result date (optional)','date')+input('link','Source link (optional)','url','https://…')+'</details>';
 }
 function closeDepositResult(e,p){
  const method=String(p.reportmethod||'').trim(),outcome=p.reportoutcome||'',date=String(p.reportdate||''),link=String(p.reportlink||'').trim();
@@ -5814,7 +5840,7 @@ function closeDepositResult(e,p){
  if(date&&(!dpValidDate(date)||date>td()||(e.opened&&date<e.opened)))return {error:'Use the actual result date, between account opening and today, or leave it blank.'};
  if(link&&!safeExternalUrl(link))return {error:'Use a source link beginning with https:// or http://.'};
  const identity=entryBankIdentity(e),confirmed=!!date&&['worked','failed','mixed'].includes(outcome);
- return {record:normalizeUserDatapoint({id:p.reportId||(p.reportId=dpId()),bank:e.bank,entryId:e.id,cycleOpened:e.opened||'',accountType:['personal','business'].includes(e.accountType)?e.accountType:identity.typeExplicit?(identity.type==='B'?'business':'personal'):'',method,outcome,eventDate:date,link,confirmedByUser:confirmed,confirmedAt:confirmed?td():'',createdAt:td(),updatedAt:td(),evidenceStage:'closure'})};
+ return {record:normalizeUserDatapoint({id:p.reportId||(p.reportId=dpId()),bank:e.bank,entryId:e.id,cycleOpened:e.opened||'',accountType:['personal','business'].includes(e.accountType)?e.accountType:identity.typeExplicit?(identity.type==='B'?'business':'personal'):'',method,product:dpCycleProduct(e),closedCycleDate:p.closeDate,outcome,eventDate:date,link,confirmedByUser:confirmed,confirmedAt:confirmed?td():'',createdAt:td(),updatedAt:td(),evidenceStage:'closure'})};
 }
 function closeCostsMarkup(e,p){
   return '<div id="close-costs-preview">'+(window.BT360?.closureCosts?.(e,p.closeDate,true)||'')+'</div>';
@@ -6043,6 +6069,7 @@ function rDepositRecord(){
  '<div class="research-editor-body"><p class="research-caveat">A recorded deposit is not proof of qualification. Bank-counted status is based only on your explicit confirmation; completing bonus requirements is a separate action.</p>'+
  '<div class="fg"><label for="dep_date">Actual deposit date</label><input class="dd-input" type="date" id="dep_date" max="'+td()+'" min="'+esc(p.cycleOpened)+'" value="'+esc(p.date)+'" oninput="depositRecordChanged(\'date\',this.value)"></div>'+
  '<div class="fg"><label for="dep_amount">Amount ($)</label><input class="dd-input" id="dep_amount" type="number" inputmode="decimal" min="0.01" max="1000000" step="0.01" value="'+esc(p.amount)+'" oninput="depositRecordChanged(\'amount\',this.value)"></div>'+
+ priorDepositMethodsMarkup(p)+
  '<div class="fg"><label for="dep_method">Source / method</label><input class="dd-input" id="dep_method" maxlength="100" value="'+esc(p.method)+'" placeholder="e.g. Employer payroll" oninput="depositRecordChanged(\'method\',this.value)"></div>'+
  '<div class="fg"><label for="dep_note">Notes (optional)</label><textarea class="dd-input" id="dep_note" maxlength="300" rows="2" oninput="depositRecordChanged(\'note\',this.value)">'+esc(p.note)+'</textarea></div>'+
  '<label class="experience-confirm"><input type="checkbox" id="dep_confirmed" '+(p.bankConfirmed?'checked':'')+' onchange="depositPrompt.bankConfirmed=this.checked;depositPrompt.reconfirmed=this.checked"><span>'+(p.fundingId?'I verified this deposit qualifies to start the balance period':'I verified the bank counted this deposit')+'</span></label>'+
@@ -6774,6 +6801,9 @@ function finishClose(){
   const issues=archiveHistoryIssues(e2);
   if(p.simpleCloseConfirmed)cfm.msg=(e2?.bank||'Account')+' closed on '+fD(p.closeDate)+'.'+(p.exceptionReason?' Review the unresolved closure facts.':'')+(e2&&churnEligibilityValidation(e2).ok&&churnReadyDate(e2)?'\nNext bonus review: '+fD(churnReadyDate(e2))+'.':'\nNext bonus review: Add eligibility rule.')+'\nYou can undo this change for 60 seconds.';
   else cfm.msg+='\n\nHistory: '+(issues.length?'Incomplete — '+issues.join('; ')+'.':'Core records saved locally.')+'\nSave a new backup file to iCloud Drive to keep this update.';
+  const currentExperiences=loadUserDatapoints();
+  const savedExperiences=savedCycleDepositExperiences(e2,currentExperiences);
+  if(savedExperiences.length){saveUserDatapoints([...savedExperiences,...currentExperiences]);cfm.msg+='\nConfirmed deposit history saved for future cycles.'}
   if(report.record){
     saveUserDatapoints([report.record,...loadUserDatapoints().filter(x=>x.id!==report.record.id)]);
     cfm.msg+='\nDeposit result saved in Data.';

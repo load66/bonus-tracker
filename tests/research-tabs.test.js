@@ -3,6 +3,22 @@ const assert=require('node:assert/strict'),vm=require('node:vm');
 const {sandbox:s,storage}=require('./full-app-smoke.test.js');
 const run=code=>vm.runInContext(code,s);
 try{
+ const syntheticCycle={id:'synthetic-cycle',bank:'Synthetic CU',accountType:'business',bonus:50,opened:'2026-01-01',bonusRecd:'2026-02-01',closed:'2026-02-02',productName:'Business Checking',depositEvidence:[
+ {id:'d1',method:'Synthetic payroll',cycleOpened:'2026-01-01',date:'2026-01-15',amountCents:50000,bankConfirmed:true,confirmedAt:'2026-01-16'},
+ {id:'d2',method:'Unconfirmed ACH',cycleOpened:'2026-01-01',date:'2026-01-15',amountCents:3000,bankConfirmed:false},
+ {id:'d3',method:'Funding',purpose:'balance-funding',cycleOpened:'2026-01-01',date:'2026-01-15',amountCents:2000,bankConfirmed:true,confirmedAt:'2026-01-16'}]};
+ const memory=s.savedCycleDepositExperiences(syntheticCycle,[]);
+ assert.equal(memory.length,1);assert.equal(memory[0].method,'Synthetic payroll');assert.equal(memory[0].confirmedByUser,true);assert.equal(memory[0].product,'Business Checking');assert.equal(memory[0].eventDate,'2026-01-16');
+ assert.equal(s.savedCycleDepositExperiences(syntheticCycle,memory).length,0,'Duplicate ledger snapshot');
+ assert.equal(s.savedCycleDepositExperiences({...syntheticCycle,bonusRecd:''},[]).length,0,'No memory inferred from unpaid cycle');
+ assert.equal(s.savedCycleDepositExperiences({...syntheticCycle,closed:''},[]).length,0,'No closure inferred');
+ const prev=s.loadUserDatapoints();s.saveUserDatapoints(memory);
+ assert.equal(s.priorDepositMethods({...syntheticCycle,id:'new-cycle',opened:'2026-03-01'})[0],'Synthetic payroll');
+ assert.equal(s.priorDepositMethods({...syntheticCycle,accountType:'personal',opened:'2026-03-01'}).length,0);
+ assert.equal(s.priorDepositMethods({...syntheticCycle,productName:'Other product',opened:'2026-03-01'}).length,0);
+ assert(s.renderSimpleReport(memory[0],true).includes('Saved from confirmed deposit'));
+ assert(s.renderSimpleReport({id:'note',method:'Unknown',outcome:'unknown'},true).includes('Confirm result'));
+ s.saveUserDatapoints(prev);
  const catalog=s.BTCommunityCatalog;
  assert.equal(catalog.checkedAt,'2026-10-15');
  assert(catalog.reports.length>=20);
