@@ -2748,7 +2748,7 @@ async function exercise(name,engine,url){
     // review on render. Preserve the existing balance countdown coverage.
     await page.evaluate(()=>{BT360.toggleRequirement(entries[0].id,entries[0].financialRules.requirements[2].id);R()});
     check('already checked saved state has no automatic prompt',await automaticReview.count()===0&&await page.evaluate(()=>!entries[0].reqMet&&!entries[0].bonusRecd));
-    await page.evaluate(()=>{entries[0].checklist=entries[0].checklist.filter(c=>c.id!=='optional');const now=new Date(td()+'T00:00:00Z');now.setUTCDate(now.getUTCDate()-25);entries[0].opened=now.toISOString().slice(0,10);entries[0].reqMet=td();R()});
+    await page.evaluate(()=>{const now=new Date(td()+'T00:00:00Z');now.setUTCDate(now.getUTCDate()-25);entries[0].opened=now.toISOString().slice(0,10);entries[0].reqMet=td();R()});
     await page.getByRole('button',{name:/^View balance countdown/}).click();
     check('early completion keeps the balance countdown visible and focuses it',
       await page.getByRole('region',{name:'Balance countdown'}).isVisible()&&
