@@ -2937,6 +2937,8 @@ async function exercise(name,engine,url){
       await page.getByRole('checkbox',{name:'Receive one qualifying direct deposit of $250 or more',exact:true}).click();
       check('standing condition still requires actual completion review',await page.getByRole('dialog',{name:'Requirement completed'}).isVisible());
       await page.locator('#req_date').fill('2026-11-18');
+      check('future date remains visibly invalid',await page.getByRole('dialog',{name:'Requirement completed'}).innerText().then(t=>t.includes('in the future')));
+      await page.locator('#req_date').fill('2026-09-15');
       check('early standing date shows bank waiting period warning',await page.getByRole('dialog',{name:'Requirement completed'}).innerText().then(t=>t.includes('60-day')));
       await page.getByRole('dialog',{name:'Requirement completed'}).getByRole('button',{name:'Cancel'}).click();
       // A historically saved checkbox still projects the waiting period without
