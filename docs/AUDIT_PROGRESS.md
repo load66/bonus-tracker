@@ -6,6 +6,8 @@ Public-safe fields only: versions, commit hashes, PR links, sanitized issue titl
 
 ## Handoff
 
+- v3.8.54: source-backed direct-deposit count/aggregate rendering, independent count and amount progress, and actual completion review when recorded evidence is insufficient. Generic source and browser regressions. Await full CI and visual review before deployment.
+
 - v3.8.53: exact source-backed payout clocks; explicit experience confirmation, durable paid-closure deposit history and prior-cycle scoped method suggestions. Pending release CI Chromium/WebKit and visual review; do not deploy before checks pass.
 
 - v3.8.52: audited actual partial-receipt pipeline totals, shared source-backed balance-window review in close decisions and actual-date confirmation, and dynamic historical receipt years across Tracker and Tax. Preserve actual ledger, offer terms, archived cycles and existing offer alerts. Require full unit, Chromium/WebKit, visual review and live release verification.

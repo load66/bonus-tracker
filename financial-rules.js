@@ -343,6 +343,24 @@
     if(![1,2,3,4].includes(e?.financialRules?.version)||!isWaitingRequirement(r)||r.evidence?.source!=='promotion'||!clean(e?.tcSourceRaw).includes(clean(r.evidence?.quote)))return null;
     return {id:r.id,days:r.timing.value,until:date(e?.opened)?shiftPayoutDate(e.opened,r.timing.value,'calendar-days'):'',text:'Keep the account '+(/good standing/i.test(r.evidence.quote)?'in good standing':'open')+' for at least '+r.timing.value+' days.'};
   }
+  // Multi-deposit aggregate terms have two independent thresholds. Infer
+  // neither aggregation nor minimum wording from a dollar amount alone.
+  function directDepositAggregate(r){
+    if(r?.kind!=='direct-deposit'||!Number.isInteger(r.count)||r.count<2||!number(r.amount)||r.amount<=0||r.recurrence)return null;
+    const raw=clean(r.text),quote=clean(r.evidence?.quote);
+    const terms=[raw,quote].filter(Boolean);
+    const sameAmount=m=>Number(m.replace(/,/g,''))===r.amount;
+    const totalPattern=/\b(?:total(?:ing|ling|s)?|aggregate(?:d)?|cumulative|combined)\b[^.;]{0,45}\$\s*([0-9,]+(?:\.\d+)?)/gi;
+    const aggregate=terms.some(t=>[...t.matchAll(totalPattern)].some(m=>sameAmount(m[1])));
+    // A tiered source can list multiple amounts; use exact selected-rule
+    // wording for its aggregate. Keep distinct per-deposit minimums visible.
+    if(/\bexactly\b/i.test(raw)||!aggregate||(quote&&!/\b(?:total(?:ing|ling|s)?|aggregate(?:d)?|cumulative|combined)\b/i.test(quote))||/\b(?:each|per (?:direct )?deposit|individual (?:direct )?deposit)\b/i.test(raw)||isAlternativeRequirement(r))return null;
+    const spell=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'][r.count];
+    const countToken='(?:'+r.count+(spell?'|'+spell:'')+')';
+    const countMinimum=terms.some(t=>new RegExp('(?:at least|minimum of|no fewer than)\\s+'+countToken+'\\b|\\b'+countToken+'\\s*(?:or more|\\+)','i').test(t));
+    const amountMinimum=terms.some(t=>[...t.matchAll(/(?:at least|minimum of|no less than)\s*\$\s*([0-9,]+(?:\.\d+)?)|\$\s*([0-9,]+(?:\.\d+)?)\s*(?:or more|\+|and above)/gi)].some(m=>sameAmount(m[1]||m[2])));
+    return {count:r.count,amount:r.amount,countMinimum,amountMinimum};
+  }
   function requirementActionLabel(r){
     const raw=clean(r?.text).replace(/;?\s*completion is not yet confirmed[.]?$/i,'').trim();
     if(r?.kind==='enrollment'){
@@ -350,6 +368,13 @@
       const q=clean(r.evidence?.quote);
       return q.match(/\benroll\s+(?:in|for)\s+[^.;]+/i)?.[0].replace(/^enroll/i,'Enroll')||raw||'Review enrollment details';
     }
+    if(r?.kind==='direct-deposit'&&/\bexactly\b/i.test(raw))return raw;
+    const aggregate=directDepositAggregate(r);
+    if(aggregate){
+      const type=/\bpayroll\s*(?:\/|or)\s*government\b/i.test(raw)?'payroll/government ': /\b(?:employer\s+payroll|payroll)\s+(?:direct\s+)?deposits?\b/i.test(raw)&&!/government/i.test(raw)?'payroll ':'';
+      return (aggregate.countMinimum?'At least ':'')+aggregate.count+' qualifying '+type+'direct deposits totaling '+money(aggregate.amount)+(aggregate.amountMinimum?' or more':'');
+    }
+    if(r?.kind==='direct-deposit'&&r.count>1&&!r.recurrence&&number(r.amount)&&r.amount>0&&/\b(?:each|per (?:direct )?deposit|individual (?:direct )?deposit)\b/i.test(raw))return raw;
     if(r?.kind==='direct-deposit'&&r.count===1&&!r.recurrence&&number(r.amount)&&r.amount>0&&!/total|cumulat|aggregat|combin/i.test(raw)){
       const minimum=/or more|at least|\$[\d,.]+\s*\+|≥/i.test(raw);
       return 'Receive one qualifying direct deposit of '+money(r.amount)+(minimum?' or more':'');
@@ -492,7 +517,7 @@
     if(['fees','waiver','companion'].includes(intent))missing=s.warnings.filter(x=>/fee|waiv/i.test(x));
     return{answer:text,step,missing,factIds:['financialrules'],local:true};
   }
-  const api=Object.freeze({VERSION,validate,summarize,answer,intentFor,waiverText,estimatedArrival,arrivalLabel,payoutWindowFromText,arrivalRule,arrivalSource,closeHoldInfo,earlyClosureFeeInfo,bonusClawbackInfo,retentionNeedsReview,balanceMeasurementWindow,bonusBalancePeriods,paidBalanceReviewPeriods,isAlternativeRequirement,isWaitingRequirement,waitingRequirementPeriod,requirementActionLabel});
+  const api=Object.freeze({VERSION,validate,summarize,answer,intentFor,waiverText,estimatedArrival,arrivalLabel,payoutWindowFromText,arrivalRule,arrivalSource,closeHoldInfo,earlyClosureFeeInfo,bonusClawbackInfo,retentionNeedsReview,balanceMeasurementWindow,bonusBalancePeriods,paidBalanceReviewPeriods,isAlternativeRequirement,isWaitingRequirement,waitingRequirementPeriod,requirementActionLabel,directDepositAggregate});
   if(typeof module==='object'&&module.exports)module.exports=api;
   if(root)root.BTFinancialRules=api;
 })(typeof window!=='undefined'?window:globalThis);

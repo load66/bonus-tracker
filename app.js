@@ -1,7 +1,7 @@
 /* Version 3.5.2: retired Finance, preserved canonical BonusTracker. */
 const SK='bt_e_v4',TK='bt_t_v4',DD_KEY='bt_dd_methods',REQ_KEY='bt_bank_reqs',BK_KEY='bt_last_backup',PHONE_KEY='bt_phone_book_v1',DP_USER_KEY='bt_user_datapoints_v1',COMMUNITY_DP_KEY='bt_community_datapoints_v1',COMMUNITY_DP_SEED_KEY='bt_community_datapoints_seed_v2',PROFILE_EVT_KEY='bt_profile_events_v1';
 
-const APP_VERSION='3.8.53';
+const APP_VERSION='3.8.54';
 // Remove only obsolete Finance UI preferences; never clear Tracker or backups.
 try{localStorage.removeItem('bt_finance_hide_v2');localStorage.removeItem('bt_finance_tx_filter')}catch{}
 try{window.BT_APP_VERSION=APP_VERSION}catch{}
@@ -5955,17 +5955,28 @@ function depositLedgerRows(e,includeVoided=false){
    Number.isSafeInteger(x.amountCents)&&x.amountCents>0&&archiveDateValid(x.date)&&
    (includeVoided||!x.voidedAt));
 }
-function depositProgress(e){
+function depositProgress(e,asOf=td()){
  const rows=depositLedgerRows(e).filter(x=>x.purpose!=='balance-funding');
  const totalCents=rows.reduce((n,x)=>n+x.amountCents,0);
- const confirmedCents=rows.filter(x=>x.bankConfirmed===true).reduce((n,x)=>n+x.amountCents,0);
+ const confirmed=rows.filter(x=>x.bankConfirmed===true);
+ const confirmedCents=confirmed.reduce((n,x)=>n+x.amountCents,0);
  const rules=Array.isArray(e?.financialRules?.requirements)?e.financialRules.requirements.filter(r=>r?.kind==='direct-deposit'):[];
  const rule=rules.length===1?rules[0]:null;
- const target=Number(rule?.amount);
+ const target=Number(rule?.amount),aggregate=window.BTFinancialRules?.directDepositAggregate?.(rule);
  const hasSimpleTarget=!!rule&&!rule.recurrence&&!(Number(rule.count)>1)&&Number.isFinite(target)&&target>0;
- const targetCents=hasSimpleTarget?Math.round(target*100):0;
- return {rows,totalCents,confirmedCents,recordedCount:rows.length,confirmedCount:rows.filter(x=>x.bankConfirmed===true).length,
-   targetCents,percent:targetCents?Math.min(100,Math.round(100*confirmedCents/targetCents)):0};
+ const targetCents=(hasSimpleTarget||aggregate)?Math.round(target*100):0;
+ const targetCount=aggregate?.count||0;
+ const due=rule?btRequirementDeadlineContext(e,rule):null;
+ const seen=new Set();
+ const tracked=targetCount?confirmed.filter(x=>{
+  if(!x.id||seen.has(x.id)||x.date<e.opened||x.date>td()||x.date>asOf||(due?.confirmed&&x.date>due.date))return false;
+  seen.add(x.id);return true;
+ }):confirmed;
+ const trackedCents=tracked.reduce((n,x)=>n+x.amountCents,0),trackedCount=tracked.length;
+ const amountPercent=targetCents?Math.min(trackedCents<targetCents?99:100,Math.round(100*trackedCents/targetCents)):0;
+ const countPercent=targetCount?Math.min(100,Math.floor(100*trackedCount/targetCount)):100;
+ const percent=Math.min(amountPercent,countPercent);
+ return {rows,totalCents,confirmedCents,recordedCount:rows.length,confirmedCount:confirmed.length,targetCents,targetCount,trackedCents,trackedCount,percent};
 }
 function openDepositRecord(entryId,recordId='',requirementId=''){
  const e=entries.find(x=>x.id===entryId);
@@ -6085,7 +6096,7 @@ function rReqMet(){
   h+='<label for="req_date">Completion date</label><input class="dd-input" type="date" id="req_date" max="'+td()+'" aria-describedby="req-help'+(p.error?' req-date-error':'')+'"'+(p.error?' aria-invalid="true"':'')+' oninput="if(reqPrompt){reqPrompt.date=this.value;reqPrompt.confirmed=false;const confirm=document.getElementById(\'req_confirmed\');if(confirm)confirm.checked=false;reqPrompt.error=\'\';reqPrompt.warningReviewed=false;this.removeAttribute?.(\'aria-invalid\');this.setAttribute?.(\'aria-describedby\',\'req-help\');document.getElementById(\'req-date-error\')?.remove?.();refreshStageReview(\'requirements\')}" value="'+esc(p.date||'')+'" onclick="event.stopPropagation()">';
   const entry=entries.find(e=>e.id===p.entryId);
   const rules=entry?.financialRules?.requirements||[];
-  h+='<details class="bt-stage-terms"><summary>Applicable reward requirements</summary><p>Confirm only the selected reward and applicable alternatives, including qualifying sources/counts, recurring periods, balance/standing and companion conditions.</p><ul>'+rules.map(r=>{const due=btRequirementDeadlineContext(entry,r);return '<li>'+esc(r.text)+(due.confirmed?' · '+esc('Recorded deadline '+fD(due.date)):'')+'</li>'}).join('')+'</ul>'+(!rules.length?'<p>'+esc(entry?.completeBonusText||'Saved offer requirements need verification.')+'</p>':'')+'</details>';
+  h+='<details class="bt-stage-terms"><summary>Applicable reward requirements</summary><p>Confirm only the selected reward and applicable alternatives, including qualifying sources/counts, recurring periods, balance/standing and companion conditions.</p><ul>'+rules.map(r=>{const due=btRequirementDeadlineContext(entry,r);const label=window.BTFinancialRules?.requirementActionLabel?.(r);return '<li>'+(label&&label!==r.text?'<b>'+esc(label)+'</b><br>':'')+esc(r.text)+(due.confirmed?' · '+esc('Recorded deadline '+fD(due.date)):'')+'</li>'}).join('')+'</ul>'+(!rules.length?'<p>'+esc(entry?.completeBonusText||'Saved offer requirements need verification.')+'</p>':'')+'</details>';
   h+='<label class="bt-simple-check"><input type="checkbox" id="req_confirmed" '+(p.confirmed?'checked ':'')+'onchange="reqPrompt.confirmed=this.checked"><span>I confirm this actual completion date and that all applicable bonus requirements were met.</span></label>';
   h+=lifecycleExceptionField(p,'requirements',lifecycleRequirementIssues(entry,p.date));
   if(p.error)h+='<p class="bt3655-field-error" role="alert" id="req-date-error">'+esc(p.error)+'</p>';
@@ -7232,6 +7243,13 @@ function lifecycleOpeningIssues(e){
 function lifecycleRequirementIssues(e,date){
   const issues=lifecycleOpeningIssues(e);
   if(date)issues.push(...reqMetWarnings(e,date));
+  const progress=depositProgress(e,date||td());
+  // The local ledger may be incomplete: do not overturn actual bank
+  // confirmation, but an insufficient recorded count requires explicit review.
+  if(progress.targetCount&&progress.recordedCount&&date){
+    if(progress.trackedCount<progress.targetCount)issues.push('Only '+progress.trackedCount+' of '+progress.targetCount+' required direct deposits are confirmed in the saved records by this date. Review missing deposits with the bank.');
+    if(progress.trackedCents<progress.targetCents)issues.push('The saved confirmed direct deposits do not yet total the required amount. Review missing deposits with the bank.');
+  }
   // Overall completion is not an actual date for each individual requirement.
   // Earlier independently completed steps (or unchosen alternatives) cannot be
   // labelled late by comparing them with this final date. Exact per-rule

@@ -612,7 +612,7 @@ function requirementTitle(r,e,balance){
  if(action)return action;
  if(kind==='direct-deposit'){
   const total=/total|cumulat|aggregat|combin/i.test(raw)||(!r.count&&!r.recurrence);
-  if(money)return total?'Direct deposits totaling '+money:'Direct deposits of '+money+(r.count?' · '+r.count+' required':'');
+  if(money)return total?'Direct deposits'+(r.count?' · '+r.count+' required':'')+' totaling '+money:'Direct deposits of '+money+(r.count?' · '+r.count+' required':'');
   return 'Qualifying direct deposits'+(r.count?' · '+r.count+' required':'');
  }
  if(kind==='new-money')return 'Deposit '+(money||'new money');
@@ -643,7 +643,7 @@ function depositLedgerHtml(e,readonly=false){
   '<p class="bt3681-ledger-total">'+dollars(p.totalCents)+' recorded · '+dollars(p.confirmedCents)+' confirmed by you</p>';
  if(p.targetCents){
   h+='<div class="bt3681-ledger-track" role="progressbar" aria-label="User-confirmed counted deposit amount" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+p.percent+'"><i style="width:'+p.percent+'%"></i></div>'+
-   '<small>'+dollars(p.confirmedCents)+' of '+dollars(p.targetCents)+' confirmed · '+p.percent+'% tracked</small>';
+   '<small>'+dollars(p.targetCount?p.trackedCents:p.confirmedCents)+' of '+dollars(p.targetCents)+' confirmed'+(p.targetCount?' · '+p.trackedCount+' of '+p.targetCount+' deposits':'')+' · '+p.percent+'% tracked</small>';
  }else h+='<small>Check your bank offer for which deposits qualify.</small>';
  h+='<details class="bt3686-deposit-help"><summary>How does this work?</summary><p>Only confirm a deposit if your bank counted it. Adding deposits does not mark the bonus requirements or payment complete.</p></details>';
  h+='<div class="bt3681-ledger-rows">'+p.rows.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>
@@ -1207,7 +1207,8 @@ function simpleRequirements(e){
   const urgency=!checked&&!balance&&dueContext?.confirmed&&archiveDateValid(dueContext.date)?actionDeadlineChip(dueContext.date):'';
   if(balance){shownDates.add(balance.start);shownDates.add(balance.end)}else if(due)shownDates.add(due);
   return '<div class="bt3810-task"><button type="button" role="checkbox" aria-label="'+safe(label)+'" aria-checked="'+checked+'" onclick="BT360.toggleRequirement('+arg(e.id)+','+arg(r.id)+')">'+(checked?'✓':'')+'</button>'
-   +'<span><b>'+safe(label)+'</b>'+(when?'<small>'+safe(when)+'</small>':'')+urgency+'</span></div>';
+   +'<span><b>'+safe(label)+'</b>'+(when?'<small>'+safe(when)+'</small>':'')+urgency+
+    (r.kind==='direct-deposit'&&!r.recurrence?String(r.text||'').split(';').slice(1).map(t=>t.trim()).filter(t=>t.length<=100&&/\b(?:excluded|does not qualify|do not qualify|not counted|not eligible)\b/i.test(t)).map(t=>'<small>'+safe(t)+'</small>').join(''):'')+'</span></div>';
  }).join('');
  const extras=checks.map((c,i)=>({c,i})).filter(({c})=>c&&String(c.text||'').trim()&&!linked.has(c))
   .map(({c,i})=>'<div class="bt3810-task"><button type="button" role="checkbox" aria-label="'+safe(c.text||'Task')+'" aria-checked="'+!!c.done+'" onclick="toggleCk('+arg(e.id)+','+i+')">'+(c.done?'✓':'')+'</button><span><b>'+safe(c.text||'Task')+'</b></span></div>').join('');
@@ -1226,7 +1227,7 @@ function simpleRequirements(e){
  const progressDD=typeof depositProgress==='function'?depositProgress(e):null;
  const cents=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:Number(n)%100===0?0:2,maximumFractionDigits:2}).format(Number(n||0)/100);
  const deposit='<div class="bt3810-deposit bt3822-task-actions">'
-  +(progressDD?.recordedCount?'<span>'+cents(progressDD.totalCents)+' recorded · '+cents(progressDD.confirmedCents)+' confirmed</span>':'')
+  +(progressDD?.recordedCount?'<span>'+cents(progressDD.totalCents)+' recorded · '+cents(progressDD.confirmedCents)+' confirmed'+(progressDD.targetCount?' · '+progressDD.trackedCount+' of '+progressDD.targetCount+' deposits confirmed':'')+'</span>':'')
   +(hasDeposit||progressDD?.recordedCount?'<button type="button" class="bt360-link" onclick="openDepositRecord('+arg(e.id)+')">Add deposit</button>':'')
   +'<button type="button" class="bt360-link bt3810-add-task" onclick="runBankAction('+arg(e.id)+',\'checklist\')">+ Add task</button></div>';
  const waiting=waits.length?'<div class="bt3822-waiting-period" role="note"><b>Waiting period</b>'+waits.map(w=>'<p>'+safe(w.text)+(w.until?' <span>Minimum period ends '+safe(date(w.until))+'.</span>':' Add the opening date to calculate the end date.')+'</p>').join('')+'</div>':'';

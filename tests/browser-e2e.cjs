@@ -674,6 +674,30 @@ async function exercise(name,engine,url){
           await page.locator('.bt3810-requirements').evaluate(el=>el.scrollWidth<=el.clientWidth+1&&
             document.documentElement.scrollWidth<=innerWidth));
       }
+      await page.evaluate(()=>{
+        const e=entries[0],wording='At least two qualifying payroll/government deposits totaling $8,000 or more within 90 calendar days of opening.';
+        e.tcSourceRaw+=' '+wording;e.financialRules.requirements=[{id:'dd-multiple',accountId:'checking',kind:'direct-deposit',amount:8000,count:2,text:wording,timing:{basis:'opened',unit:'calendar-days',value:90},evidence:{source:'promotion',quote:wording}}];
+        e.depositEvidence=[];e.opened='2026-01-01';e.reqMet='';e.bonusRecd='';R();
+      });
+      const countedLabel='At least 2 qualifying payroll/government direct deposits totaling $8,000 or more';
+      check('combined requirement visibly retains its count, total and deadline',await page.getByRole('checkbox',{name:countedLabel,exact:true}).isVisible()&&await page.locator('.bt3810-requirements').innerText().then(t=>t.includes('Due Apr 1, 2026')));
+      await page.getByRole('button',{name:'Add deposit',exact:true}).click();
+      await page.locator('#dep_date').fill('2026-02-01');await page.locator('#dep_amount').fill('8000');await page.locator('#dep_method').fill('Synthetic employer payroll');await page.locator('#dep_confirmed').check();
+      await page.getByRole('button',{name:'Save deposit',exact:true}).click();
+      check('one counted deposit of entire amount cannot establish two-deposit progress',await page.evaluate(()=>depositProgress(entries[0]).trackedCount===1&&depositProgress(entries[0]).percent===50&&!entries[0].reqMet&&!entries[0].bonusRecd)&&await page.locator('.bt3810-requirements').innerText().then(t=>t.includes('1 of 2 deposits confirmed')));
+      await page.setViewportSize({width:390,height:844});
+      if(!await page.locator('.bt3810-recorded-deposits').evaluate(el=>el.open))await page.locator('.bt3810-recorded-deposits>summary').click();
+      await page.locator('.bt3810-requirements').scrollIntoViewIfNeeded();
+      await page.evaluate(()=>document.querySelectorAll('.bt-toast,.bt-notice').forEach(el=>el.style.opacity='0'));
+      await page.screenshot({path:path.join(output,name+'-multiple-deposit-count-390.png')});
+      for(const width of [320,375,390,430,1280]){
+        await page.setViewportSize({width,height:844});check('combined count and aggregate row fits '+width+'px',await page.locator('.bt3810-requirements').evaluate(el=>el.scrollWidth<=el.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth));
+      }
+      await page.evaluate(()=>openReqMet(entries[0].id));
+      await page.locator('#req_date').fill('2026-02-01');
+      check('completion review flags missing deposit count despite total reached',await page.evaluate(()=>lifecycleRequirementIssues(entries[0],reqPrompt.date).some(x=>x.includes('Only 1 of 2 required direct deposits'))));
+      await page.getByRole('button',{name:'Cancel',exact:true}).click();
+      await page.setViewportSize({width:390,height:844});
       await page.evaluate(previous=>{
         const valid=new Set(previous.keys.map(([k])=>k));
         getBackupStorageKeys().forEach(k=>{if(!valid.has(k))localStorage.removeItem(k)});
@@ -2735,7 +2759,7 @@ async function exercise(name,engine,url){
        await page.screenshot({path:path.join(output,name+'-clarity-balance-'+variant+'-390.png')});
       }
     }
-    // v3.8.53 audit regression: final receipt and active balance review must
+    // v3.8.54 audit regression: final receipt and active balance review must
     // agree across directory, queue, detail and actual closure safety.
     await page.evaluate(base=>{
       const early={...base,opened:addD(td(),-45),reqMet:addD(td(),-6),bonusRecd:addD(td(),-2),closed:'',monthlyFeeChecked:true,customTimers:[]};
