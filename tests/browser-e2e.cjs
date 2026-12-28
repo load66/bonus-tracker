@@ -2707,9 +2707,47 @@ async function exercise(name,engine,url){
       &&await page.evaluate(()=>entries[0].checklist.length===1&&!entries[0].reqMet));
     const remainingChecks=page.locator('.bt3810-task [role="checkbox"]');
     for(let i=0;i<3;i++)await remainingChecks.nth(i).click();
-    check('all checked tasks still require one explicit completion date',
-      await page.evaluate(()=>BT360.requirementRows(entries[0]).remaining===0&&!entries[0].reqMet&&!entries[0].bonusRecd)
-      &&['Mark requirements done','View balance countdown'].includes(await page.locator('.bt360-detail-footer .bt360-primary').innerText()));
+    const automaticReview=page.getByRole('dialog',{name:'Requirement completed'});
+    check('final deliberate check opens exactly one actual-event review',await automaticReview.count()===1&&await automaticReview.isVisible());
+    check('last check is previewed and prior checks are saved without lifecycle dates',
+      await page.evaluate(()=>BT360.requirementRows(entries[0]).remaining===1&&!entries[0].reqMet&&!entries[0].bonusRecd&&reqPrompt.autoCheck.source)&&
+      await remainingChecks.nth(2).getAttribute('aria-checked')==='true');
+    await page.setViewportSize({width:390,height:844});await page.waitForFunction(()=>!document.querySelector('.bt-toast'));
+    await page.screenshot({path:path.join(output,name+'-automatic-review-390.png')});
+    for(const width of [320,375,390,430,1280]){
+      await page.setViewportSize({width,height:844});
+      check('automatic review fits at '+width+'px',await automaticReview.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.getBoundingClientRect().width<=innerWidth));
+    }
+    await automaticReview.getByRole('button',{name:'Save date'}).click();
+    check('invalid date keeps review and staged check available',await automaticReview.isVisible()&&await page.locator('#req-date-error').isVisible());
+    const beforeCancel=await page.evaluate(()=>localStorage.getItem(SK));
+    await automaticReview.getByRole('button',{name:'Cancel'}).click();
+    check('cancel resets only last check and leaves storage and earlier checks untouched',await automaticReview.count()===0&&await remainingChecks.nth(2).getAttribute('aria-checked')==='false'&&await remainingChecks.nth(0).getAttribute('aria-checked')==='true'&&await remainingChecks.nth(1).getAttribute('aria-checked')==='true'&&await page.evaluate(before=>localStorage.getItem(SK)===before&&!entries[0].reqMet&&!entries[0].bonusRecd,beforeCancel));
+    await remainingChecks.nth(2).click();await page.keyboard.press('Escape');
+    check('Escape discards only preview',await automaticReview.count()===0&&await remainingChecks.nth(2).getAttribute('aria-checked')==='false');
+    await remainingChecks.nth(2).click();await page.reload();await settleStartup();await page.evaluate(()=>{tab='tracker';expanded=entries[0].id;R()});
+    check('refresh never replays a completion prompt or saves the final checkbox',await automaticReview.count()===0&&await remainingChecks.nth(2).getAttribute('aria-checked')==='false');
+    await page.evaluate(()=>{entries[0].checklist.push({id:'optional',text:'Optional personal reminder',done:false});sv(SK,entries);R()});
+    await page.getByRole('checkbox',{name:'Optional personal reminder'}).click();
+    check('personal task never launches actual qualification',await automaticReview.count()===0);
+    await page.getByRole('checkbox',{name:'Optional personal reminder'}).click();
+    await remainingChecks.nth(2).click();
+    check('unchecked optional task does not block final required prompt',await automaticReview.isVisible()&&await page.locator('.bt3810-heading').filter({hasText:'Requirements'}).innerText().then(t=>t.includes('3 of 3 checked')));
+    await automaticReview.getByRole('button',{name:'Cancel'}).click();
+    const autoSingleRestore=await page.evaluate(source=>{const previous=deepCopy(entries);entries=[assignEntryIdForCreate({...source,id:'AUTO-SINGLE',bank:'Synthetic Single Requirement',checklist:[],history:[],reqMet:'',bonusRecd:'',closed:''})];sv(SK,entries);expanded=entries[0].id;R();return previous},require('./fixtures/financial-rules.cjs').fixture());
+    await page.locator('.bt3810-requirements [role="checkbox"]').click();
+    check('single structured recurring requirement opens automatic review',await automaticReview.isVisible());
+    await page.locator('#req_date').fill('2026-05-01');
+    await automaticReview.getByRole('button',{name:'Save date'}).click();
+    check('exact date alone cannot advance lifecycle',await automaticReview.isVisible()&&await page.locator('#req-date-error').isVisible());
+    await page.locator('#req_confirmed').check();
+    await automaticReview.getByRole('button',{name:'Save date'}).click();
+    check('confirmation atomically saves check and exact date but no payment',await page.evaluate(()=>entries[0].reqMet==='2026-05-01'&&!entries[0].bonusRecd&&entries[0].checklist.length===1&&entries[0].checklist[0].done&&entries[0].history.filter(x=>x.type==='req_met').length===1&&entries[0].history.filter(x=>x.type==='checklist_completed').length===1));
+    await page.evaluate(previous=>{entries=previous;sv(SK,entries);reqPrompt=cfm=null;expanded=entries[0].id;R()},autoSingleRestore);
+    // Simulate a previously saved all-checked record, which must not open a
+    // review on render. Preserve the existing balance countdown coverage.
+    await page.evaluate(()=>{BT360.toggleRequirement(entries[0].id,entries[0].financialRules.requirements[2].id);R()});
+    check('already checked saved state has no automatic prompt',await automaticReview.count()===0&&await page.evaluate(()=>!entries[0].reqMet&&!entries[0].bonusRecd));
     await page.evaluate(()=>{const now=new Date(td()+'T00:00:00Z');now.setUTCDate(now.getUTCDate()-25);entries[0].opened=now.toISOString().slice(0,10);entries[0].reqMet=td();R()});
     await page.getByRole('button',{name:/^View balance countdown/}).click();
     check('early completion keeps the balance countdown visible and focuses it',
@@ -2759,7 +2797,7 @@ async function exercise(name,engine,url){
        await page.screenshot({path:path.join(output,name+'-clarity-balance-'+variant+'-390.png')});
       }
     }
-    // v3.8.54 audit regression: final receipt and active balance review must
+    // v3.8.55 audit regression: final receipt and active balance review must
     // agree across directory, queue, detail and actual closure safety.
     await page.evaluate(base=>{
       const early={...base,opened:addD(td(),-45),reqMet:addD(td(),-6),bonusRecd:addD(td(),-2),closed:'',monthlyFeeChecked:true,customTimers:[]};
@@ -2897,6 +2935,15 @@ async function exercise(name,engine,url){
       await page.getByRole('checkbox',{name:'Enroll in Digital Banking',exact:true}).click();
       check('checked enrollment advances to the deposit',await page.evaluate(()=>btNextActionForEntry(entries[0]).task.activityKind==='direct-deposit'));
       await page.getByRole('checkbox',{name:'Receive one qualifying direct deposit of $250 or more',exact:true}).click();
+      check('standing condition still requires actual completion review',await page.getByRole('dialog',{name:'Requirement completed'}).isVisible());
+      await page.locator('#req_date').fill('2026-11-18');
+      check('future date remains visibly invalid',await page.getByRole('dialog',{name:'Requirement completed'}).innerText().then(t=>t.includes('in the future')));
+      await page.locator('#req_date').fill('2026-09-15');
+      check('early standing date shows bank waiting period warning',await page.getByRole('dialog',{name:'Requirement completed'}).innerText().then(t=>t.includes('60-day')));
+      await page.getByRole('dialog',{name:'Requirement completed'}).getByRole('button',{name:'Cancel'}).click();
+      // A historically saved checkbox still projects the waiting period without
+      // automatically recording the milestone or opening the dialog.
+      await page.evaluate(()=>BT360.toggleRequirement(entries[0].id,'deposit'));
       check('two checked actions do not invent qualification or payout',await page.evaluate(()=>BT360.requirementProgress(entries[0]).total===2&&BT360.requirementProgress(entries[0]).done===2&&!entries[0].reqMet&&!entries[0].bonusRecd&&btNextActionForEntry(entries[0]).task.activityKind==='waiting-period'));
       check('waiting period stays reachable after actions are checked',await page.getByRole('button',{name:/^View waiting period for/}).isVisible());
       check('action clarity preserves every original financial rule',await page.evaluate(before=>JSON.stringify(entries[0].financialRules)===before,source));

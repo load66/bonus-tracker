@@ -1522,3 +1522,12 @@ body:has(.bt3652-add-dock) .app>.undo-bar{margin-bottom:0}
 .bt-card-fee-advisory{border-left:2px solid #8b9aae!important}
 .bt-closure-costs{scroll-margin-top:12px;scroll-margin-bottom:76px}
 @media(max-width:360px){.bt3810-card{padding:12px 10px}.bt-card-reward>small{font-size:9px}.bt-card-payments .bt3810-heading>span{white-space:normal;text-align:right}}
+
+/* A staged last check and optional tasks have separate, restrained hierarchy. */
+.bt3855-auto-hint{font-size:11px;margin:5px 0 9px;color:#a7afbf}
+.bt3855-optional{border-top:1px solid #343b49;margin-top:8px;padding-top:10px}
+.bt3855-optional>small{font-size:11px;color:#a7afbf;font-weight:700}
+.bt3855-review-note{padding:10px 12px;background:#5be3b011;border:1px solid #5be3b055;border-radius:10px;line-height:1.45;font-size:12px;margin:10px 0 14px;color:inherit}
+.bt3855-review-note b{color:#5be3b0}
+
+.bt3855-review-fallback{margin:0 0 8px 0;min-height:44px;text-align:left}
