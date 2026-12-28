@@ -1,7 +1,7 @@
 /* Version 3.5.2: retired Finance, preserved canonical BonusTracker. */
 const SK='bt_e_v4',TK='bt_t_v4',DD_KEY='bt_dd_methods',REQ_KEY='bt_bank_reqs',BK_KEY='bt_last_backup',PHONE_KEY='bt_phone_book_v1',DP_USER_KEY='bt_user_datapoints_v1',COMMUNITY_DP_KEY='bt_community_datapoints_v1',COMMUNITY_DP_SEED_KEY='bt_community_datapoints_seed_v2',PROFILE_EVT_KEY='bt_profile_events_v1';
 
-const APP_VERSION='3.8.54';
+const APP_VERSION='3.8.55';
 // Remove only obsolete Finance UI preferences; never clear Tracker or backups.
 try{localStorage.removeItem('bt_finance_hide_v2');localStorage.removeItem('bt_finance_tx_filter')}catch{}
 try{window.BT_APP_VERSION=APP_VERSION}catch{}
@@ -5063,6 +5063,7 @@ function R(){
   // Never paint the legacy renderer during script startup. The redesign module
   // initializes after the canonical model and performs the first full render.
   if(!window.BT360)return;
+  if(reqPrompt?.autoCheck&&(tab!=='tracker'||expanded!==reqPrompt.entryId))reqPrompt=null;
   // Entries may have been edited in place by legacy flows. Rebuild the small
   // policy index once for this render, then reuse it for every card and date.
   invalidateEligibilityPolicyCache();
@@ -6093,6 +6094,7 @@ function rReqMet(){
   if(!p)return'';
   let h='<div class="cbg" onclick="skipReq()"><div class="rcv-box" role="dialog" aria-modal="true" aria-labelledby="req-title" onclick="event.stopPropagation()">';
   h+='<h3 id="req-title">Requirement completed</h3><div class="sub" id="req-help">When did you finish every requirement for '+esc(p.bank)+'? This will not mark the bonus as paid.</div>';
+  if(p.autoCheck)h+='<p class="bt3855-review-note"><b>Final requirement selected</b><br>Confirm completion to save your last check and date. Cancel leaves only this step unchecked.</p>';
   h+='<label for="req_date">Completion date</label><input class="dd-input" type="date" id="req_date" max="'+td()+'" aria-describedby="req-help'+(p.error?' req-date-error':'')+'"'+(p.error?' aria-invalid="true"':'')+' oninput="if(reqPrompt){reqPrompt.date=this.value;reqPrompt.confirmed=false;const confirm=document.getElementById(\'req_confirmed\');if(confirm)confirm.checked=false;reqPrompt.error=\'\';reqPrompt.warningReviewed=false;this.removeAttribute?.(\'aria-invalid\');this.setAttribute?.(\'aria-describedby\',\'req-help\');document.getElementById(\'req-date-error\')?.remove?.();refreshStageReview(\'requirements\')}" value="'+esc(p.date||'')+'" onclick="event.stopPropagation()">';
   const entry=entries.find(e=>e.id===p.entryId);
   const rules=entry?.financialRules?.requirements||[];
@@ -7374,7 +7376,7 @@ function reqMetWarnings(e,date){
   return w
 }
 function confirmMarkReqMet(id){const e=entries.find(x=>x.id===id);if(!e)return;cfm={title:e.reqMet?'Update Requirement Met?':'Mark Requirement Met?',msg:(e.reqMet?'Update the requirement met date for ':'Mark requirements complete for ')+e.bank+'?\n\nThis stops requirement/funding timers from controlling the main card status, but bonus received stays separate.',green:true,action:()=>{cfm=null;openReqMet(id)}};R()}
-function openReqMet(id){const e=entries.find(x=>x.id===id);if(!e)return;reqPrompt={entryId:id,bank:e.bank,date:e.reqMet||'',hasExisting:!!e.reqMet,confirmed:false,exceptionReason:''};R()}
+function openReqMet(id,autoCheck=null){const e=entries.find(x=>x.id===id);if(!e||reqPrompt?.autoCheck||(autoCheck&&reqPrompt))return;reqPrompt={entryId:id,bank:e.bank,date:e.reqMet||'',hasExisting:!!e.reqMet,confirmed:false,exceptionReason:'',autoCheck};R();document.getElementById('req_date')?.focus({preventScroll:true})}
 function reqSubmit(){
   const p=reqPrompt;
   if(!p)return false;
@@ -7385,6 +7387,7 @@ function reqSubmit(){
   p.error='';
   const e=entries.find(x=>x.id===p.entryId);
   if(!e)return showReqMetInputError('This account was not found. Close the review and reopen the account.');
+  if(p.autoCheck&&!window.BT360?.automaticCheckValid(e,p))return showReqMetInputError('The account changed during review. Cancel and reopen to confirm the current requirements.');
   if(!lifecycleReviewValid(e))return showReqMetInputError('Saved stage review history needs verification before editing it.');
   // Editing an already-confirmed date must not create duplicate history or
   // re-save an unchanged bank record. Give a visible, actionable response.
@@ -7404,6 +7407,7 @@ function reqSubmit(){
     beforeStorage=window.BTPersistence.capture(localStorage,getBackupStorageKeys());
     entries=entries.map(item=>{
       if(item.id!==p.entryId)return item;
+      if(p.autoCheck)item=window.BT360.commitAutomaticCheck(item,p);
       item.reqMet=p.date;
       lifecycleRecordReview(item,'requirements',p.date,reason,issues);
       appendEntryHistory(item,'req_met','Requirement met '+fD(p.date)+'.');
@@ -7446,7 +7450,8 @@ function clearReqMet(){
   cfm={title:'Requirement Met Cleared',msg:result.entry.bank+' requirement met date was cleared.',green:true,confirmLabel:'OK',action:()=>{cfm=null;R()}};
   R();return true;
 }
-function skipReq(){reqPrompt=null;R()}
+function skipReq(){const p=reqPrompt;reqPrompt=null;R();if(p?.autoCheck&&expanded===p.entryId&&tab==='tracker'){const rule=Array.from(document.querySelectorAll('.bt3810-task [role="checkbox"],.bt3611-requirement [role="checkbox"]')).find(b=>b.getAttribute('aria-label')===p.autoCheck.label);rule?.focus({preventScroll:true})}}
+try{document.addEventListener('keydown',event=>{if(event.key==='Escape'&&reqPrompt&&!cfm){event.preventDefault();event.stopPropagation();skipReq()}},true)}catch{}
 function looksLikeActualDateText(s){
   if(!s) return false;
   return /(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},\s+\d{4}/i.test(s) || /^\d{4}-\d{2}-\d{2}$/.test(String(s).trim());

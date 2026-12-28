@@ -81,3 +81,27 @@ assert.equal(JSON.stringify(first),projectionBefore,'Shared progress remains rea
  assert.match(s.BT360.detailFooter(run('entries[0]')),/View waiting period/);
  assert(run('reqMetWarnings(entries[0],"2026-11-18")').some(x=>x.includes('60-day')),'An early completion date must disclose the standing period');
 }
+
+// Explicit final checkbox event stages, never writes, until actual date saves.
+{
+ const sample=fixture();Object.assign(sample,{id:'SYN-AUTO-LAST',checklist:[],history:[],reqMet:'',bonusRecd:'',closed:''});
+ // Existing tests above use the non-interactive toggle to seed historical records.
+ run('entries='+JSON.stringify([sample])+';sv(SK,entries);tab="tracker";expanded=entries[0].id;reqPrompt=cfm=modal=rcvPrompt=closePrompt=null');
+ const before=run('JSON.stringify(entries)'),stored=storage.get('bt_e_v4');
+ assert(s.BT360.toggleRequirement(sample.id,'payroll',true));
+ assert(run('!!reqPrompt.autoCheck && !reqPrompt.date'));
+ assert.equal(run('JSON.stringify(entries)'),before);assert.equal(storage.get('bt_e_v4'),stored);
+ assert.equal(s.BT360.toggleRequirement(sample.id,'payroll',true),false,'Rapid duplicate event cannot open another review');
+ run('skipReq()');assert.equal(run('JSON.stringify(entries)'),before);assert.equal(storage.get('bt_e_v4'),stored);
+ assert(s.BT360.toggleRequirement(sample.id,'payroll',true));
+ run('reqPrompt.date="2026-05-01";reqPrompt.confirmed=true');
+ assert.equal(run('reqSubmit()'),true);
+ const saved=read()[0];assert.equal(saved.reqMet,'2026-05-01');assert.equal(saved.bonusRecd,'');assert.equal(saved.checklist.length,1);assert.equal(saved.checklist[0].done,true);
+ assert.equal(saved.history.filter(x=>x.type==='checklist_completed').length,1);assert.equal(saved.history.filter(x=>x.type==='req_met').length,1);
+ run('cfm=null;entries='+JSON.stringify([sample])+';sv(SK,entries);expanded=entries[0].id');
+ assert(s.BT360.toggleRequirement(sample.id,'payroll',true));
+ run('entries[0].notes="Newer notes";sv(SK,entries);reqPrompt.date="2026-05-01";reqPrompt.confirmed=true');
+ assert.equal(run('reqSubmit()'),false,'Stale staged review cannot commit over a newer record');
+ run('skipReq()');assert.equal(read()[0].notes,'Newer notes');assert.equal(read()[0].checklist.length,0);
+}
+console.log('Automatic actual-event review PASS: transactional preview, cancel, exact date, final-check commit, duplicate and stale guards.');
