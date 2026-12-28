@@ -1208,7 +1208,7 @@ function simpleRequirements(e){
   if(balance){shownDates.add(balance.start);shownDates.add(balance.end)}else if(due)shownDates.add(due);
   return '<div class="bt3810-task"><button type="button" role="checkbox" aria-label="'+safe(label)+'" aria-checked="'+checked+'" onclick="BT360.toggleRequirement('+arg(e.id)+','+arg(r.id)+')">'+(checked?'✓':'')+'</button>'
    +'<span><b>'+safe(label)+'</b>'+(when?'<small>'+safe(when)+'</small>':'')+urgency+
-    (r.kind==='direct-deposit'&&!r.recurrence&&r.text&&r.text!==label?'<details class="bt3611-evidence"><summary>Offer details</summary><p>'+safe(r.text)+'</p></details>':'')+'</span></div>';
+    (r.kind==='direct-deposit'&&!r.recurrence?String(r.text||'').split(';').slice(1).map(t=>t.trim()).filter(t=>t.length<=100&&/\b(?:excluded|does not qualify|do not qualify|not counted|not eligible)\b/i.test(t)).map(t=>'<small>'+safe(t)+'</small>').join(''):'')+'</span></div>';
  }).join('');
  const extras=checks.map((c,i)=>({c,i})).filter(({c})=>c&&String(c.text||'').trim()&&!linked.has(c))
   .map(({c,i})=>'<div class="bt3810-task"><button type="button" role="checkbox" aria-label="'+safe(c.text||'Task')+'" aria-checked="'+!!c.done+'" onclick="toggleCk('+arg(e.id)+','+i+')">'+(c.done?'✓':'')+'</button><span><b>'+safe(c.text||'Task')+'</b></span></div>').join('');
