@@ -163,10 +163,10 @@
     return'other';
   }
   function money(value){return Number.isFinite(value)&&value>0?'$'+value.toLocaleString('en-US',{maximumFractionDigits:2}):'';}
-  function taskTitle(kind,amount,count,period,text,e){
+  function taskTitle(kind,amount,count,period,text,e,rule){
     const a=money(amount),n=Number.isInteger(count)&&count>0?count:0;
     if(!a&&kind!=='other'&&text)return String(text).replace(/\s+/g,' ').trim().slice(0,100);
-    const action=window.BTFinancialRules?.requirementActionLabel?.({kind,amount,count,text});
+    const action=window.BTFinancialRules?.requirementActionLabel?.(rule||{kind,amount,count,text});
     if(action&&!period)return action;
     if(kind==='direct-deposit')return (period&&e.reqMet?'Maintain ':'Receive ')+(a?a+' in ':'')+(period?period+' ':'')+'qualifying direct deposits';
     if(kind==='new-money')return 'Fund '+(a?a+' into ':'')+'the account';
@@ -192,7 +192,7 @@
       candidates=structured.filter(r=>!window.BTFinancialRules?.waitingRequirementPeriod?.(e,r)).filter(r=>!e.reqMet||r.recurrence).filter(r=>r.recurrence||!trackers.some(t=>t.done&&(t.structuredRequirementId?t.structuredRequirementId===r.id&&t.structuredRequirementSource===JSON.stringify(r):normalizedTask(t.text)===normalizedTask(r.text)))).map(r=>{
         const compatible=trackers.filter(t=>!t.done&&activityKind(t.text)===r.kind);
         const linked=compatible.find(t=>normalizedTask(t.text)===normalizedTask(r.text))||(structured.filter(x=>x.kind===r.kind).length===1?compatible.filter(t=>t.source==='timer').sort((a,b)=>String(a.date||'9999').localeCompare(String(b.date||'9999')))[0]:null);
-        return {kind:r.kind,text:r.text,amount:r.amount,count:r.count,recurring:r.recurrence,linked,context:window.btRequirementDeadlineContext?.(e,r)};
+        return {kind:r.kind,text:r.text,amount:r.amount,count:r.count,recurring:r.recurrence,rule:r,linked,context:window.btRequirementDeadlineContext?.(e,r)};
       });
     }else{
       candidates=trackers.filter(t=>!t.done&&!['payout','closure'].includes(activityKind(t.text))).map(t=>({kind:activityKind(t.text),text:t.text,linked:t}));
@@ -217,7 +217,7 @@
     if(!task)return base(next.kind==='requirements'?'Confirm all bonus requirements':'Review saved requirements',next.kind==='requirements'?'Confirm requirements':'View requirements',next.kind==='requirements'?'milestone':'lifecycle');
     const period=task.recurring?({'calendar-month':'monthly','statement-cycle':'per-statement','calendar-quarter':'quarterly','calendar-year':'annual'}[task.recurring.period]||'recurring'):(/monthly|each month|every month|per month/i.test(task.text)?'monthly':'');
     // Dollar/count values for legacy records stay in exact saved text; never parse a balance from an exclusion.
-    const title=taskTitle(task.kind,task.amount,task.count,period,task.text,e);
+    const title=taskTitle(task.kind,task.amount,task.count,period,task.text,e,task.rule);
     const cta={'new-money':'Review funding','direct-deposit':'Review deposits','balance-hold':'Review balance hold','transactions':'Review transactions','enrollment':'Review enrollment'}[task.kind]||'View task';
     const result=base(title,cta,'lifecycle',task.text);
     result.activityKind=task.kind;
