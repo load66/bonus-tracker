@@ -79,6 +79,9 @@ assert.equal(JSON.stringify(first),projectionBefore,'Shared progress remains rea
  assert.equal(run('entries[0].reqMet'),'');assert.equal(run('entries[0].bonusRecd'),'');
  assert.equal(s.btNextActionForEntry(run('entries[0]')).task.activityKind,'waiting-period');
  assert.match(s.BT360.detailFooter(run('entries[0]')),/View waiting period/);
+ run('entries[0].checklist.push({text:"Optional task",done:false})');
+ assert.match(s.BT360.detailFooter(run('entries[0]')),/View waiting period/,'Optional task does not block standing review');
+ assert.match(s.BT360.detailPanels(run('entries[0]')),/Review completion/,'Manual review remains reachable during waiting period');
  assert(run('reqMetWarnings(entries[0],"2026-11-18")').some(x=>x.includes('60-day')),'An early completion date must disclose the standing period');
 }
 
