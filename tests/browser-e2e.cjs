@@ -10,7 +10,7 @@ const root=path.resolve(__dirname,'..');
 const output=process.env.BT_BROWSER_RESULTS||path.join(process.env.RUNNER_TEMP||'/tmp','bonus-tracker-browser-results');
 const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml'};
 let serverUnavailable=false,feedInvalid=false;
-const radarFixture={schemaVersion:2,checkedAt:'2026-10-09T12:00:00Z',sources:[{id:'doc',status:'ok',checkedAt:'2026-10-09T12:00:00Z'},{id:'fm',status:'unavailable',checkedAt:null},{id:'hmb',status:'ok',checkedAt:'2026-10-09T12:00:00Z'}],offers:[{title:'Synthetic Checking $500 Bonus <img src=x onerror=alert(1)>',url:'https://www.doctorofcredit.com/synthetic-checking-bonus/',publishedAt:'2026-10-08T12:00:00Z'},{title:'Wells Fargo $325 Checking Bonus (Nationwide)',url:'https://www.hustlermoneyblog.com/wells-fargo-bonus/',publishedAt:'2026-10-08T12:00:00Z',availability:'nationwide',groupKey:'wells fargo 325 checking nationwide'},{title:'U.S. Bank $450 Checking Bonus',url:'https://frequentmiler.com/us-bank-bonus/',publishedAt:'2026-10-08T12:00:00Z',availability:'unknown',expiresAt:'2027-10-31'},{title:'[CA only] Regional E2E Bank $250 Checking Bonus',url:'https://www.doctorofcredit.com/regional-e2e-bank/',publishedAt:'2026-10-08T12:00:00Z',availability:'regional'}]};
+const radarFixture={schemaVersion:2,checkedAt:'2026-10-09T12:00:00Z',sources:[{id:'doc',status:'ok',checkedAt:'2026-10-09T12:00:00Z'},{id:'fm',status:'unavailable',checkedAt:null},{id:'hmb',status:'ok',checkedAt:'2026-10-09T12:00:00Z'}],offers:[{title:'Synthetic Checking $500 Bonus <img src=x onerror=alert(1)>',url:'https://www.doctorofcredit.com/synthetic-checking-bonus/',publishedAt:'2026-10-08T12:00:00Z'},{title:'Wells Fargo $325 Checking Bonus (Nationwide)',url:'https://www.hustlermoneyblog.com/wells-fargo-bonus/',publishedAt:'2026-10-08T12:00:00Z',availability:'nationwide',groupKey:'wells fargo 325 checking nationwide'},{title:'U.S. Bank $450 Checking Bonus',bank:'U.S. Bank',product:'checking',region:'',offerKey:'synthetic-us-checking',url:'https://frequentmiler.com/us-bank-bonus/',publishedAt:'2026-10-08T12:00:00Z',availability:'unknown',expiresAt:'2027-10-31'},{title:'[CA only] Regional E2E Bank $250 Checking Bonus',url:'https://www.doctorofcredit.com/regional-e2e-bank/',publishedAt:'2026-10-08T12:00:00Z',availability:'regional'}]};
 radarFixture.verification={schemaVersion:1,status:'complete',records:{'https://www.hustlermoneyblog.com/wells-fargo-bonus/':{offerTitle:radarFixture.offers[1].title,offerUrl:radarFixture.offers[1].url,status:'evidence-found',officialCheckedAt:'2026-10-11T16:00:00Z',aiCheckedAt:'2026-10-11T16:00:00Z',reason:'Source quotations require full applicability review.',fields:{bonus:{value:'$325',quote:'Receive a $325 bonus.',sourceUrl:'https://accountoffers.wellsfargo.com/checkingoffer/',sourceHash:'a'.repeat(64)}}}}};
 const server=http.createServer(async(req,res)=>{
   if(serverUnavailable){req.socket.destroy();return}
@@ -1669,6 +1669,37 @@ async function exercise(name,engine,url){
     check('major bank search uses automatic source posts',await page.locator('.radar-card').count()===1&&(await page.locator('.radar-card').innerText()).includes('U.S. Bank'));
     await page.getByPlaceholder('Search bank bonuses…').fill('Wells Fargo');
     check('search preserves typed input and focus',await page.getByPlaceholder('Search bank bonuses…').inputValue()==='Wells Fargo'&&await page.evaluate(()=>document.activeElement.id==='radar-search'));
+    await page.getByPlaceholder('Search bank bonuses…').fill('checking fargo wells');
+    check('reordered token search still identifies the matching offer',await page.locator('.radar-card').count()===1&&await page.locator('.radar-card').innerText().then(t=>t.includes('Wells Fargo')));
+    await page.getByLabel('Reward (reported or official)',{exact:true}).selectOption('1000');
+    check('visible reward filter removes offers below the threshold',await page.locator('.radar-card').count()===0);
+    await page.getByLabel('Reward (reported or official)',{exact:true}).selectOption('all');
+    await page.getByPlaceholder('Search bank bonuses…').fill('U.S. Bank');
+    await page.locator('.radar-research-tools > summary').click();
+    const researchPanel=page.locator('.radar-research-tools');
+    check('research handoff links the public JSON and verified external sources',await researchPanel.getByRole('link',{name:'Public offer feed ↗'}).getAttribute('href')==='https://load66.github.io/bonus-tracker/data/bank-bonuses.json'&&await researchPanel.getByRole('link',{name:'BankRewards personal ↗'}).getAttribute('href')==='https://bankrewards.io/banks');
+    check('sharing matching private history is explicitly opt-in',await researchPanel.locator('#radar-share-history').isChecked()===false);
+    await page.setViewportSize({width:390,height:844});
+    await page.waitForFunction(()=>!document.querySelector('.bt-notice'),{},{timeout:10000});
+    await researchPanel.scrollIntoViewIfNeeded();
+    await page.screenshot({path:path.join(output,name+'-research-default-390.png')});
+    const beforeResearch=await page.evaluate(()=>JSON.stringify(getBackupStorageKeys().map(k=>[k,localStorage.getItem(k)])));
+    await page.evaluate(()=>{Object.defineProperty(navigator,'share',{value:undefined,configurable:true})});
+    const publicResearchDownload=page.waitForEvent('download');await researchPanel.getByRole('button',{name:'Share research brief'}).click();
+    const publicResearch=JSON.parse(await fs.readFile(await (await publicResearchDownload).path(),'utf8'));
+    check('public research file contains only matching source offers and no private eligibility history',publicResearch.kind==='BonusTrackerResearchBrief'&&publicResearch.offers.length===1&&publicResearch.offers[0].title.includes('U.S. Bank')&&!('privateEligibility' in publicResearch));
+    await researchPanel.locator('#radar-share-history').check();
+    const privateResearchDownload=page.waitForEvent('download');await researchPanel.getByRole('button',{name:'Share research brief'}).click();
+    const privateResearch=JSON.parse(await fs.readFile(await (await privateResearchDownload).path(),'utf8'));
+    check('opted-in brief includes only matching bank/audience dates and no raw records',privateResearch.privateEligibility.accounts.some(x=>x.bank==='U.S. Bank')&&privateResearch.privateEligibility.accounts.every(x=>x.bank==='U.S. Bank'&&!('notes' in x)&&!('depositEvidenceSummary' in x)&&!('financial' in x)&&!('id' in x)));
+    check('research brief export does not mutate tracker or backups',await page.evaluate(before=>JSON.stringify(getBackupStorageKeys().map(k=>[k,localStorage.getItem(k)]))===before,beforeResearch));
+    for(const width of [320,375,390,430,1280]){
+      await page.setViewportSize({width,height:844});
+      check('research disclosure fits '+width+'px',await researchPanel.evaluate(e=>e.scrollWidth<=e.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth));
+      if(width===390){await page.waitForFunction(()=>!document.querySelector('.bt-notice'),{},{timeout:10000});await researchPanel.scrollIntoViewIfNeeded();await page.screenshot({path:path.join(output,name+'-research-brief-390.png')});}
+    }
+    await page.setViewportSize({width:390,height:844});
+    if(await researchPanel.evaluate(el=>el.open))await researchPanel.locator('summary').first().click();
     await page.getByRole('button',{name:'All banks',exact:true}).click();
     check('fresh official state match leads over a pending churn review',
       (await page.locator('.radar-card').first().innerText()).includes('Wells Fargo'));
@@ -2797,7 +2828,7 @@ async function exercise(name,engine,url){
        await page.screenshot({path:path.join(output,name+'-clarity-balance-'+variant+'-390.png')});
       }
     }
-    // v3.8.55 audit regression: final receipt and active balance review must
+    // v3.8.56 audit regression: final receipt and active balance review must
     // agree across directory, queue, detail and actual closure safety.
     await page.evaluate(base=>{
       const early={...base,opened:addD(td(),-45),reqMet:addD(td(),-6),bonusRecd:addD(td(),-2),closed:'',monthlyFeeChecked:true,customTimers:[]};

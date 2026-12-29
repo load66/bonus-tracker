@@ -515,3 +515,46 @@ console.log('Conservative churn blocker regression passed: exact product, receip
  assert.equal(JSON.stringify(rows),rawBefore);assert.equal(JSON.stringify([...storage]),storedBefore);
  console.log('Exact review windows passed: best verified offer, alternatives, zero-day, expiry, stale sources, scoped history and no writes');
 }
+
+// Research handoff and exact source discoverability: synthetic, read-only.
+{
+ const api=sandbox.BTBankBonusFeed,now=new Date().toISOString(),promo='https://www.usbank.com/checking/',fees='https://www.usbank.com/fees/',hash='a'.repeat(64);
+ const field=(value,quote,url)=>({value,quote,sourceUrl:url,sourceHash:hash});
+ const evidence={status:'evidence-found',checkedAt:now,stale:false,changed:false,changes:[],sources:[{role:'promotion',url:promo,hash},{role:'fees',url:fees,hash}],
+  fields:{bonus:field('$600','Earn $600.',promo),qualifying_activity:field('Two qualifying direct deposits totaling $8,000','Receive two qualifying direct deposits totaling $8,000 within 90 days.',promo),monthly_fee:field('No monthly maintenance fee','No monthly maintenance fee.',fees)}};
+ const offer={bank:'Synthetic Bank',product:'checking',title:'Synthetic Bank $600 Checking Bonus',url:'https://www.doctorofcredit.com/synthetic-bank/',source:'Doctor of Credit',publishedAt:now,availability:'regional',region:'MO',amount:600,offerKey:'synthetic',links:[],evidence};
+ assert.equal(api.searchMatches(offer,'missouri checking synthetic'),true,'Tokens match region, bank and product in any order');
+ assert.equal(api.searchMatches(offer,'8000 qualifying deposits two'),true,'Fresh exact official qualifying wording is searchable');
+ assert.equal(api.searchMatches({...offer,evidence:{...evidence,stale:true}},'qualifying deposits two'),false,'Stale evidence never supports a match');
+ assert.equal(api.searchMatches(offer,'synthetic unrelated'),false,'All search tokens must match');
+ assert.equal(api.noMonthlyFee(offer),true);
+ const conditional={...offer,evidence:{...evidence,fields:{...evidence.fields,monthly_fee:field('$0','$0 if qualifying balance is maintained.',fees)}}};
+ assert.equal(api.noMonthlyFee(conditional),false,'A conditional waiver is not an unconditional zero fee');
+ assert.equal(api.noMonthlyFee({...offer,evidence:{...evidence,stale:true}}),false);
+ assert.equal(api.noDirectDeposit(offer),false,'Deposit required is not no-DD');
+ const noDD={...offer,evidence:{...evidence,fields:{...evidence.fields,qualifying_activity:field('No direct deposit required','No direct deposit required.',promo)}}};
+ assert.equal(api.noDirectDeposit(noDD),true);
+ assert.equal(api.noDirectDeposit({...noDD,evidence:{...noDD.evidence,fields:{...noDD.evidence.fields,qualifying_activity:field('No direct deposit required','No direct deposit required if you keep a qualifying balance.',promo)}}}),false);
+ const context={today:'2026-10-11',family:n=>String(n||'').toLowerCase(),audience:e=>e.accountType||'personal',ready:()=>'',nonrepeat:()=>false};
+ const active={bank:'Synthetic Bank',accountType:'personal',productType:'checking',opened:'2026-09-01',closed:''};
+ const business={...offer,title:'Synthetic Bank $600 Business Checking Bonus',product:'business checking',url:'https://www.doctorofcredit.com/synthetic-biz/'};
+ const ranked=api.prioritize([offer,business],[], 'MO',{...context,activeRows:[active]});
+ const personal=ranked.find(x=>x.url===offer.url),biz=ranked.find(x=>x.url===business.url);
+ assert.equal(personal.priorityGroup,'pursuing','Same exact open audience/product is demoted');
+ assert.notEqual(biz.priorityGroup,'pursuing','A separate business offer remains independently ranked');
+ assert.match(biz.activeOverlap.label,/personal checking in progress.*separate offer/i);
+ const history={accounts:[{bank:'Synthetic Bank',bankFamily:'synthetic bank',accountType:'personal',productType:'checking',cycle:'current',opened:'2026-09-01',closed:null,ruleStatus:'recorded',rules:[],recordedRules:[],notes:'PRIVATE-SENTINEL',depositEvidenceSummary:{bankConfirmedAmount:12345},accountNumber:'SECRET-ACCOUNT'},
+  {bank:'Unrelated Bank',bankFamily:'unrelated bank',accountType:'personal',productType:'checking',notes:'PRIVATE-SENTINEL'}]};
+ const storageBefore=JSON.stringify([...storage]);
+ const pub=api.buildResearchBrief(ranked,{area:'MO',checkedAt:now},history,context);
+ assert.equal(pub.kind,'BonusTrackerResearchBrief');assert.equal(pub.publicCatalog,'https://load66.github.io/bonus-tracker/data/bank-bonuses.json');
+ assert.equal(pub.offers.length,2);assert.ok(!('privateEligibility' in pub));assert.ok(pub.offers.every(x=>x.eligibility==='not-confirmed'));
+ assert.equal(pub.offers.find(x=>x.sourceUrl===offer.url).terms.qualifying_activity.quote,evidence.fields.qualifying_activity.quote);
+ const priv=api.buildResearchBrief(ranked,{area:'MO',checkedAt:now,includeHistory:true},history,context);
+ assert.equal(priv.privateEligibility.accounts.length,1);assert.equal(priv.privateEligibility.accounts[0].opened,'2026-09-01');
+ assert.doesNotMatch(JSON.stringify(priv),/PRIVATE-SENTINEL|SECRET-ACCOUNT|Unrelated Bank|12345|depositEvidenceSummary|accountNumber|notes/,'Only minimum matching eligibility fields leave the device');
+ assert.equal(api.buildResearchBrief(Array.from({length:25},(_,i)=>({...offer,url:'https://www.doctorofcredit.com/synthetic-'+i+'/'})),{},null,context).offers.length,20);
+ assert.equal(api.buildResearchBrief([{...offer,url:'https://www.doctorofcredit.com.evil.test/synthetic/'}],{},null,context).offers.length,0);
+ assert.equal(JSON.stringify([...storage]),storageBefore,'Research projection changed storage');
+ console.log('Research brief passed: tokenized source search, conservative explicit no-fee/no-DD, independent business ranking, bounded public projection and opt-in minimal history without writes.');
+}

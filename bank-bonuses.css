@@ -62,3 +62,21 @@
 @media(max-width:360px){.radar-source-variant .bt360-offer-title{flex-wrap:wrap}.radar-source-variant .bt360-grow{flex-basis:100%;min-width:0}.radar-source-variant .radar-reward{text-align:left}}
 
 .radar-churn-filter{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--border);border-radius:10px;padding:10px;margin:12px 0}.radar-churn-filter b{font-size:13px}.radar-churn-filter p{color:var(--muted);font-size:11px;line-height:1.4;margin:4px 0 0}.radar-churn-filter button{min-width:58px;min-height:44px;flex-shrink:0}.radar-churn-filter button[aria-pressed=true]{color:#9dd7b9;border-color:#35795f;background:#123327}.radar-churn-blocked{display:inline-flex;margin:6px 0;color:#f0bc85;border-color:#8d6946}
+
+/* Discovery research handoff and source confidence, mobile-first. */
+.radar-research-tools{border:1px solid var(--border);border-radius:12px;background:var(--card);margin:10px 0;overflow:hidden}
+.radar-research-tools>summary{font-size:13px;font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center;padding:10px 12px;box-sizing:border-box;color:var(--text)}
+.radar-research-tools>summary::before{content:'▸';color:#8cc9ff;margin-right:8px}.radar-research-tools[open]>summary::before{content:'▾'}
+.radar-research-body{display:grid;gap:10px;padding:0 12px 12px;font-size:12px;color:var(--muted);line-height:1.5}
+.radar-research-body p{margin:0}.radar-research-body>small{font-size:11px}
+.radar-research-links{display:flex;gap:8px;flex-wrap:wrap}.radar-research-links a{color:#a6d7ff;min-height:44px;display:flex;align-items:center;overflow-wrap:anywhere}
+.radar-share-private{display:flex;gap:9px;align-items:flex-start;padding:10px;border:1px solid var(--border);border-radius:9px;color:var(--text);font-weight:600;min-height:44px;box-sizing:border-box}
+.radar-share-private input{flex:none;accent-color:#5be3b0;width:18px;height:18px;margin:2px 0}.radar-share-private small{display:block;font-size:11px;line-height:1.4;font-weight:400;color:var(--muted);margin-top:4px}
+.radar-research-body>button{width:100%;min-height:44px}
+.radar-confidence{font-size:11px;padding:4px 8px;border:1px solid var(--border);border-radius:20px;color:var(--muted)}.radar-confidence-review-first{color:#9ce0cb;border-color:#3c8067}.radar-confidence-blocked,.radar-confidence-review{color:#f0bc85;border-color:#7d654a}
+.radar-card .radar-term-line{font-size:12px;margin:5px 0;line-height:1.45}
+.radar-source-terms .radar-term-evidence{border-top:1px solid var(--border);padding:10px 0;font-size:12px;overflow-wrap:anywhere}
+.radar-source-terms blockquote{margin:5px 0;padding-left:9px;border-left:2px solid #5c95ca;line-height:1.5;color:var(--text)}
+.radar-source-terms a{color:#a6d7ff;display:inline-flex;align-items:center;min-height:44px}
+.radar-active-overlap{display:grid;gap:4px;border:1px solid #766247;border-radius:9px;padding:9px;margin:8px 0;color:#e4bf90;font-size:12px;line-height:1.35}.radar-active-overlap small{color:var(--muted);font-size:11px}
+.radar-advanced-grid{margin-top:8px}.radar-advanced-grid>div{min-width:0}.radar-advanced-grid select{min-height:44px}
