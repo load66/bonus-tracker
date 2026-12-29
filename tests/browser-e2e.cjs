@@ -1679,6 +1679,10 @@ async function exercise(name,engine,url){
     const researchPanel=page.locator('.radar-research-tools');
     check('research handoff links the public JSON and verified external sources',await researchPanel.getByRole('link',{name:'Public offer feed ↗'}).getAttribute('href')==='https://load66.github.io/bonus-tracker/data/bank-bonuses.json'&&await researchPanel.getByRole('link',{name:'BankRewards personal ↗'}).getAttribute('href')==='https://bankrewards.io/banks');
     check('sharing matching private history is explicitly opt-in',await researchPanel.locator('#radar-share-history').isChecked()===false);
+    await page.setViewportSize({width:390,height:844});
+    await page.waitForFunction(()=>!document.querySelector('.bt-notice'),{},{timeout:10000});
+    await researchPanel.scrollIntoViewIfNeeded();
+    await page.screenshot({path:path.join(output,name+'-research-default-390.png')});
     const beforeResearch=await page.evaluate(()=>JSON.stringify(getBackupStorageKeys().map(k=>[k,localStorage.getItem(k)])));
     await page.evaluate(()=>{Object.defineProperty(navigator,'share',{value:undefined,configurable:true})});
     const publicResearchDownload=page.waitForEvent('download');await researchPanel.getByRole('button',{name:'Share research brief'}).click();
@@ -1692,7 +1696,7 @@ async function exercise(name,engine,url){
     for(const width of [320,375,390,430,1280]){
       await page.setViewportSize({width,height:844});
       check('research disclosure fits '+width+'px',await researchPanel.evaluate(e=>e.scrollWidth<=e.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth));
-      if(width===390){await page.waitForFunction(()=>!document.querySelector('.bt-toast'));await researchPanel.scrollIntoViewIfNeeded();await page.screenshot({path:path.join(output,name+'-research-brief-390.png')});}
+      if(width===390){await page.waitForFunction(()=>!document.querySelector('.bt-notice'),{},{timeout:10000});await researchPanel.scrollIntoViewIfNeeded();await page.screenshot({path:path.join(output,name+'-research-brief-390.png')});}
     }
     await page.setViewportSize({width:390,height:844});
     if(await researchPanel.evaluate(el=>el.open))await researchPanel.locator('summary').first().click();
