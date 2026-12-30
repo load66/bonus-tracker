@@ -1,57 +1,91 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-30T06:52:17.362055+00:00",
+  "checkedAt": "2026-12-30T19:44:31.580947+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-30T06:52:17.362055+00:00",
+      "checkedAt": "2026-12-30T19:44:31.580947+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-30T06:52:17.362055+00:00",
+      "checkedAt": "2026-12-30T19:44:31.580947+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-30T06:52:17.362055+00:00",
+      "checkedAt": "2026-12-30T19:44:31.580947+00:00",
       "status": "ok"
     }
   ],
   "offers": [
     {
-      "title": "[PA, In Branch Only] Penn Community Bank $500 Business Checking",
-      "url": "https://www.doctorofcredit.com/pa-only-penn-community-bank-300-business-checking/",
-      "publishedAt": "2026-12-29T21:55:28+00:00",
-      "source": "Doctor of Credit",
-      "sourceId": "doc",
-      "availability": "regional",
-      "groupKey": "penn community bank|business|500|PA",
-      "bank": "penn community bank",
-      "product": "business",
-      "amount": 500,
-      "region": "PA",
-      "offerKey": "penn community bank|business|500|PA",
+      "title": "Huntington Bank Promotions for December 2026: $400, $1,000 Checking Bonuses – Ends 2/11/27",
+      "url": "https://www.hustlermoneyblog.com/huntington-bank-promotions/",
+      "publishedAt": "2026-12-30T18:14:14+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "huntington bank|checking|400|unknown",
+      "bank": "huntington bank",
+      "product": "checking",
+      "amount": 400,
+      "region": "unknown",
+      "offerKey": "huntington bank|checking|400|unknown",
       "rewardIsUpperBound": false,
-      "firstSeen": "2026-12-30T06:52:17.362055+00:00",
-      "lastSeen": "2026-12-29T21:55:28+00:00",
-      "expiresAt": null,
+      "firstSeen": "2026-10-18T02:59:25.708925+00:00",
+      "lastSeen": "2026-12-30T18:14:14+00:00",
+      "expiresAt": "2027-02-11",
       "isUpdate": false,
       "links": [
         {
-          "url": "https://www.doctorofcredit.com/pa-only-penn-community-bank-300-business-checking/",
-          "source": "Doctor of Credit",
-          "sourceId": "doc",
-          "title": "[PA, In Branch Only] Penn Community Bank $500 Business Checking",
-          "publishedAt": "2026-12-29T21:55:28+00:00"
+          "url": "https://www.hustlermoneyblog.com/huntington-bank-promotions/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "Huntington Bank Promotions for December 2026: $400, $1,000 Checking Bonuses – Ends 2/11/27",
+          "publishedAt": "2026-12-30T18:14:14+00:00"
+        }
+      ],
+      "firstSeenBaseline": true,
+      "badges": []
+    },
+    {
+      "title": "Penn Community Bank Promotions: $400, $700 Checking, Business Bonuses (PA) – Ends 12/31/26",
+      "url": "https://www.hustlermoneyblog.com/penn-community-bank-promotions/",
+      "publishedAt": "2026-12-30T17:11:55+00:00",
+      "source": "Hustler Money Blog",
+      "sourceId": "hmb",
+      "availability": "unknown",
+      "groupKey": "penn community bank|business|400|PA",
+      "bank": "penn community bank",
+      "product": "business",
+      "amount": 400,
+      "region": "PA",
+      "offerKey": "penn community bank|business|400|PA",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-30T06:52:17.362055+00:00",
+      "lastSeen": "2026-12-30T17:11:55+00:00",
+      "expiresAt": "2026-12-31",
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.hustlermoneyblog.com/penn-community-bank-promotions/",
+          "source": "Hustler Money Blog",
+          "sourceId": "hmb",
+          "title": "Penn Community Bank Promotions: $400, $700 Checking, Business Bonuses (PA) – Ends 12/31/26",
+          "publishedAt": "2026-12-30T17:11:55+00:00"
         }
       ],
       "firstSeenBaseline": false,
+      "previousAmount": 500,
+      "change": "Decreased",
+      "changeLabel": "$500 → $400",
       "badges": [
-        "New"
+        "Decreased",
+        "Ending soon"
       ]
     },
     {
@@ -499,9 +533,7 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": [
-        "New"
-      ]
+      "badges": []
     },
     {
       "title": "BMO Bonus: $600 Checking Offer – Ends 3/2/27",
@@ -531,9 +563,7 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": [
-        "New"
-      ]
+      "badges": []
     },
     {
       "title": "U.S. Bank Promotions for December 2026: $200, $450, $1200 Personal Checking & Business Bonuses",
@@ -1236,36 +1266,6 @@
           "source": "Hustler Money Blog",
           "title": "Upgrade Premier Savings $200 Bonus + 3.55% APY",
           "publishedAt": "2026-12-17T18:05:11+00:00"
-        }
-      ],
-      "firstSeenBaseline": true,
-      "badges": []
-    },
-    {
-      "title": "Huntington Bank Promotions for December 2026: $400, $1,000 Checking Bonuses – Ends 2/11/27",
-      "url": "https://www.hustlermoneyblog.com/huntington-bank-promotions/",
-      "publishedAt": "2026-12-16T18:24:14+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "huntington bank|checking|400|unknown",
-      "bank": "huntington bank",
-      "product": "checking",
-      "amount": 400,
-      "region": "unknown",
-      "offerKey": "huntington bank|checking|400|unknown",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-10-18T02:59:25.708925+00:00",
-      "lastSeen": "2026-12-16T18:24:14+00:00",
-      "expiresAt": "2027-02-11",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/huntington-bank-promotions/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "Huntington Bank Promotions for December 2026: $400, $1,000 Checking Bonuses – Ends 2/11/27",
-          "publishedAt": "2026-12-16T18:24:14+00:00"
         }
       ],
       "firstSeenBaseline": true,
