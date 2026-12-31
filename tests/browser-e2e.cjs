@@ -1885,7 +1885,7 @@ async function exercise(name,engine,url){
       for(const width of [320,375,390,430,1024]){
        await adaptivePage.setViewportSize({width,height:844});
        check('adaptive review fits '+width+'px',await adaptivePanel.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth));
-       if(width===390){await adaptivePage.waitForFunction(()=>!document.querySelector('.bt-notice,.bt-toast'));await adaptivePanel.scrollIntoViewIfNeeded();await adaptivePage.screenshot({path:path.join(output,name+'-adaptive-churn-390.png')});}
+       if(width===390){await adaptivePage.waitForFunction(()=>{const el=document.querySelector('.bt-adaptive-churn');if(!el||document.querySelector('.bt-notice,.bt-toast'))return false;const r=el.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight-60){el.scrollIntoView({block:'center',behavior:'instant'});return false}return r.width>0&&r.height>0;});await adaptivePage.screenshot({path:path.join(output,name+'-adaptive-churn-390.png')});}
       }
       await adaptivePage.setViewportSize({width:390,height:844});
       await adaptivePage.evaluate(()=>switchMainTab('archive'));
