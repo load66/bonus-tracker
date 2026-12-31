@@ -1547,3 +1547,11 @@ body:has(.bt3652-add-dock) .app>.undo-bar{margin-bottom:0}
 .bt-hold-countdown.is-pending,.bt-hold-countdown.is-closed{border-color:#4e5c69;background:#1b2430}.bt-hold-countdown.is-pending .bt-hold-time>strong,.bt-hold-countdown.is-closed .bt-hold-time>strong{color:#a5b5c7!important}
 .bt-hold-countdown.is-compact{margin:5px 0;padding:6px 8px;gap:7px;border-radius:9px}.bt-hold-countdown.is-compact .bt-hold-time{min-width:38px}.bt-hold-countdown.is-compact .bt-hold-time>strong{font-size:24px!important}.bt-hold-countdown.is-compact .bt-hold-time>small{font-size:9px!important}.bt-hold-countdown.is-compact .bt-hold-copy>b{font-size:11px!important}.bt-hold-countdown.is-compact .bt-hold-copy>small{font-size:10px!important}
 @media(max-width:360px){.bt-hold-countdown{gap:8px;padding:10px}.bt-hold-time{min-width:53px}.bt-hold-time>strong{font-size:34px!important}.bt-hold-countdown.is-compact{grid-template-columns:1fr;gap:4px}.bt-hold-countdown.is-compact .bt-hold-time{flex-direction:row;gap:5px;justify-content:flex-start}}
+
+/* Private summary sync setup, separate from the local tracker and backup. */
+.bt-private-sync-sheet{z-index:1100}.bt-sync-content{display:grid;gap:12px;line-height:1.5;color:#c6cbd5;font-size:13px}
+.bt-sync-content>strong{padding:10px 12px;background:#183832;border:1px solid #3a7567;border-radius:12px;color:#c0f1e1;overflow-wrap:anywhere}
+.bt-sync-content p{margin:0}.bt-sync-content form,#bt-sync-controls{display:grid;gap:12px}.bt-sync-content label{display:grid;gap:5px;color:#e5e9ee;font-weight:650}
+.bt-sync-content input:not([type=checkbox]){box-sizing:border-box;width:100%;padding:12px;min-height:44px;background:#171b26;color:#eef0f5;border:1px solid #465260;border-radius:10px;font-size:16px}
+.bt-sync-content .bt-sync-consent{display:flex;gap:10px;align-items:center;font-weight:500}.bt-sync-consent input{width:20px;height:20px;flex:0 0 20px;accent-color:#5be3b0}
+.bt-sync-content button{min-height:44px;width:100%;white-space:normal}.bt-sync-content button:disabled{opacity:.55}
