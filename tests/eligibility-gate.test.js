@@ -205,3 +205,13 @@ for(const wording of ['The offer is limited to one $300 Welcome Bonus per member
 for(const wording of ['The offer is limited to one $300 Welcome Bonus per member per calendar year.','The offer is limited to one $300 Welcome Bonus per member every 24 months.','The offer is limited to one checking account per member.']){
  assert(!G.validate({churnable:false,churnability:'not-repeatable',eligibilityEvidenceText:wording,eligibilityEvidenceSource:'official-promotion-terms',tcSourceRaw:wording}).ok,'A recurring or non-bonus cap was treated as one-time');
 }
+
+// Synthetic cash-incentive wording: explicitly payment-anchored, not opening-based.
+const incentiveQuote='New customers may not be eligible for another cash incentive until 24 months have passed since the most recent payment.';
+const incentiveEntry={churnable:true,tcSourceRaw:'Not eligible if you closed a personal checking account within the last 12 months. '+incentiveQuote,closed:'2027-05-01',bonusRecd:'2027-04-12',eligibilityRules:[{id:'close-12',basis:'account-closed',periodValue:12,periodUnit:'months',scope:'personal-checking',evidenceText:'Not eligible if you closed a personal checking account within the last 12 months.',evidenceSource:'official-promotion-terms'},{id:'incentive-24',basis:'bonus-received',periodValue:24,periodUnit:'months',scope:'all deposit relationships; discretionary',evidenceText:incentiveQuote,evidenceSource:'official-promotion-terms'}]};
+assert(G.validate(incentiveEntry).ok,'Explicit cash incentive lookback should verify');
+assert(G.safeEligibilityDate(incentiveEntry,addD,addM)==='2029-04-14','Most recent payment must control conservative review');
+assert(!G.validate({...incentiveEntry,eligibilityRules:[incentiveEntry.eligibilityRules[0]]}).ok,'Missing payment lookback passed');
+assert(!G.validate({...incentiveEntry,eligibilityRules:[incentiveEntry.eligibilityRules[0],{...incentiveEntry.eligibilityRules[1],basis:'account-opened'}]}).ok,'Payment lookback accepted wrong anchor');
+assert(!G.validate({...incentiveEntry,eligibilityRules:[incentiveEntry.eligibilityRules[0],{...incentiveEntry.eligibilityRules[1],periodValue:12}]}).ok,'Payment lookback accepted wrong duration');
+assert(G.safeEligibilityDate({...incentiveEntry,bonusRecd:''},addD,addM)==='','Unreceived payment must not manufacture review date');

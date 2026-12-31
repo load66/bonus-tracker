@@ -6,6 +6,8 @@ Public-safe fields only: versions, commit hashes, PR links, sanitized issue titl
 
 ## Handoff
 
+- v3.8.57: exact payout and incentive-payment clocks; per-account confirmed fee-period countdowns, urgent review and scoped fee-waiver display. New cycle clears dates; no inferred waiver or storage migration. Require full Chromium/WebKit, visual review and live verification.
+
 - v3.8.56: discovery search and evidence filters, exact open-product recommendation separation and independent business/consumer context, private on-device research handoff and canonical public catalog link. Full units, Chromium/WebKit and manual visual review required before release.
 
 - v3.8.55: staged final requirement check, explicit actual completion review, cancellation without persistence, independent optional tasks. Require full unit/browser and manual visual review before release.

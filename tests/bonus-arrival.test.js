@@ -204,3 +204,10 @@ assert.equal(rules.bonusBalancePeriods(depositOffer,'2026-11-25')[0].end,'2027-0
 assert.equal(sandbox.depositProgress(depositOffer).confirmedCents,0);
 fundingRow.voidedAt='2026-11-25';
 assert.equal(rules.bonusBalancePeriods(depositOffer,'2026-11-25')[0].end,'');
+
+// Synthetic offer wording with exact payout trigger; no named institution or account data.
+for (const quote of ['The reward will be paid within 14 days of meeting the promotion requirements stated above.', 'Your bonus will be paid within 14 days after you meet all bonus requirements.', 'Your reward is paid within 14 days after completing the offer requirements.']) {
+  assert.deepEqual(rules.payoutWindowFromText(quote),{basis:'reqmet',unit:'calendar-days',min:0,max:14});
+}
+assert.equal(rules.payoutWindowFromText('Your bonus will be paid within 14 days after you meet all bonus requirements or after account opening.'),null,'Conflicting anchor must remain unresolved');
+assert.equal(rules.payoutWindowFromText('Your bonus will be paid within 14 days after making a deposit.'),null,'Unverified event must remain unresolved');
