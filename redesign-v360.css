@@ -1534,3 +1534,7 @@ body:has(.bt3652-add-dock) .app>.undo-bar{margin-bottom:0}
 
 /* Confirmed fee-period countdown, responsive and scoped per account. */
 .bt-fee-cycle{margin-top:12px;display:grid;gap:8px}.bt-fee-cycle-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(112px,auto);gap:8px;align-items:center;padding:9px;border:1px solid #3f4d5c;border-radius:10px}.bt-fee-cycle-row.is-due{border-color:#be813c;background:#382b1b}.bt-fee-cycle-copy{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}.bt-fee-cycle-copy span{font-size:12px;color:#ffd294}.bt-fee-cycle-row label{display:grid;font-size:11px;gap:3px;min-width:0;color:#b7c2d1}.bt-fee-cycle-row input{width:100%;min-width:0;box-sizing:border-box;font-size:12px;padding:5px;color:inherit;background:transparent;border:1px solid #637388;border-radius:6px;color-scheme:dark}.bt-fee-cycle-alert{margin-bottom:10px}.bt-fee-cycle-alert .bt360-list-row{width:100%;text-align:left}.bt-fee-cycle-alert strong{color:#ffd294;white-space:nowrap}@media(max-width:350px){.bt-fee-cycle-row{grid-template-columns:1fr}}
+
+/* Current offer dates: compact, distinct from saved history. */
+.bt-adaptive-churn .bt3682-plan-copy small:first-of-type,.bt-adaptive-detail b{color:#60dfb0;font-weight:700}
+.bt-adaptive-churn .bt3682-plan-copy{min-width:0;overflow-wrap:anywhere}

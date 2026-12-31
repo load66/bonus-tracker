@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "records": [
+    {
+      "bank": "wells fargo",
+      "audience": "personal",
+      "product": "checking",
+      "reward": 325,
+      "expiresAt": "2027-01-13",
+      "offerTitle": "Wells Fargo $325 Checking Bonus (Nationwide) – Ends 1/13/27",
+      "offerUrl": "https://www.hustlermoneyblog.com/wells-fargo-checking-bonus/",
+      "officialUrl": "https://accountoffers.wellsfargo.com/checkingoffer/",
+      "reviewedHash": "5d19e2e5102fb6f52171c3c108aa1db56dc3ebd4f4a3e4b1b2d1b5b381d135b1",
+      "observedHash": "5d19e2e5102fb6f52171c3c108aa1db56dc3ebd4f4a3e4b1b2d1b5b381d135b1",
+      "reviewedAt": "2026-12-31T09:43:56.239494+00:00",
+      "checkedAt": "2026-12-31T09:46:38.161822+00:00",
+      "status": "verified",
+      "access": "public",
+      "scopeReviewed": true,
+      "currentCustomerScope": {
+        "audiences": [
+          "personal"
+        ],
+        "products": [
+          "checking"
+        ]
+      },
+      "rules": [
+        {
+          "basis": "bonus-received",
+          "periodValue": 12,
+          "periodUnit": "months",
+          "audiences": [
+            "personal"
+          ],
+          "products": [
+            "checking"
+          ],
+          "evidence": "Offer is not available to customers that received a bonus for a Wells Fargo consumer checking account within the past 12 months"
+        }
+      ],
+      "otherEligibility": "Primary new consumer checking owner; excludes employees, W-8 customers and Private Bank accounts; subject to approval, one bonus per customer/account and anti-abuse restrictions. Verify individual and geographic eligibility."
+    }
+  ]
+}

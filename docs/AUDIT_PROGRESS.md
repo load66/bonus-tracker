@@ -6,6 +6,8 @@ Public-safe fields only: versions, commit hashes, PR links, sanitized issue titl
 
 ## Handoff
 
+- v3.8.58: explicitly reviewed public current-offer policy catalog and scheduled unchanged-source verification. Offer-specific earlier/later review projections use actual saved cycle events and do not mutate original history; stale, changed, incomplete or ambiguous evidence fails closed. Compact Tracker/Archive alerts and source link. Require full CI, settled Chromium/WebKit visual review and Pages verification.
+
 - v3.8.57: exact payout and incentive-payment clocks; per-account confirmed fee-period countdowns, urgent review and scoped fee-waiver display. New cycle clears dates; no inferred waiver or storage migration. Require full Chromium/WebKit, visual review and live verification.
 
 - v3.8.56: discovery search and evidence filters, exact open-product recommendation separation and independent business/consumer context, private on-device research handoff and canonical public catalog link. Full units, Chromium/WebKit and manual visual review required before release.
