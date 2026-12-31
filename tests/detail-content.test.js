@@ -285,8 +285,8 @@ const estimatedList=sandbox.BT360.archive([estimatedPast]);
 assert.match(estimatedList,/<strong>0<\/strong><small>Review offer<\/small>/,'A completed recorded waiting period must be ready for current-offer review');
 
 /* v3.8.14: direct account details retain recorded-date countdowns. */
-assert.match(require('node:fs').readFileSync('app.js','utf8'),/const APP_VERSION='3\.8\.56';/,'The on-screen app version reflects this release');
-assert.match(require('node:fs').readFileSync('index.html','utf8'),/app\.js\?v=3\.8\.56/,'The version label is refreshed on clients');
+assert.match(require('node:fs').readFileSync('app.js','utf8'),/const APP_VERSION='3\.8\.57';/,'The on-screen app version reflects this release');
+assert.match(require('node:fs').readFileSync('index.html','utf8'),/app\.js\?v=3\.8\.57/,'The version label is refreshed on clients');
 const archiveFutureDate='2030-01-01';
 const recordedFuture=sandbox.BT360.archiveCountdown({eligible:archiveFutureDate,recorded:true});
 assert(recordedFuture&&recordedFuture.days>0&&recordedFuture.caption==='days left','A recorded future date must show its countdown');
@@ -748,4 +748,31 @@ console.log('Bank logo and attention hierarchy regression passed');
  assert.match(old,/Checking monthly fee<\/span><b>\$0/);assert.match(old,/Share Savings: \$5\/month/);
  const noCompanion=sandbox.BT360.detailPanels({...legacy,monthlyFeeYNText:'$0'});
  assert.match(noCompanion,/<span>Monthly fee<\/span><b>\$0/);
+}
+
+// Fee countdowns are date-only, per account, and never infer a waiver.
+{
+ const {sandbox,storage}=require('./full-app-smoke.test.js');
+ const entry=fixture();entry.id='SYN-FEE-CYCLE';entry.opened='2026-01-31';
+ const view=(e,t)=>JSON.parse(JSON.stringify(sandbox.BT360.feeCycleRows(e,t)));
+ assert.deepEqual(view(entry,'2026-02-22').map(r=>[r.key,r.end,r.days]),[['share','',null]]);
+ entry.feeCycleDates={share:'2026-02-28'};const before=JSON.stringify(entry);
+ assert.deepEqual(view(entry,'2026-02-22').map(r=>[r.days,r.status]),[[6,'6 days until fee-period end']]);
+ assert.equal(view(entry,'2026-03-01')[0].status,'Period ended · confirm next date');
+ assert.equal(view(entry,'2026-02-28')[0].status,'Fee-period end today');
+ assert.equal(view({...entry,closed:'2026-02-22'},'2026-02-22').length,0);
+ assert.equal(view({...entry,bonusRecd:'2026-02-22'},'2026-02-22')[0].days,6,'Fee risk survives payout');
+ assert.equal(view({...entry,feeCycleDates:{share:'2026-02-30'}},'2026-02-22')[0].end,'');
+ assert.equal(JSON.stringify(entry),before);
+ const primary=entry.financialRules.accounts[0];primary.fee={amount:12,currency:'USD',frequency:'monthly',waiver:null,evidence:{source:'fee-schedule',quote:'Checking monthly maintenance fee is $12.'}};entry.feeScheduleRaw+=' '+primary.fee.evidence.quote;
+ entry.feeCycleDates.checking='2026-03-03';
+ assert.deepEqual(view(entry,'2026-02-22').map(r=>[r.key,r.days]),[['checking',9],['share',6]]);
+ const vm=require('node:vm');sandbox.__feeCycleTest=entry;vm.runInContext('entries=[__feeCycleTest];sv(SK,entries)',sandbox);
+ assert(sandbox.BT360.saveFeeCycleDate(entry.id,'checking','2027-01-31'));
+ const stored=JSON.parse(storage.get('bt_e_v4'))[0];assert.equal(stored.feeCycleDates.checking,'2027-01-31');assert.equal(stored.feeCycleDates.share,'2026-02-28');assert(!stored.monthlyFeeChecked&&!stored.reqMet&&!stored.bonusRecd);
+ assert.equal(sandbox.BT360.saveFeeCycleDate(entry.id,'share','2027-02-30'),false);
+ assert.equal(JSON.parse(storage.get('bt_e_v4'))[0].feeCycleDates.share,'2026-02-28');
+ assert(vm.runInContext('JSON.stringify(buildPortableBackupPayload())',sandbox).includes('2027-01-31'));
+ sandbox.__feeCycleExisting=stored;assert.deepEqual(JSON.parse(JSON.stringify(vm.runInContext('normalizeNewCycleData({bank:__feeCycleExisting.bank,opened:"2027-03-01"},__feeCycleExisting).feeCycleDates',sandbox))),{});
+ console.log('Fee countdown dates, scoping, storage, backup and fresh cycle passed');
 }

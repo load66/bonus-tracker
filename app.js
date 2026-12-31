@@ -1,7 +1,7 @@
 /* Version 3.5.2: retired Finance, preserved canonical BonusTracker. */
 const SK='bt_e_v4',TK='bt_t_v4',DD_KEY='bt_dd_methods',REQ_KEY='bt_bank_reqs',BK_KEY='bt_last_backup',PHONE_KEY='bt_phone_book_v1',DP_USER_KEY='bt_user_datapoints_v1',COMMUNITY_DP_KEY='bt_community_datapoints_v1',COMMUNITY_DP_SEED_KEY='bt_community_datapoints_seed_v2',PROFILE_EVT_KEY='bt_profile_events_v1';
 
-const APP_VERSION='3.8.56';
+const APP_VERSION='3.8.57';
 // Remove only obsolete Finance UI preferences; never clear Tracker or backups.
 try{localStorage.removeItem('bt_finance_hide_v2');localStorage.removeItem('bt_finance_tx_filter')}catch{}
 try{window.BT_APP_VERSION=APP_VERSION}catch{}
@@ -6414,6 +6414,8 @@ function normalizeNewCycleData(d,existing){
   const rawBuffer=d.closeBufferDays??existing.closeBufferDays;const parsedBuffer=parseInt(rawBuffer,10);next.closeBufferDays=Number.isFinite(parsedBuffer)&&parsedBuffer>=0?parsedBuffer:BUFFER_DAYS;
   next.closeRuleText=d.closeRuleText||existing.closeRuleText||'';
   next.monthlyFeeChecked=!!d.monthlyFeeChecked;
+  // A new account cycle cannot inherit the old fee-period date.
+  next.feeCycleDates={};
   next.phoneNum=d.phoneNum||existing.phoneNum||'';
   next.notes=d.notes||'';
   next.checklist=[];

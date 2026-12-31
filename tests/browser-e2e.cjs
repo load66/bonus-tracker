@@ -2358,6 +2358,22 @@ async function exercise(name,engine,url){
       return {parsed:!!parsed.financialRules,valid:valid.ok,retained:JSON.stringify(projected.financialRules)===JSON.stringify(source.financialRules)&&projected.feeScheduleRaw===source.feeScheduleRaw,scoped:facts.some(f=>f.id==='financialrules'&&f.text.includes('Share Savings'))&&!facts.some(f=>f.id==='feeamount'),blocked:closeReadiness(broken).cls==='danger'&&BTBonusAI.guidanceFor(broken,'Can I close?').verdict==='Needs verification',unchanged:before===localStorage.getItem('bt_e_v4')};
     },require('./fixtures/financial-rules.cjs').fixture());
     for(const [key,value] of Object.entries(structuredProbe))check('structured v3 browser '+key,value);
+    const phraseProbe=await page.evaluate(source=>{
+      const before=localStorage.getItem('bt_e_v4');
+      const prior=source.financialRules.payout.evidence.quote;
+      const payout='The reward will be paid within 14 days of meeting the promotion requirements stated above.';
+      const incentive='New customers may not be eligible for another cash incentive until 24 months have passed since the most recent payment.';
+      source.tcSourceRaw=source.tcSourceRaw.replace(prior,payout)+' '+incentive;
+      source.payoutTimingText=payout;
+      source.financialRules.version=3;
+      source.financialRules.payout={text:payout,evidence:{source:'promotion',quote:payout},timing:{basis:'reqmet',unit:'calendar-days',value:14},window:{basis:'reqmet',unit:'calendar-days',min:0,max:14}};
+      source.eligibilityRules.push({id:'incentive-24m',basis:'bonus-received',periodValue:24,periodUnit:'months',scope:'all deposit relationships; discretionary',evidenceText:incentive,evidenceSource:'official-promotion-terms'});
+      btStageEntryPayload({kind:'BonusTrackerEntry',schemaVersion:3,verification:{promoSourceUrl:source.promoSourceUrl,feeScheduleSourceUrl:source.feeScheduleSourceUrl,termsVerifiedAt:source.termsVerifiedAt},entry:source});
+      const projected=collectModalEntryData(),arrival=BTFinancialRules.arrivalRule(projected);
+      return {valid:BTFinancialRules.validate(projected).ok,period:arrival?.max===14&&arrival?.basis==='reqmet',eligibility:BTEligibilityGate.validate(projected).ok&&projected.eligibilityRules.length===2,exactQuote:projected.tcSourceRaw===source.tcSourceRaw,unchanged:before===localStorage.getItem('bt_e_v4')};
+    },require('./fixtures/financial-rules.cjs').fixture());
+    for(const [key,value] of Object.entries(phraseProbe))check('source phrase browser '+key,value);
+
     const reviewProbe=await page.evaluate(source=>{
       const before=localStorage.getItem('bt_e_v4');
       btStageEntryPayload({kind:'BonusTrackerEntry',schemaVersion:3,verification:{promoSourceUrl:source.promoSourceUrl,feeScheduleSourceUrl:source.feeScheduleSourceUrl,termsVerifiedAt:source.termsVerifiedAt},entry:source});
@@ -2408,6 +2424,14 @@ async function exercise(name,engine,url){
     const fullSummary=await fs.readFile(await fullSummaryFile.path(),'utf8');
     check('complete download includes original promotion and fee text',fullSummary.includes(linkSource.tcSourceRaw)&&fullSummary.includes(linkSource.feeScheduleRaw));
     await linkReceipt.getByRole('button',{name:'Done',exact:true}).click();
+    const feeEntry=await page.evaluate(source=>{const e=entries.find(e=>e.bank===source.bank);openAccountFromActionCenter(e.id);return {id:e.id,end:addD(td(),5)}},linkSource);
+    const feeInput=page.locator('input[aria-label="Fee period end for Share Savings"]');
+    await feeInput.fill(feeEntry.end);await feeInput.dispatchEvent('change');
+    await page.waitForFunction(({id,end})=>entries.find(e=>e.id===id)?.feeCycleDates?.share===end,feeEntry);
+    check('actual fee-date input persists without confirming fee waiver or requirements',await page.evaluate(({id,end})=>{const e=JSON.parse(localStorage.getItem('bt_e_v4')).find(e=>e.id===id);return e.feeCycleDates.share===end&&!e.monthlyFeeChecked&&!e.reqMet&&!e.bonusRecd},feeEntry));
+    check('fee countdown visible for companion',await page.locator('.bt-fee-cycle').innerText().then(v=>v.includes('5 days until fee-period end')));
+    for(const width of [320,375,390,430,1024]){await page.setViewportSize({width,height:844});check('fee countdown fits '+width,await page.locator('.bt-fee-cycle').evaluate(n=>n.scrollWidth<=n.clientWidth+1));if(width===390)await page.screenshot({path:path.join(output,name+'-fee-countdown-390.png')});}
+    await page.setViewportSize({width:390,height:844});
     const linkSaved=await page.evaluate(()=>localStorage.getItem('bt_e_v4'));
     await page.evaluate(hash=>location.hash=hash,linkHash);
     await linkReview.waitFor();

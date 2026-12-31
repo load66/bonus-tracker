@@ -112,6 +112,8 @@
     if(basis==='bonus-offer-received')return /\breceiv(?:e|ed|ing)\b[^.;]{0,120}\bbonus\s+offers?\b|\bbonus\s+offers?\b[^.;]{0,120}\breceiv(?:e|ed|ing)\b/i.test(t);
     if(basis==='bonus-received'){
       if(/\bbonus\s+offers?\b/i.test(t))return false;
+      // A discretionary cash incentive lookback with an explicit most-recent-payment clock is a conservative review date, never automatic eligibility.
+      if(/\b(?:cash incentive|account-related gift incentive)\b/i.test(t)&&/\b(?:since|after|from) (?:the )?(?:most recent|last|previous) (?:payment|payout)\b/i.test(t))return true;
       if(basisContext(t,'offer-enrollment')&&/\bonly\s+one\b[^.;]{0,180}\bbonus\b[^.;]{0,100}\bevery\b/i.test(t))return false;
       return /(?:receiv(?:e|ed|ing)|paid|payment|payout|earn(?:ed|ing)?)\b[^.;]{0,100}\bbonus\b|\bbonus\b[^.;]{0,100}\b(?:receiv(?:e|ed|ing)|paid|payment|payout|earn(?:ed|ing)?)\b/i.test(t);
     }
@@ -156,7 +158,7 @@
         bases.forEach(basis=>{
           if(!basisContext(clause,basis))return;
           extractDurations(clause).forEach(period=>{
-            const timedLookback=/past|previous|preceding|prior|previously|last\s+\d|within|every\b|from\s+the\s+last/i.test(clause);
+            const timedLookback=/past|previous|preceding|prior|previously|last\s+\d|within|every\b|from\s+the\s+last/i.test(clause)||basis==='bonus-received'&&/\b(?:cash incentive|account-related gift incentive)\b/i.test(clause)&&/\b(?:since|after|from) (?:the )?(?:most recent|last|previous) (?:payment|payout)\b/i.test(clause);
             if(!timedLookback)return;
             const condition=inferConditionForDuration(clause,basis,period);
             const key=basis+'|'+period.value+'|'+period.unit+'|'+(condition?.type||'always');

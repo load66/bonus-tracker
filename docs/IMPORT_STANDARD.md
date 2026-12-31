@@ -185,3 +185,11 @@ Partial payments are exact actual posting-date/amount receipts inside the existi
 ### Multiple deposits and aggregate thresholds
 
 Preserve the exact selected offer's required deposit count separately from its aggregate amount, per-deposit minimum, recurrence, qualifying source, and applicable deadline. A count plus a combined amount means both conditions matter; two or more deposits are not interchangeable with one deposit of the entire total. Requirement labels and attention guidance must retain material count and amount together, showing minimum wording only where supported by exact terms. Retain complete source wording and independently review user-confirmed dated deposit records; neither the ledger nor a checked task alone establishes actual bonus qualification. An incomplete local ledger prompts review, not automatic denial of independently bank-confirmed facts. This applies generically to every saved structured offer.
+
+
+## Explicit promotion completion and discretionary incentive lookbacks (v3.8.57)
+A payout interval tied to meeting/completing expressly named promotion, offer or bonus requirements uses the confirmed all-requirements-met date, not the first deposit or opening date. An exact cash-incentive lookback expressly measured since the most recent payment supports a conservative bonus-received review clock. Preserve discretionary wording, its cross-relationship scope, any independent closure lookback and original quote. The review date is not an eligibility guarantee; confirm the latest applicable incentive payment across relationships and current bank policy before applying again.
+
+
+## Fee-period countdowns (v3.8.57)
+Store confirmed fee-period end dates on the current record in the app's fee card, not in a generated offer import. A monthly maintenance fee does not prove a 30-day fee period. Enter the bank-confirmed date for each relevant account; unknown periods remain unset, elapsed periods require the next confirmed date, and fee-period countdowns never attest to a waiver or bonus qualification. New bonus cycles do not copy these dates.

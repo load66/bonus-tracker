@@ -359,7 +359,7 @@ function home(rows,year,metrics){
  if(!window.BTICloudBackup?.isManualBackup?.()&&!usageData&&!usageLoading&&window.BTBonusAuth?.connected?.())setTimeout(()=>refreshUsage(),0);
  window.BTBankBonusFeed?.ensureAutomaticChurnScan?.();
  const reviews=scopedOfferReviews(rows);
- return segments()+usageBanner()+urgentReviewPanel(rows,'tracker')+hero(rows,year,metrics)+recordReviewPanel(rows)+stages(rows)+tasks(rows)+eligibleSoon(rows,reviews);
+ return segments()+usageBanner()+urgentReviewPanel(rows,'tracker')+hero(rows,year,metrics)+recordReviewPanel(rows)+feeCycleAlerts(rows)+stages(rows)+tasks(rows)+eligibleSoon(rows,reviews);
 }
 // Read-only, bank-independent projection. Never infer a waiver from bonus progress.
 function inactiveFeePresentation(a){
@@ -421,11 +421,54 @@ function accountFeeWarnings(e){
  }
  return rows;
 }
+// Actual bank-provided fee-period end dates, scoped to the current account cycle.
+// No automatic 30-day assumptions, no qualification or fee-waiver side effects.
+function feeCycleRows(e,today=td()){
+ if(!e||e.closed||!archiveDateValid(e.opened)||e.opened>today)return [];
+ let accounts=[];
+ if(e.financialRules){
+  if(!window.BTFinancialRules?.validate?.(e)?.ok)return [];
+  accounts=(e.financialRules.accounts||[]).filter(a=>(a.role==='primary'||a.required===true)&&a.fee?.amount>0&&['monthly','statement-cycle'].includes(a.fee.frequency)&&!inactiveFeePresentation(a)).map(a=>({key:a.id,label:a.label,amount:a.fee.amount}));
+ }else{
+  const fees=feeSnapshot(e),charge=fees.monthlyKnown?Number(String(fees.monthly).replace(/[$,\s]/g,'')):0;
+  if(charge>0&&!fees.companions.length&&(/^(monthly|statement-cycle)$/i.test(e.monthlyFeeFrequency||'')||/\bmonthly\b|\/month|per month|per statement/i.test(String(e.monthlyFeeAmountText||'')+' '+String(e.monthlyFeeYNText||''))))accounts=[{key:'legacy-primary',label:'Checking',amount:charge}];
+ }
+ return accounts.filter(a=>/^[a-z0-9_-]{1,40}$/.test(a.key)).map(a=>{
+  const saved=e.feeCycleDates?.[a.key];
+  const end=archiveDateValid(saved)&&saved>=e.opened?saved:'';
+  const days=end?dB(today,end):null;
+  const status=days===null?'Set confirmed fee-period end':days<0?'Period ended · confirm next date':days===0?'Fee-period end today':days+' '+(days===1?'day':'days')+' until fee-period end';
+  return {...a,end,days,status};
+ });
+}
+function saveFeeCycleDate(id,key,value){
+ const entry=entries.find(e=>e.id===id),row=feeCycleRows(entry).find(r=>r.key===key);
+ if(!row||value&&(!archiveDateValid(value)||value<entry.opened)){window.btNotify?.('Enter the actual statement or fee-period end date after opening.',{tone:'warning'});return false;}
+ const map={...(entry.feeCycleDates||{})};
+ if(value)map[key]=value;else delete map[key];
+ if(row.end===value)return true;
+ const previous=entries;
+ const next=entries.map(e=>e.id===id?{...e,feeCycleDates:map}:e);
+ try{if(!sv(SK,next))return false;entries=next;R();return true}catch{entries=previous;R();return false;}
+}
+function feeCyclePanel(e){
+ const rows=feeCycleRows(e);if(!rows.length)return '';
+ return '<div class="bt-fee-cycle" aria-label="Fee countdown">'+rows.map(r=>{
+  const risk=r.days!==null&&r.days<=7;
+  return '<div class="bt-fee-cycle-row'+(risk?' is-due':'')+'"><div class="bt-fee-cycle-copy"><b>'+safe(r.label+' · '+amount(r.amount))+'</b><span>'+safe(r.status)+'</span></div><label>Actual period ends<input type="date" min="'+safe(e.opened)+'" value="'+safe(r.end)+'" aria-label="Fee period end for '+safe(r.label)+'" onchange="BT360.saveFeeCycleDate('+arg(e.id)+','+arg(r.key)+',this.value)"></label></div>';
+ }).join('')+'<small class="bt3810-muted">Use the bank’s confirmed statement or fee-period end date. Recheck it each cycle; a countdown is not proof of a waiver.</small></div>';
+}
+function feeCycleAlerts(rows){
+ const due=rows.filter(scope).flatMap(e=>feeCycleRows(e).filter(r=>r.days!==null&&r.days<=7).map(r=>({...r,entry:e}))).sort((a,b)=>a.days-b.days);
+ if(!due.length)return '';
+ return '<section class="bt3810-card bt-fee-cycle-alert" aria-label="Upcoming account fee reviews"><div class="bt3810-heading"><h3>Fee review due</h3><span>'+due.length+'</span></div>'+due.map(r=>'<button type="button" class="bt360-list-row" onclick="openAccountFromActionCenter('+arg(r.entry.id)+')"><span class="bt360-grow"><b>'+safe(r.entry.bank+' · '+r.label)+'</b><small>'+safe(r.status)+'</small></span><strong>'+safe(amount(r.amount))+'</strong></button>').join('')+'</section>';
+}
 function monthlyFeeBadge(e){
  if(!e||e.closed)return '';
  const labels=accountFeeWarnings(e).filter(row=>!/^share savings\b/i.test(row.label)&&!/^share savings\b/i.test(row.detail));
- if(!labels.length)return '';
- return '<span class="bt-account-fee-badges" style="display:flex;flex-wrap:wrap;gap:5px;grid-column:1/-1;justify-self:start;min-width:0;max-width:100%;margin-top:6px;">'+labels.map(x=>
+ const countdowns=feeCycleRows(e).filter(r=>r.end).map(r=>({label:r.status,detail:r.label+' · '+amount(r.amount)+' · confirmed period end '+date(r.end)}));
+ if(!labels.length&&!countdowns.length)return '';
+ return '<span class="bt-account-fee-badges" style="display:flex;flex-wrap:wrap;gap:5px;grid-column:1/-1;justify-self:start;min-width:0;max-width:100%;margin-top:6px;">'+[...labels,...countdowns].map(x=>
   '<span class="bt-monthly-fee-badge" title="'+safe(x.detail)+'" aria-label="'+safe(x.label+'. '+x.detail)+'" style="display:inline-flex;align-items:center;flex:0 0 auto;width:fit-content;max-width:100%;box-sizing:border-box;padding:3px 7px;border:1px solid #826035;border-radius:999px;background:#332515;color:#ffd294;font-size:11px;font-weight:700;line-height:1.35;white-space:normal;overflow-wrap:normal;word-break:normal;text-align:left;">'+safe(x.label)+'</span>'
  ).join('')+'</span>';
 }
@@ -897,7 +940,7 @@ function waiverCondition(c){
   let type=/average/i.test(c.metric||'')?'average balance':/beginning/i.test(c.metric||'')?'balance at the start of each day':'daily balance';
   return (money||'Required')+' '+type;
  }
- if(c?.kind==='relationship')return 'linked checking';
+ if(c?.kind==='relationship')return money?(raw||money+' relationship balance'):(/linked checking/i.test(raw)?'linked checking':raw||'Relationship condition');
  if(c?.kind==='transactions')return (c.count||'Qualifying')+' transactions';
  return raw.replace(/^(?:maintain|receive|keep|have|make)\s+/i,'').replace(/[.]$/,'')||'Other condition';
 }
@@ -1292,7 +1335,7 @@ function simpleFees(e){
  return '<section class="bt3810-card bt3810-fees"><h3>Fees</h3><div class="bt3810-pair"><span>'+safe(feeLabel)+'</span><b>'+safe(fees.monthlyKnown?fees.monthly:'Not confirmed')+'</b></div>'
   +(fees.monthly!=='$0'&&fees.summary&&fees.summary!=='Waiver conditions not confirmed'?'<p class="bt3810-fee-note">Avoid fee: '+safe(fees.summary)+'</p>':'')
   +notes.map(text=>'<p class="bt3810-fee-note">'+safe(text)+'</p>').join('')
-  +'</section>';
+  +feeCyclePanel(e)+'</section>';
 }
 function simpleNextCycle(e){
  if(!e.closed)return '';
@@ -1748,6 +1791,6 @@ function restoreNavigationView(view,detail){
  window.bt360ArchiveDetailId=tab==='archive'?detail:null;
  notificationPanelOpen=false;
 }
-window.BT360={automaticCheckValid,commitAutomaticCheck,accountSectionIsOpen,recordReviewPanel,reviewRecordAccount,setRecordReviewOpen,navigationView,restoreNavigationView,closureCosts,focusBalanceCountdown,inactiveFeePresentation,dashboardStage,dashboardTaskTitle,attentionDateNote,accountFeeWarnings,monthlyFeeBadge,requirementProgress,attentionCardProgress,toggleRequirement,requirementRecord,sourceEvidenceStatus,sourceEvidencePanel,dashboardQueueFor,toggleAttention,toggleAccountList,openAccountSearch,closeAccountSearch,get selectedAttentionId(){return selectedAttentionId},get accountListOpen(){return accountListOpen},setAccountSectionOpen,revealAccountSection,cloudStatusText,accountDates,accountSaveStatus,infoRow,feeSnapshot,closeCheckPresentation,get audience(){return audience},get selectedStage(){return selectedStage},get archivePane(){return archivePane},get notificationsOpen(){return notificationPanelOpen},scope,accountAudience,kindTag,segments,setAudience,setStage,heroMonthData,toggleHeroMonth,closeHeroMonth,clearHeroMonth,openHeroBonus,compactRow,primaryAction,openNextTask,showHold,showEligibility,resetStage,stages,hero,home,tasks,eligibleSoon,eligibleInfo,upcomingReminders,churnReviewPlan,churnReviewMarkup,detailHead,detailPanels,detailFooter,openRuleEditor,openActivity,closeActivity,setReadyExtrasOpen,requirementRows,timerRows,feeDetail,back,archive,archiveCountdown,goArchive,showTerms,openArchived,openOfferArchive,setArchiveToolsOpen,viewOffers,settings,openSettings,closeSettings,setNotice,openPhonebook,closePhonebook,openPhoneForClose,refreshUsage,setHostingAmount,hostSettings,usageCard,backUpNow,cloudSettingsCard,notifications,openNotifications,closeNotifications,openNotification};
+window.BT360={feeCycleRows,saveFeeCycleDate,feeCyclePanel,feeCycleAlerts,automaticCheckValid,commitAutomaticCheck,accountSectionIsOpen,recordReviewPanel,reviewRecordAccount,setRecordReviewOpen,navigationView,restoreNavigationView,closureCosts,focusBalanceCountdown,inactiveFeePresentation,dashboardStage,dashboardTaskTitle,attentionDateNote,accountFeeWarnings,monthlyFeeBadge,requirementProgress,attentionCardProgress,toggleRequirement,requirementRecord,sourceEvidenceStatus,sourceEvidencePanel,dashboardQueueFor,toggleAttention,toggleAccountList,openAccountSearch,closeAccountSearch,get selectedAttentionId(){return selectedAttentionId},get accountListOpen(){return accountListOpen},setAccountSectionOpen,revealAccountSection,cloudStatusText,accountDates,accountSaveStatus,infoRow,feeSnapshot,closeCheckPresentation,get audience(){return audience},get selectedStage(){return selectedStage},get archivePane(){return archivePane},get notificationsOpen(){return notificationPanelOpen},scope,accountAudience,kindTag,segments,setAudience,setStage,heroMonthData,toggleHeroMonth,closeHeroMonth,clearHeroMonth,openHeroBonus,compactRow,primaryAction,openNextTask,showHold,showEligibility,resetStage,stages,hero,home,tasks,eligibleSoon,eligibleInfo,upcomingReminders,churnReviewPlan,churnReviewMarkup,detailHead,detailPanels,detailFooter,openRuleEditor,openActivity,closeActivity,setReadyExtrasOpen,requirementRows,timerRows,feeDetail,back,archive,archiveCountdown,goArchive,showTerms,openArchived,openOfferArchive,setArchiveToolsOpen,viewOffers,settings,openSettings,closeSettings,setNotice,openPhonebook,closePhonebook,openPhoneForClose,refreshUsage,setHostingAmount,hostSettings,usageCard,backUpNow,cloudSettingsCard,notifications,openNotifications,closeNotifications,openNotification};
 if(typeof R==='function')R();
 })();

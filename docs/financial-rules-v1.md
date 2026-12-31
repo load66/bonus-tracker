@@ -181,3 +181,7 @@ The versioned one-tap transport uses unchanged schema 3 and this contract. It va
 ## Actual stage confirmations (v3.8.48)
 
 The importer still accepts the existing schema-3 offer terms, not runtime payment history. Actual partial/final payment evidence belongs to the tracked cycle, with exact recorded cents/date and explicit completion; it does not modify the selected financialRules bonus tier or generate a new rule. The qualification confirmation refers only to applicable selected-reward conditions. Exceptions preserve truthful actual dates with a reason and unresolved stage review; they do not establish missing dates or bank eligibility. Retention/closure continues using the canonical engine, without service-fee-only holding rules. Portable backup preserves payment components and correction history in the existing account and archive keys.
+
+
+## Exact promotion completion wording (v3.8.57)
+The existing reqmet anchor also recognizes explicitly stated completion of promotion, offer or bonus requirements; amounts and intervals still require exact source evidence. No new schema, anchors or automatic milestone inference. Refuse ambiguous multiple anchors. A separately sourced cash incentive lookback explicitly tied to the most recent payment uses the existing bonus-received review clock with the discretionary terms and scope preserved.
