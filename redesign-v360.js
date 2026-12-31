@@ -449,7 +449,7 @@ function saveFeeCycleDate(id,key,value){
  if(row.end===value)return true;
  const previous=entries;
  const next=entries.map(e=>e.id===id?{...e,feeCycleDates:map}:e);
- try{if(!sv(SK,next))return false;entries=next;R();return true}catch{entries=previous;R();return false;}
+ try{if(!sv(SK,next))return false;entries=next;R();requestAnimationFrame(()=>document.querySelector('.bt-fee-cycle')?.scrollIntoView({block:'nearest',behavior:'auto'}));return true}catch{entries=previous;R();return false;}
 }
 function feeCyclePanel(e){
  const rows=feeCycleRows(e);if(!rows.length)return '';
