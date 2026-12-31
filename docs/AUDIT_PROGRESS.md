@@ -6,6 +6,8 @@ Public-safe fields only: versions, commit hashes, PR links, sanitized issue titl
 
 ## Handoff
 
+- v3.8.59: universal source-backed account-hold countdown above applicant actions; exact date, distinct review buffer and early payment; existing records remain unchanged. Private eligibility summary includes hold, action and fee-period projections. Require full CI, settled Chromium/WebKit visual review and Pages verification.
+
 - v3.8.58: explicitly reviewed public current-offer policy catalog and scheduled unchanged-source verification. Offer-specific earlier/later review projections use actual saved cycle events and do not mutate original history; stale, changed, incomplete or ambiguous evidence fails closed. Compact Tracker/Archive alerts and source link. Require full CI, settled Chromium/WebKit visual review and Pages verification.
 
 - v3.8.57: exact payout and incentive-payment clocks; per-account confirmed fee-period countdowns, urgent review and scoped fee-waiver display. New cycle clears dates; no inferred waiver or storage migration. Require full Chromium/WebKit, visual review and live verification.

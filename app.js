@@ -1,7 +1,7 @@
 /* Version 3.5.2: retired Finance, preserved canonical BonusTracker. */
 const SK='bt_e_v4',TK='bt_t_v4',DD_KEY='bt_dd_methods',REQ_KEY='bt_bank_reqs',BK_KEY='bt_last_backup',PHONE_KEY='bt_phone_book_v1',DP_USER_KEY='bt_user_datapoints_v1',COMMUNITY_DP_KEY='bt_community_datapoints_v1',COMMUNITY_DP_SEED_KEY='bt_community_datapoints_seed_v2',PROFILE_EVT_KEY='bt_profile_events_v1';
 
-const APP_VERSION='3.8.58';
+const APP_VERSION='3.8.59';
 // Remove only obsolete Finance UI preferences; never clear Tracker or backups.
 try{localStorage.removeItem('bt_finance_hide_v2');localStorage.removeItem('bt_finance_tx_filter')}catch{}
 try{window.BT_APP_VERSION=APP_VERSION}catch{}
@@ -6583,6 +6583,8 @@ function buildEligibilitySummary(){
     const validated=financial?.validate?.(e),r=validated?.ok?validated.rules:null;
     const arrival=financial?.estimatedArrival?.(e),arrivalRule=financial?.arrivalRule?.(e);
     const hold=financial?.closeHoldInfo?.(e),clawback=financial?.bonusClawbackInfo?.(e);
+    const countdown=window.BT360?.holdCountdown?.(e);
+    const checkProgress=window.BT360?.requirementProgress?.(e);
     const applicable=Array.isArray(r?.accounts)?r.accounts:[];
     const deposits=depositProgress(e);const funding=depositLedgerRows(e).filter(x=>x.purpose==='balance-funding');
     const balanceEntry=Array.isArray(e.depositEvidence)?e:{...e,depositEvidence:[]};
@@ -6591,12 +6593,15 @@ function buildEligibilitySummary(){
       legacyRecordedHints:validated?.mode==='legacy'?{requirementDays:amount(e.reqDays)||null,fundingDays:amount(e.fundedDays)||null,requiredFundingAmount:amount(e.fundingAmount)||null,minimumHoldDays:amount(e.minHoldDays)||null,feeChecked:typeof e.monthlyFeeChecked==='boolean'?e.monthlyFeeChecked:null}:null,
       depositEvidenceSummary:{recordedCount:deposits.recordedCount,bankConfirmedCount:deposits.confirmedCount,bankConfirmedAmount:deposits.confirmedCents/100,fundingRecordCount:funding.length,bankConfirmedFundingAmount:funding.filter(x=>x.bankConfirmed===true).reduce((n,x)=>n+x.amountCents,0)/100},
       balancePeriods:r?(financial.bonusBalancePeriods(balanceEntry,td())||[]).map(b=>({requiredAmount:amount(b.amount),start:date(b.start),end:date(b.end),days:amount(b.days),firstDay:amount(b.firstDay),lastDay:amount(b.lastDay),metric:pick(b.metric,metrics)})):[],
-      requirements:r?r.requirements.map(q=>({userChecked:!!window.BT360?.requirementRecord?.(e,q)?.done,accountRole:pick(applicable.find(a=>a.id===q.accountId)?.role,['primary','companion']),kind:pick(q.kind,kinds),requiredAmount:amount(q.amount),requiredCount:amount(q.count),recurrence:q.recurrence?{period:pick(q.recurrence.period,periods),count:amount(q.recurrence.count)}:null,timing:timing(q.timing),deadline:date(btRequirementDeadlineContext(e,q).date)})):[],
+      requirements:r?r.requirements.map(q=>({passiveHold:!!financial.waitingRequirementPeriod(e,q),separateRetention:!!financial.retentionRequirement(e,q),userChecked:!!window.BT360?.requirementRecord?.(e,q)?.done,accountRole:pick(applicable.find(a=>a.id===q.accountId)?.role,['primary','companion']),kind:pick(q.kind,kinds),requiredAmount:amount(q.amount),requiredCount:amount(q.count),recurrence:q.recurrence?{period:pick(q.recurrence.period,periods),count:amount(q.recurrence.count)}:null,timing:timing(q.timing),deadline:date(btRequirementDeadlineContext(e,q).date)})):[],
       fees:r?applicable.map(a=>({role:pick(a.role,['primary','companion']),required:a.required===true,requiredMinimum:amount(a.minimumBalance?.amount),feeAmount:amount(a.fee?.amount),frequency:pick(a.fee?.frequency,['monthly','statement-cycle','quarterly','annually','none']),waiver:waiver(a.fee?.waiver)})):[],
       payoutRule:arrivalRule?{basis:pick(arrivalRule.basis,['opened','reqmet','enrollment','qualifying-period-end']),unit:pick(arrivalRule.unit,units),min:amount(arrivalRule.min),max:amount(arrivalRule.max)}:null,
       payoutEstimate:arrival?{start:arrivalRule?.min===0?null:date(arrival.start),end:date(arrival.end),anchor:date(arrival.anchor),basis:pick(arrival.basis,['opened','reqmet','enrollment','qualifying-period-end'])}:null,
       retention:r?{type:pick(r.closure?.restrictionType,['minimum-open','explicit-clawback','payout-only','manual-review']),basis:pick(r.closure?.basis,['opened','bonus','reqmet','manual']),minimumDays:amount(r.closure?.minHoldDays),hold:r.closure?.hold?timing(r.closure.hold):null}:null,
-      holdEndsOn:date(hold?.holdUntil),holdReviewOn:date(hold?.reviewOn),holdMonths:amount(hold?.months),holdBufferDays:amount(hold?.bufferDays),clawbackEndsOn:date(clawback?.endsOn),safeCloseReviewDate:!e.closed&&validated?.ok?date(safeCloseDate(e)):null};
+      holdCountdown:countdown?{state:pick(countdown.state,['pending','active','elapsed','closed']),endsOn:date(countdown.ending),reviewOn:date(countdown.review)}:null,
+      checkProgress:checkProgress?{total:amount(checkProgress.total),done:amount(checkProgress.done),remaining:amount(checkProgress.remaining)}:null,
+      feePeriods:(window.BT360?.feeCycleRows?.(e)||[]).map(a=>({role:pick(applicable.find(x=>x.id===a.key)?.role||(a.key==='legacy-primary'?'primary':null),['primary','companion']),feeAmount:amount(a.amount),end:date(a.end)})),
+      holdEndsOn:date(hold?.holdUntil||countdown?.ending),holdReviewOn:date(hold?.reviewOn||countdown?.review),holdMonths:amount(hold?.months),holdBufferDays:amount(hold?.bufferDays),clawbackEndsOn:date(clawback?.endsOn),safeCloseReviewDate:!e.closed&&validated?.ok?date(safeCloseDate(e)):null};
   };
   const rows=[];
   for(const [group,owner] of entries.entries()){
@@ -7369,7 +7374,7 @@ function reqMetWarnings(e,date){
     // for an either/or requirement. Never impose unchosen minimum periods.
     if(window.BTFinancialRules?.isAlternativeRequirement?.(r))continue;
     const wait=window.BTFinancialRules?.waitingRequirementPeriod?.(e,r);
-    if(wait?.until&&date&&date<wait.until)w.push('The saved '+wait.days+'-day account-standing period ends '+fD(wait.until)+'. Confirm the bank allowed completion before that date.');
+    if(wait?.until&&!window.BTFinancialRules?.retentionRequirement?.(e,r)&&date&&date<wait.until)w.push('The saved '+wait.days+'-day account-standing period ends '+fD(wait.until)+'. Confirm the bank allowed completion before that date.');
     const period=window.BTFinancialRules?.balanceMeasurementWindow?.(e,r)||periods.find(p=>p.requirementId===r.id);
     if(period&&date&&(!period.end||date<=period.end))w.push(period.end?'The saved balance period runs through '+fD(period.end)+'. Verify completion with the bank.':'Record the qualifying funding date to calculate the balance period.');
   }

@@ -3011,7 +3011,7 @@ async function exercise(name,engine,url){
       const fixture=require('./fixtures/financial-rules.cjs').clearActionsFixture();fixture.opened='2026-09-01';
       const prior=await page.evaluate(e=>{const before={entries:JSON.stringify(entries),expanded,tab,keys:getBackupStorageKeys().map(k=>[k,localStorage.getItem(k)])};entries=[e];expanded=e.id;tab='tracker';R();return before},fixture);
       const source=JSON.stringify(fixture.financialRules);
-      check('standing period is a note rather than a third action',await page.locator('.bt3810-requirements [role=checkbox]').count()===2&&await page.locator('.bt3810-requirements .bt3822-waiting-period').innerText().then(t=>t.includes('Oct 31, 2026')));
+      check('standing period is a note rather than a third action',await page.locator('.bt3810-requirements [role=checkbox]').count()===2&&await page.locator('.bt-hold-countdown .bt-hold-standing').innerText().then(t=>t.includes('Oct 31, 2026')));
       check('enrollment names the actual service',await page.getByRole('checkbox',{name:'Enroll in Digital Banking',exact:true}).count()===1);
       check('single deposit retains minimum and count',await page.getByRole('checkbox',{name:'Receive one qualifying direct deposit of $250 or more',exact:true}).count()===1);
       check('share savings is a note without its own card',await page.locator('.bt3810-fees .bt3810-fee-note').innerText().then(t=>t.includes('Share Savings'))&&await page.locator('.bt3822-companion-fee').count()===0);
@@ -3021,7 +3021,7 @@ async function exercise(name,engine,url){
         check('compact checkbox has a full touch target '+width+'px',await page.locator('.bt3810-task>button[role=checkbox]').evaluateAll(nodes=>nodes.length===2&&nodes.every(e=>{const r=e.getBoundingClientRect(),v=getComputedStyle(e,'::before');return r.width===44&&r.height===44&&parseFloat(v.width)===22&&parseFloat(v.height)===22})));
         check('task tools share a row without an empty placeholder '+width+'px',await page.locator('.bt3822-task-actions').evaluate(e=>{const buttons=e.querySelectorAll('button');return buttons.length===2&&e.querySelectorAll('span').length===0&&Math.abs(buttons[0].getBoundingClientRect().top-buttons[1].getBoundingClientRect().top)<=1&&e.scrollWidth<=e.clientWidth+1}));
         check('clear requirement and fee cards fit '+width+'px',await page.locator('.bt3810-detail').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth));
-        if(width===390)await page.screenshot({path:path.join(output,name+'-clear-actions-390.png')});
+        if(width===390){await page.waitForFunction(()=>!document.querySelector('.bt-notice,.bt-toast'));await page.locator('.bt-hold-countdown').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(output,name+'-hold-countdown-390.png')});await page.screenshot({path:path.join(output,name+'-clear-actions-390.png')});}
       }
       await page.getByRole('checkbox',{name:'Enroll in Digital Banking',exact:true}).click();
       check('checked enrollment advances to the deposit',await page.evaluate(()=>btNextActionForEntry(entries[0]).task.activityKind==='direct-deposit'));
@@ -3052,6 +3052,25 @@ async function exercise(name,engine,url){
       check('unverified closing fee stays visible after recording payment',await page.getByRole('region',{name:'Closing costs'}).innerText().then(t=>t.includes('Early closure fee · Not verified')&&t.includes('Offer waiting period')));
 
       await page.evaluate(before=>{before.keys.forEach(([k,v])=>{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)});entries=JSON.parse(before.entries);expanded=before.expanded;tab=before.tab;R()},prior);
+      await page.setViewportSize({width:390,height:844});
+    }
+    // Minimum-open countdown remains separate before and after actual payment.
+    {
+      const e=require('./fixtures/financial-rules.cjs').retentionCountdownFixture();
+      const prior=await page.evaluate(e=>{const before={entries:JSON.stringify(entries),expanded,tab,stored:localStorage.getItem('bt_e_v4')}; e.opened=td();entries=[e];expanded=e.id;tab='tracker';R();return before},e);
+      const box=page.locator('.bt3810-detail > .bt-hold-countdown'),checks=page.locator('.bt3810-requirements [role=checkbox]');
+      check('fixed hold has one real action and a 90-day countdown',await checks.count()===1&&await box.locator('strong').innerText()==='90');
+      check('fixed hold is located before the real requirements',await box.evaluate(el=>!!(el.compareDocumentPosition(document.querySelector('.bt3810-requirements'))&Node.DOCUMENT_POSITION_FOLLOWING)));
+      for(const width of [320,375,390,430,1024]){
+        await page.setViewportSize({width,height:844});
+        check('hold countdown fits '+width,await box.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth));
+        if(width===390){await page.waitForFunction(()=>!document.querySelector('.bt-notice,.bt-toast'));await box.scrollIntoViewIfNeeded();await page.screenshot({path:path.join(output,name+'-fixed-hold-390.png')});}
+      }
+      await page.evaluate(()=>{entries[0].reqMet=td();entries[0].bonusRecd=td();R()});
+      check('hold countdown persists after early receipt',await box.locator('strong').innerText()==='90'&&await checks.count()===0);
+      check('export contains exact hold and privacy-safe check facts',await page.evaluate(()=>{const f=buildEligibilitySummary().accounts[0].financial;return f.holdCountdown.endsOn===addD(td(),90)&&f.requirements[1].separateRetention===true}));
+      check('hold display leaves stored entries unchanged',await page.evaluate(before=>before===localStorage.getItem('bt_e_v4'),prior.stored));
+      await page.evaluate(before=>{entries=JSON.parse(before.entries);expanded=before.expanded;tab=before.tab;R()},prior);
       await page.setViewportSize({width:390,height:844});
     }
     check('one-use member offer retains its source without inventing churn',await page.evaluate(()=>{const text='The offer is limited to one $300 Welcome Bonus per member.';const e={bank:'Synthetic Member Cap Bank',churnable:false,churnability:'not-repeatable',eligibilityEvidenceText:text,eligibilityEvidenceSource:'official-promotion-terms',tcSourceRaw:text,closed:'2026-10-01'};return BTEligibilityGate.validate(e).ok&&BTEligibilityGate.recorded(e).decision==='nonrepeatable'&&!churnReadyDate(e)}));

@@ -108,3 +108,30 @@ assert.equal(JSON.stringify(first),projectionBefore,'Shared progress remains rea
  run('skipReq()');assert.equal(read()[0].notes,'Newer notes');assert.equal(read()[0].checklist.length,0);
 }
 console.log('Automatic actual-event review PASS: transactional preview, cancel, exact date, final-check commit, duplicate and stale guards.');
+
+{
+ const sample=require('./fixtures/financial-rules.cjs').retentionCountdownFixture(),rules=s.BTFinancialRules;
+ sample.opened=run('td()');sample.financialRules.requirements[0].recurrence=undefined;delete sample.financialRules.requirements[0].recurrence;
+ const r=sample.financialRules.requirements[1];
+ assert(rules.validate(sample).ok);assert(rules.retentionRequirement(sample,r));
+ const orig=JSON.stringify(sample);
+ assert.equal(s.BT360.requirementProgress(sample).total,1);
+ assert.equal(s.BT360.holdCountdown(sample).days,90);
+ const html=s.BT360.detailPanels(sample);
+ assert.match(html,/bt-hold-time"><strong>90<\/strong>/);
+ assert.equal((html.match(/role="checkbox"/g)||[]).length,1);
+ assert(html.indexOf('bt-hold-countdown')<html.indexOf('bt3810-requirements'));
+ assert.match(s.BT360.compactRow(sample),/bt-hold-countdown/);
+ assert.equal(s.BT360.holdCountdown({...sample,reqMet:sample.opened,bonusRecd:sample.opened}).days,90);
+ assert.equal(s.BT360.holdCountdown({...sample,opened:''}).days,null);
+ assert.equal(s.BT360.holdCountdown({...sample,opened:run('addD(td(),-90)')}).days,0);
+ assert.equal(s.BT360.holdCountdown({...sample,closed:sample.opened}).state,'closed');
+ assert.equal(s.BT360.holdCountdown(fixture()).days,null);
+ assert.equal(JSON.stringify(sample),orig);
+ run('entries='+JSON.stringify([sample])+';sv(SK,entries);tab="tracker";expanded=entries[0].id;reqPrompt=cfm=modal=rcvPrompt=closePrompt=null');
+ assert.equal(s.BT360.toggleRequirement(sample.id,'keep-open',true),false);
+ assert.equal(s.BT360.toggleRequirement(sample.id,'payroll',true),true);
+ assert(run('!!reqPrompt.autoCheck'));run('skipReq()');
+ assert(!run('reqMetWarnings(entries[0],td())').some(x=>x.includes('90-day account-standing')));
+}
+console.log('Universal source-backed hold countdown: early payment, missing anchor, actual date, non-checkable retention, read-only projections.');
