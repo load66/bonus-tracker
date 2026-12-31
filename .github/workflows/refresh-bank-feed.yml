@@ -60,6 +60,9 @@ jobs:
             fi
           fi
           python3 scripts/watch-quick-add-sources.py
+      - name: Refresh reviewed current churn policy evidence
+        if: github.event_name != 'workflow_run' && github.event.schedule != '53 12 * * *' && github.event.inputs.task != 'community'
+        run: python3 scripts/update-churn-policies.py
       - name: Refresh bounded public community evidence
         if: github.event.schedule == '53 12 * * *' || github.event.inputs.task == 'community'
         run: python3 scripts/refresh-community-evidence.py
@@ -67,13 +70,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if git diff --quiet -- data/bank-bonuses.json data/quick-add-source-monitor.json data/community-evidence.json; then
+          if git diff --quiet -- data/bank-bonuses.json data/quick-add-source-monitor.json data/community-evidence.json data/current-churn-policies.json; then
             echo "Public snapshots unchanged."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/bank-bonuses.json data/quick-add-source-monitor.json data/community-evidence.json
+          git add data/bank-bonuses.json data/quick-add-source-monitor.json data/community-evidence.json data/current-churn-policies.json
           git commit -m "data: refresh canonical bank offers"
           git pull --rebase origin main
           git push origin HEAD:main

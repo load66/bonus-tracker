@@ -1857,6 +1857,42 @@ async function exercise(name,engine,url){
       check('initial Tracker home automatically loads urgent review warning',
         await urgentPage.locator('.bt-urgent-panel[data-surface="tracker"]').innerText().then(t=>t.includes('$600')&&t.includes('3-day window')&&t.includes('Invitation required')));
     }finally{await urgentContext.close()}
+    // Exact reviewed current conditions may shorten the present offer review
+    // without editing the saved cycle or leaking private history to a source.
+    const adaptiveOffer={...offerFixture('U.S. Bank $425 Checking Bonus',425,'2027-01-01','window-adaptive'),bank:'us bank'};
+    const adaptiveScope={audiences:['personal'],products:['checking']};
+    const adaptiveProof={bank:adaptiveOffer.bank,audience:'personal',product:'checking',reward:425,expiresAt:adaptiveOffer.expiresAt,offerTitle:adaptiveOffer.title,offerUrl:adaptiveOffer.url,officialUrl:urgentPromo,reviewedHash:'b'.repeat(64),observedHash:'b'.repeat(64),reviewedAt:urgentStamp,checkedAt:urgentStamp,status:'verified',access:'public',scopeReviewed:true,currentCustomerScope:adaptiveScope,rules:[{...adaptiveScope,basis:'bonus-received',periodValue:6,periodUnit:'months',evidence:'Not eligible if you received a checking bonus within the past 6 months.'}],otherEligibility:'Subject to bank approval.'};
+    const adaptiveContext=await browser.newContext({timezoneId:'America/Chicago',viewport:{width:390,height:844},serviceWorkers:'block'});
+    await adaptiveContext.route('**/*',route=>new URL(route.request().url()).origin===new URL(url).origin?route.continue():route.abort());
+    const adaptivePage=await adaptiveContext.newPage();
+    await adaptivePage.addInitScript(({row,feed,proof})=>{
+      const RealDate=Date,now=Date.parse('2026-10-11T17:00:00Z');window.Date=class extends RealDate{constructor(...args){super(...(args.length?args:[now]))}static now(){return now}};
+      localStorage.setItem('bt_e_v4',JSON.stringify([row]));window.__adaptiveStored=localStorage.getItem('bt_e_v4');
+      const native=window.fetch.bind(window);window.__adaptiveProof=proof;window.fetch=(input,opts)=>{
+       const name=String(input);
+       if(name.includes('data/bank-bonuses.json'))return Promise.resolve(new Response(JSON.stringify(feed),{status:200,headers:{'Content-Type':'application/json'}}));
+       if(name.includes('data/current-churn-policies.json'))return Promise.resolve(new Response(JSON.stringify({schemaVersion:1,records:[window.__adaptiveProof]}),{status:200,headers:{'Content-Type':'application/json'}}));
+       return native(input,opts);
+      };
+    },{row:{...urgentAccount,bank:'U.S. Bank',id:'synthetic-adaptive-us-bank'},feed:{schemaVersion:2,checkedAt:urgentStamp,sources:[{id:'doc',status:'ok',checkedAt:urgentStamp}],offers:[adaptiveOffer]},proof:adaptiveProof});
+    try{
+      await adaptivePage.goto(url);
+      const adaptivePanel=adaptivePage.locator('.bt-adaptive-churn');
+      await adaptivePanel.waitFor();
+      await adaptivePage.evaluate(()=>{window.__adaptiveStored=localStorage.getItem('bt_e_v4')});
+      check('adaptive current offer shows earlier separate review date and saved date',await adaptivePanel.innerText().then(t=>t.includes('days earlier')&&t.includes('Review now')&&t.includes('saved')&&t.includes('$425')));
+      check('adaptive link is exact official terms',await adaptivePanel.locator('a').getAttribute('href')===urgentPromo);
+      for(const width of [320,375,390,430,1024]){
+       await adaptivePage.setViewportSize({width,height:844});
+       check('adaptive review fits '+width+'px',await adaptivePanel.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth));
+       if(width===390){await adaptivePage.waitForFunction(()=>!document.querySelector('.bt-notice,.bt-toast'));await adaptivePanel.scrollIntoViewIfNeeded();await adaptivePage.screenshot({path:path.join(output,name+'-adaptive-churn-390.png')});}
+      }
+      await adaptivePage.setViewportSize({width:390,height:844});
+      await adaptivePage.evaluate(()=>switchMainTab('archive'));
+      check('adaptive review also appears in Archive',await adaptivePanel.isVisible());
+      await adaptivePage.evaluate(async()=>{window.__adaptiveProof={...window.__adaptiveProof,status:'changed',observedHash:'c'.repeat(64)};await btRefreshBankBonuses()});
+      check('changed document withdraws earlier-review projection without modifying saved history',await adaptivePanel.count()===0&&await adaptivePage.evaluate(()=>localStorage.getItem('bt_e_v4')===window.__adaptiveStored));
+    }finally{await adaptiveContext.close()}
     const urgentBefore=await page.evaluate(()=>({rows:JSON.stringify(entries),stored:localStorage.getItem('bt_e_v4'),scope:BT360.audience}));
     await page.evaluate(async({rows,feed})=>{
       entries.push(...rows);invalidateEligibilityPolicyCache();BT360.setAudience('all');window.__urgentOriginalFetch=window.fetch;

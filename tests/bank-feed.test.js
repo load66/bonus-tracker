@@ -558,3 +558,46 @@ console.log('Conservative churn blocker regression passed: exact product, receip
  assert.equal(JSON.stringify([...storage]),storageBefore,'Research projection changed storage');
  console.log('Research brief passed: tokenized source search, conservative explicit no-fee/no-DD, independent business ranking, bounded public projection and opt-in minimal history without writes.');
 }
+
+// A full reviewed policy can change the *current offer* countdown, not the
+// stored rule; stale, changed, targeted, incomplete or ambiguous sources cannot.
+{
+ const api=priority,stamp=new Date().toISOString(),today='2026-10-11';
+ const ctx={...context,today,cycles:e=>[e,...(e.previousCycles||[])]};
+ const offer={bank:'U.S. Bank',title:'U.S. Bank $300 Checking Bonus',product:'checking',amount:300,expiresAt:'2026-12-31',url:'https://www.doctorofcredit.com/synthetic-adaptive/',source:'Doctor of Credit',sourceId:'doc',publishedAt:stamp,availability:'nationwide'};
+ const scope={audiences:['personal'],products:['checking']};
+ const policy={bank:offer.bank,offerTitle:offer.title,offerUrl:offer.url,audience:'personal',product:'checking',reward:300,expiresAt:offer.expiresAt,
+  officialUrl:'https://www.usbank.com/synthetic-current-policy/',reviewedAt:stamp,checkedAt:stamp,observedHash:'a'.repeat(64),reviewedHash:'a'.repeat(64),status:'verified',scopeReviewed:true,access:'public',currentCustomerScope:scope,otherEligibility:'Subject to approval; verify eligibility.',rules:[{...scope,basis:'bonus-received',periodValue:3,periodUnit:'months',evidence:'Not eligible if you received a checking bonus within the past 3 months.'}]};
+ const row={id:'synthetic-adaptive',bank:offer.bank,accountType:'personal',productType:'checking',opened:'2026-05-01',closed:'2026-07-20',bonusRecd:'2026-07-10',reviewDate:'2027-07-12',churnable:true};
+ const rows=[row],beforeRows=JSON.stringify(rows),beforeStorage=JSON.stringify([...storage]);
+ const valid={...offer,currentPolicy:policy};
+ assert.ok(api.verifiedCurrentPolicy(valid),'exact full source proof is accepted');
+ assert.equal(api.currentPolicyDate(valid,rows,ctx).date,'2026-10-12');
+ const match=api.match(valid,rows,ctx);
+ assert.equal(match.date,'2026-10-12');assert.equal(match.adaptive.savedDate,'2027-07-12');assert.equal(match.adaptive.earlier,true);
+ const catalog={checkedAt:stamp,offers:[offer]};
+ const expanded=api.applyCurrentPolicyCatalog(catalog,{schemaVersion:1,records:[policy]});
+ assert.equal(expanded.offers[0].currentPolicy.reward,300);
+ const candidates=api.offerReviewCandidates(rows,expanded,null,ctx,'MO');
+ assert.equal(candidates[0].reviewDate,'2026-10-12');assert.equal(candidates[0].adaptive.earlier,true);
+ assert.equal(candidates[0].verified,true);assert.equal(candidates[0].officialUrl,policy.officialUrl);
+ assert.match(sandbox.BT360.adaptiveReviewMarkup(rows,candidates),/Current offer updates/);
+ assert.match(sandbox.BT360.adaptiveReviewMarkup(rows,candidates),/days earlier/);
+ for(const broken of [{...policy,status:'changed'},{...policy,observedHash:'b'.repeat(64)},{...policy,checkedAt:'2020-01-01'},{...policy,scopeReviewed:false},{...policy,reward:900},{...policy,expiresAt:'2026-11-30'},{...policy,access:'targeted'},{...policy,officialUrl:'https://www.chase.com/synthetic-policy/'},{...policy,rules:[{...policy.rules[0],periodValue:1}]}]){
+  assert.equal(api.verifiedCurrentPolicy({...offer,currentPolicy:broken}),null);
+  assert.equal(api.match({...offer,currentPolicy:broken},rows,ctx).adaptive,null);
+ }
+ assert.equal(api.currentPolicyDate(valid,[{...row,bonusRecd:''}],ctx),null);
+ assert.equal(api.currentPolicyDate(valid,[row,{...row,id:'other',closed:'',productType:'checking'}],ctx),null);
+ assert.equal(api.currentPolicyDate(valid,[row,{...row,id:'unknown',productType:'unknown'}],ctx),null);
+ assert.equal(api.currentPolicyDate(valid,[row,{...row,accountType:'business',closed:''}],ctx).date,'2026-10-12','separate business does not block explicit personal-only rules');
+ const broad={...policy,rules:[{...policy.rules[0],audiences:['personal','business']}]};
+ assert.equal(api.currentPolicyDate({...offer,currentPolicy:broad},[row,{...row,accountType:'business',closed:''}],ctx),null,'cross-audience restriction cannot ignore open or unknown history');
+ const laterRow={...row,bonusRecd:'2026-09-01',closed:'2026-09-05',reviewDate:'2026-10-15'};
+ const later=api.match(valid,[laterRow],ctx);
+ assert.equal(later.date,'2026-12-03');assert.equal(later.adaptive.earlier,false);
+ const missed={...valid,expiresAt:'2026-10-11',currentPolicy:{...policy,expiresAt:'2026-10-11'}};
+ assert.equal(api.match(missed,rows,ctx).adaptive,null,'expired before projected date retains saved history');
+ assert.equal(JSON.stringify(rows),beforeRows);assert.equal(JSON.stringify([...storage]),beforeStorage);
+ console.log('Adaptive current offer review passed: earlier/later projections, exact identity and hash, historical isolation and fail-closed dates');
+}
