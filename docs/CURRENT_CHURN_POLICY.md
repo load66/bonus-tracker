@@ -8,3 +8,5 @@ The six-hour public-source workflow fetches the exact approved official site and
 
 The registry is intentionally incremental. Coverage means successfully reviewed exact offers, not all headlines. Add new official institutions to both trusted host maps only after verifying bank identity and exact source path. Update synthetic tests for a new scope or rule type. Review the public catalog and source verification status before advising; absent, changed or stale records mean no verified current policy.
 
+
+Review-only records (`mode: "review-only"`) match an exact multi-tier headline and full reviewed source hash. They display a current official restriction warning on matching closed account history, including explicitly unverified product identity, but never calculate an eligibility date, prove a reward amount, alter ranking or write saved history. The exact tier amounts, audience, product, source, expiry and scope must match; stale or changed evidence withdraws the notice.

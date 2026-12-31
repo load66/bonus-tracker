@@ -601,3 +601,21 @@ console.log('Conservative churn blocker regression passed: exact product, receip
  assert.equal(JSON.stringify(rows),beforeRows);assert.equal(JSON.stringify([...storage]),beforeStorage);
  console.log('Adaptive current offer review passed: earlier/later projections, exact identity and hash, historical isolation and fail-closed dates');
 }
+
+// Multi-tier official notices do not change the eligibility date or amount.
+{
+ const api=priority,stamp=new Date().toISOString(),ctx={...context,today:'2026-10-11'};
+ const offer={bank:'wells fargo',title:'Wells Fargo $400 / $550 / $825 Business Checking Bonus',product:'business',amount:550,rewardIsUpperBound:true,expiresAt:'2027-01-13',url:'https://www.doctorofcredit.com/synthetic-tier/'};
+ const proof={mode:'review-only',bank:offer.bank,audience:'business',product:'checking',rewardTiers:[400,550,825],expiresAt:offer.expiresAt,offerTitle:offer.title,offerUrl:offer.url,officialUrl:'https://accountoffers.wellsfargo.com/synthetic-tier/',reviewedHash:'a'.repeat(64),observedHash:'a'.repeat(64),reviewedAt:stamp,checkedAt:stamp,status:'verified',scopeReviewed:true,access:'public',notice:'One bonus per owner per 24 months.',otherEligibility:'Subject to approval.'};
+ const row={bank:'Wells Fargo Biz',accountType:'business',productType:'unknown',closed:'2026-06-01'},before=JSON.stringify(row),stored=JSON.stringify([...storage]);
+ const catalog=api.applyCurrentPolicyCatalog({offers:[offer]},{schemaVersion:1,records:[proof]});
+ assert.ok(api.verifiedReviewNotice(catalog.offers[0]));
+ assert.equal(api.verifiedCurrentPolicy(catalog.offers[0]),null);
+ assert.equal(api.currentPolicyDate(catalog.offers[0],[row],ctx),null);
+ assert.equal(api.currentPolicyNotices(row,catalog,ctx).length,1);
+ assert.equal(api.currentPolicyNotices({...row,accountType:'personal'},catalog,ctx).length,0);
+ assert.equal(api.currentPolicyNotices({...row,productType:'savings'},catalog,ctx).length,0);
+ for(const invalid of [{...proof,observedHash:'b'.repeat(64)},{...proof,checkedAt:'2020-01-01'},{...proof,expiresAt:'2025-01-01'},{...proof,rewardTiers:[400,550]},{...proof,officialUrl:'https://www.chase.com/synthetic/'},{...proof,audience:'personal'},{...proof,offerTitle:'Other offer'},{...proof,notice:''}])assert.equal(api.verifiedReviewNotice(offer,invalid),null);
+ assert.equal(JSON.stringify(row),before);assert.equal(JSON.stringify([...storage]),stored);
+ console.log('Multi-tier restriction notices passed: exact tiers, bank/audience identity, no automatic dates, no private writes.');
+}

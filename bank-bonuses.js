@@ -284,7 +284,7 @@
     try{return !!officialUrl(record.officialUrl)&&!!policyBanks[new URL(record.officialUrl).hostname]?.includes(normalize(record.bank));}catch{return false;}
   }
   function verifiedCurrentPolicy(offer,record=offer?.currentPolicy,now=Date.now()){
-    if(!record||record.status!=='verified'||record.scopeReviewed!==true||record.access!=='public'||
+    if(!record||record.mode==='review-only'||record.status!=='verified'||record.scopeReviewed!==true||record.access!=='public'||
       record.offerUrl!==offer.url||record.offerTitle!==offer.title||normalize(record.bank)!==normalize(offer.bank)||
       record.audience!==offerAudience(offer)||record.product!==offerProduct(offer)||!policyProducts.includes(record.product)||
       !Number.isSafeInteger(record.reward)||record.reward<=0||record.reward!==offer.amount||offer.rewardIsUpperBound||
@@ -306,6 +306,34 @@
       if(parsed.length!==1||parsed[0].basis!==rule.basis||parsed[0].period.value!==rule.periodValue||parsed[0].period.unit!==rule.periodUnit||parsed[0].condition)return null;
     }
     return record;
+  }
+  // A reviewed multi-tier listing can carry an official warning, but cannot
+  // be used as a numeric eligibility projection or a verified reward amount.
+  function verifiedReviewNotice(offer,record=offer?.currentPolicyNotice,now=Date.now()){
+    if(!record||record.mode!=='review-only'||record.status!=='verified'||record.scopeReviewed!==true||record.access!=='public'||
+      record.offerUrl!==offer.url||record.offerTitle!==offer.title||normalize(record.bank)!==normalize(offer.bank)||
+      record.audience!==offerAudience(offer)||record.product!==offerProduct(offer)||!policyProducts.includes(record.product)||
+      !offer.rewardIsUpperBound||!Array.isArray(record.rewardTiers)||record.rewardTiers.length<2||record.rewardTiers.length>10||
+      !record.rewardTiers.every(n=>Number.isSafeInteger(n)&&n>0&&n<100000)||!record.rewardTiers.includes(offer.amount)||
+      !validDay(record.expiresAt)||offer.expiresAt&&record.expiresAt!==offer.expiresAt||
+      !policyBankSource(record)||!/^[a-f0-9]{64}$/.test(record.reviewedHash||'')||record.observedHash!==record.reviewedHash||
+      typeof record.notice!=='string'||!record.notice.trim()||record.notice.length>500||
+      typeof record.otherEligibility!=='string'||!record.otherEligibility.trim()||record.otherEligibility.length>1000||isTargetedOffer(offer))return null;
+    const amounts=[...new Set((offer.title.match(/\$[\d,]+/g)||[]).map(v=>Number(v.slice(1).replace(/,/g,''))))].sort((a,b)=>a-b);
+    if(JSON.stringify(amounts)!==JSON.stringify([...new Set(record.rewardTiers)].sort((a,b)=>a-b)))return null;
+    const checked=Date.parse(record.checkedAt),reviewed=Date.parse(record.reviewedAt);
+    if(!Number.isFinite(checked)||!Number.isFinite(reviewed)||reviewed>checked||checked>now+60000||now-checked>86400000||record.expiresAt<new Date(now).toISOString().slice(0,10))return null;
+    return record;
+  }
+  function currentPolicyNotices(entry,catalog=feed,context=trackerContext()){
+    if(!entry?.bank||!validDay(entry.closed)||!Array.isArray(catalog?.offers))return[];
+    const family=context.family(entry.bank),audience=context.audience(entry),product=entryProduct(entry);
+    const found=catalog.offers.flatMap(offer=>{
+      const r=verifiedReviewNotice(offer);
+      if(!r||!family||context.family(r.bank)!==family||r.audience!==audience||![r.product,'unknown','combined'].includes(product))return[];
+      return [{notice:r.notice,officialUrl:r.officialUrl,deadline:r.expiresAt,ambiguous:product!==r.product}];
+    });
+    return found.filter((n,i,all)=>all.findIndex(x=>x.officialUrl===n.officialUrl&&x.notice===n.notice)===i);
   }
   function currentPolicyDate(offer,rows,context){
     const p=verifiedCurrentPolicy(offer),core=window.BTEligibilityGate;
@@ -337,7 +365,8 @@
     if(!catalog||!Array.isArray(catalog.offers)||policyCatalog?.schemaVersion!==1||!Array.isArray(policyCatalog.records)||policyCatalog.records.length>100)return catalog;
     return {...catalog,offers:catalog.offers.map(offer=>{
       const candidates=policyCatalog.records.filter(r=>verifiedCurrentPolicy(offer,r));
-      return candidates.length===1?{...offer,currentPolicy:candidates[0]}:offer;
+      const notices=policyCatalog.records.filter(r=>verifiedReviewNotice(offer,r));
+      return {...offer,...(candidates.length===1?{currentPolicy:candidates[0]}:{}),...(notices.length===1?{currentPolicyNotice:notices[0]}:{})};
     })};
   }
   function offerDeadline(offer){
@@ -1153,7 +1182,7 @@
     if(lastGroup)h+='</div>';
     return h;
   };
-  window.BTBankBonusFeed={activeBankOverlap,searchMatches,noMonthlyFee,noDirectDeposit,buildResearchBrief,offerTerms,publicCatalogUrl:PUBLIC_CATALOG_URL,publicChurnPolicyUrl:'https://load66.github.io/bonus-tracker/data/current-churn-policies.json',verifiedCurrentPolicy,currentPolicyDate,applyCurrentPolicyCatalog,validate:valid,group:grouped,collapseDisplayOffers,groupDisplayVariants,presentationReviewResults,filter:filtered,offerAudience,offerProduct,entryProduct,productLabel,offerDeadline,offerWindow,freshClocks,exactArchiveMatches,offerReviewCandidates,urgentOfferWindows,upcomingOfferWindow,offersForAudience,matchesCategory,checkedAge,evidence:evidenceFor,amount:amountFor,rankingAmount,completeOfferProof,unresolvedOfficialSource,offerFit,geography,match:trackerMatch,prioritize,reviewResults,availability:availabilityFor,priorityIdentifiers,automaticChurnMatches,ensureAutomaticChurnScan};
+  window.BTBankBonusFeed={activeBankOverlap,searchMatches,noMonthlyFee,noDirectDeposit,buildResearchBrief,offerTerms,publicCatalogUrl:PUBLIC_CATALOG_URL,publicChurnPolicyUrl:'https://load66.github.io/bonus-tracker/data/current-churn-policies.json',verifiedCurrentPolicy,verifiedReviewNotice,currentPolicyNotices,currentPolicyDate,applyCurrentPolicyCatalog,validate:valid,group:grouped,collapseDisplayOffers,groupDisplayVariants,presentationReviewResults,filter:filtered,offerAudience,offerProduct,entryProduct,productLabel,offerDeadline,offerWindow,freshClocks,exactArchiveMatches,offerReviewCandidates,urgentOfferWindows,upcomingOfferWindow,offersForAudience,matchesCategory,checkedAge,evidence:evidenceFor,amount:amountFor,rankingAmount,completeOfferProof,unresolvedOfficialSource,offerFit,geography,match:trackerMatch,prioritize,reviewResults,availability:availabilityFor,priorityIdentifiers,automaticChurnMatches,ensureAutomaticChurnScan};
   setTimeout(ensureAutomaticChurnScan,1300);
   // While the tab stays open, refresh the published snapshot without re-entering anything.
   let reviewDay=typeof td==='function'?td():'';
