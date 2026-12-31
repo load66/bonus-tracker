@@ -1,27 +1,59 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-30T19:44:31.580947+00:00",
+  "checkedAt": "2026-12-31T06:53:45.402088+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-30T19:44:31.580947+00:00",
+      "checkedAt": "2026-12-31T06:53:45.402088+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-30T19:44:31.580947+00:00",
+      "checkedAt": "2026-12-31T06:53:45.402088+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-30T19:44:31.580947+00:00",
+      "checkedAt": "2026-12-31T06:53:45.402088+00:00",
       "status": "ok"
     }
   ],
   "offers": [
+    {
+      "title": "[In Branch Only, NJ, NY & CT] Affinity Federal Credit Union $350 Checking Bonus",
+      "url": "https://www.doctorofcredit.com/affinity-federal-credit-union-350-checking-bonus/",
+      "publishedAt": "2026-12-30T21:31:50+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "unknown",
+      "groupKey": "affinity federal credit union|checking|350|CT,NJ,NY",
+      "bank": "affinity federal credit union",
+      "product": "checking",
+      "amount": 350,
+      "region": "CT,NJ,NY",
+      "offerKey": "affinity federal credit union|checking|350|CT,NJ,NY",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-31T06:53:45.402088+00:00",
+      "lastSeen": "2026-12-30T21:31:50+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/affinity-federal-credit-union-350-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[In Branch Only, NJ, NY & CT] Affinity Federal Credit Union $350 Checking Bonus",
+          "publishedAt": "2026-12-30T21:31:50+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
     {
       "title": "Huntington Bank Promotions for December 2026: $400, $1,000 Checking Bonuses – Ends 2/11/27",
       "url": "https://www.hustlermoneyblog.com/huntington-bank-promotions/",
@@ -43,8 +75,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/huntington-bank-promotions/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "Huntington Bank Promotions for December 2026: $400, $1,000 Checking Bonuses – Ends 2/11/27",
           "publishedAt": "2026-12-30T18:14:14+00:00"
         }
@@ -73,8 +105,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/penn-community-bank-promotions/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "Penn Community Bank Promotions: $400, $700 Checking, Business Bonuses (PA) – Ends 12/31/26",
           "publishedAt": "2026-12-30T17:11:55+00:00"
         }
@@ -86,6 +118,38 @@
       "badges": [
         "Decreased",
         "Ending soon"
+      ]
+    },
+    {
+      "title": "SoFi Checking & Savings $400 + $400 Signup Bonus (Nationwide; Requires $5,000 Direct Deposit)",
+      "url": "https://www.doctorofcredit.com/sofi-checking-5000-direct-deposit-required/",
+      "publishedAt": "2026-12-30T14:03:42+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "nationwide",
+      "groupKey": "sofi|checking|400|nationwide",
+      "bank": "sofi",
+      "product": "checking",
+      "amount": 400,
+      "region": "nationwide",
+      "offerKey": "sofi|checking|400|nationwide",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-12-31T06:53:45.402088+00:00",
+      "lastSeen": "2026-12-30T14:03:42+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/sofi-checking-5000-direct-deposit-required/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "SoFi Checking & Savings $400 + $400 Signup Bonus (Nationwide; Requires $5,000 Direct Deposit)",
+          "publishedAt": "2026-12-30T14:03:42+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
       ]
     },
     {
