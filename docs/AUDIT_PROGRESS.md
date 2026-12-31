@@ -6,6 +6,8 @@ Public-safe fields only: versions, commit hashes, PR links, sanitized issue titl
 
 ## Handoff
 
+- v3.8.61: post-release audit found and corrected an upload overlap; automatically coalesce newer persisted edits after an in-flight sync, bounded online retries and immediate reconnect/revocation queue. Both engines exercise the synthetic full consent, readback, record change and remote removal workflow. Require all unit/browser, visual and live release checks.
+
 - v3.8.60: separate opt-in authenticated owner-scoped current-summary sync, no full records, verified readback, revocation, no anonymous access. Retire manual fee countdown controls/alerts while retaining fee terms and historic storage. Require full CI, settled Chromium/WebKit visual review, production Pages checks and explicit device consent.
 
 - v3.8.59: universal source-backed account-hold countdown above applicant actions; exact date, distinct review buffer and early payment; existing records remain unchanged. Private eligibility summary includes hold, action and fee-period projections. Require full CI, settled Chromium/WebKit visual review and Pages verification.

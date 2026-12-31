@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),vm=require('node:vm'),{sandbox:s,stor
 const {fixture}=require('./fixtures/financial-rules.cjs');
 const run=expr=>vm.runInContext(expr,s),owner='a1111111-1111-4111-8111-111111111111';
 const configKey='bt_assistant_sync_config_v1',sessionKey='bt_assistant_sync_session_v1';
-let server=null,calls=[],failReadback=false,offline=false;
+let server=null,calls=[],failReadback=false,offline=false,patchGate=null,patchStarted=null;
 s.AbortController=AbortController;
 s.fetch=async (url,opt={})=>{
  if(!String(url).includes('supabase.co'))throw Error('Unexpected test request');
@@ -16,7 +16,7 @@ s.fetch=async (url,opt={})=>{
  if(opt.method==='PATCH'){
   const parsed=new URL(url);
   if(!server||parsed.searchParams.get('revision')!=='eq.'+server.revision||parsed.searchParams.get('generation')!=='eq.'+server.generation)return respond([]);
-  server={...server,...JSON.parse(opt.body),updated_at:new Date().toISOString()};return respond([server]);
+  const body=JSON.parse(opt.body);if(patchGate){const gate=patchGate;patchGate=null;patchStarted();await gate}server={...server,...body,updated_at:new Date().toISOString()};return respond([server]);
  }
  if(opt.method==='GET')return respond(server?[failReadback?{...server,summary:null}:server]:[]);
  throw Error('Unexpected request');
@@ -34,6 +34,13 @@ s.fetch=async (url,opt={})=>{
  run('entries[0].reqMet="2026-03-01";sv(SK,entries)');assert.match(sync.localStatus(),/pending/);
  assert(await sync.syncNow());assert.equal(server.revision,revision+1);assert(server.summary.accounts[0].requirementsCompleted==='2026-03-01');
  assert(await sync.syncNow(true));assert.equal(server.revision,revision+1,'Unchanged refresh should not upload again');
+ // The automatic timer (not a manual sync button) starts an upload; a second
+ // edit while the response is delayed must be queued on completion.
+ let release;const started=new Promise(resolve=>{patchStarted=resolve});patchGate=new Promise(resolve=>{release=resolve});
+ run('entries[0].reqMet="2026-03-02";sv(SK,entries);R()');await started;
+ run('entries[0].reqMet="2026-03-03";sv(SK,entries);R()');await new Promise(resolve=>setTimeout(resolve,2200));release();
+ for(let i=0;i<50&&server.summary.accounts[0].requirementsCompleted!=='2026-03-03';i++)await new Promise(resolve=>setTimeout(resolve,100));
+ assert.equal(server.summary.accounts[0].requirementsCompleted,'2026-03-03','A second saved change during automatic upload must trigger its own verified update');
  // Offline revoke pauses sharing immediately; retry confirms remote removal.
  offline=true;assert.equal(await sync.revoke(),false);assert.match(sync.localStatus(),/Paused/);assert.equal(await sync.syncNow(true),false);
  offline=false;assert(await sync.revoke());assert.equal(server.enabled,false);assert.equal(server.summary,null);assert(!storage.has(configKey)&&!storage.has(sessionKey));
