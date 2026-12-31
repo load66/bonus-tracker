@@ -4,7 +4,7 @@
  const URL='https://ppsljqaaanpkksxbpalk.supabase.co',KEY='sb_publishable_2JLPa7GMpdacVfxBnfCv_w_wl36jn2n';
  const SESSION='bt_assistant_sync_session_v1',CONFIG='bt_assistant_sync_config_v1',TABLE='/rest/v1/bonustracker_assistant_summary';
  const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
- let busy=false,queueTimer=null,refreshPromise=null,lastError='',lastAttempt=0,panel=null,observedRaw=null,epoch=0;
+ let busy=false,queueTimer=null,refreshPromise=null,lastError='',lastAttempt=0,panel=null,observedRaw=null,epoch=0,retryTimer=null,retryDelay=60000;
  const read=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}};
  const write=(k,v)=>{localStorage.setItem(k,JSON.stringify(v));if(JSON.stringify(read(k))!==JSON.stringify(v))throw Error('Browser storage could not confirm the change.');};
  const cfg=()=>{const c=read(CONFIG);return c&&UUID.test(c.owner||'')&&UUID.test(c.generation||'')&&['active','pending','revoking'].includes(c.state)?c:null};
@@ -69,7 +69,27 @@
   return 'Last verified '+new Date(c.lastAt).toLocaleString();
  }
  function renderStatus(){const el=root.document?.getElementById('bt-assistant-sync-status');if(el)el.textContent=localStatus();if(panel){const n=panel.querySelector('#bt-sync-status');if(n)n.textContent=busy?'Working…':localStatus();panel.querySelectorAll('button,input').forEach(x=>{if(x.id!=='bt-sync-close')x.disabled=busy});}}
- async function run(fn){if(busy)return false;busy=true;lastError='';renderStatus();try{await fn();return true}catch(e){lastError=String(e.message||'Sync could not be confirmed.').slice(0,150);return false}finally{busy=false;renderStatus();if(panel)renderPanelBody();if(cfg()?.state==='revoking'&&Date.now()-lastAttempt>60000)queue()}}
+ function cancelRetry(){clearTimeout(retryTimer);retryTimer=null;retryDelay=60000}
+ function retryLater(){
+   const c=cfg();if(retryTimer||!c||!['active','revoking'].includes(c.state)||root.navigator?.onLine===false||/sign in|wrong signed|refresh the tracker/i.test(lastError))return;
+   retryTimer=setTimeout(()=>{retryTimer=null;retryDelay=Math.min(900000,retryDelay*2);if(root.document?.visibilityState!=='hidden')queue(true)},retryDelay);
+   retryTimer?.unref?.();
+ }
+ async function run(fn){
+   if(busy)return false;busy=true;lastError='';renderStatus();
+   try{await fn();cancelRetry();return true}
+   catch(e){lastError=String(e.message||'Sync could not be confirmed.').slice(0,150);return false}
+   finally{
+     busy=false;renderStatus();if(panel)renderPanelBody();
+     const c=cfg();
+     // A render that happens during an in-flight upload cannot schedule its own
+     // upload. Recheck the persisted snapshot after the receipt, then coalesce
+     // all intervening changes into the next latest-summary write.
+     if(lastError)retryLater();
+     else if(c?.state==='active'&&observedRaw!==localStorage.getItem(SK))queue();
+     else if(c?.state==='revoking')queue(true);
+   }
+ }
  async function enable(email,password,consent){
    if(!consent)throw Error('Confirm the limited sync scope first.');
    return run(async()=>{
@@ -110,7 +130,7 @@
  async function revoke(email='',password=''){
    const c=cfg();if(!c||busy)return false;
    // Local pause precedes network work; failed/offline revocation remains visible and retryable.
-   epoch++;lastAttempt=Date.now();write(CONFIG,{...c,state:'revoking'});observedRaw=null;clearTimeout(queueTimer);queueTimer=null;
+   epoch++;cancelRetry();lastAttempt=Date.now();write(CONFIG,{...c,state:'revoking'});observedRaw=null;clearTimeout(queueTimer);queueTimer=null;
    return run(async()=>{
      if(email&&password)await exchange('password',{email:String(email).trim(),password:String(password)},c.owner);
      const prior=await row(c.owner);
@@ -125,7 +145,7 @@
  }
  function queue(force=false){
    const c=cfg();if(!c||busy)return;
-   if(c.state==='revoking'){if(Date.now()-lastAttempt>60000){lastAttempt=Date.now();revoke()}return;}
+   if(c.state==='revoking'){if(force||Date.now()-lastAttempt>60000){lastAttempt=Date.now();revoke()}return;}
    if(c.state!=='active')return;
    if(!force&&observedRaw===localStorage.getItem(SK)&&Date.now()-Date.parse(c.lastAt||0)<86400000)return;
    if(queueTimer||!force&&lastError&&Date.now()-lastAttempt<60000)return;
@@ -152,7 +172,7 @@
    root.document.body.appendChild(panel);panel.querySelector('#bt-sync-close').onclick=close;renderPanelBody();
  }
  function pauseForReset(){
-   epoch++;const c=cfg();if(c){write(CONFIG,{...c,state:'revoking'});clearTimeout(queueTimer);queueTimer=null;observedRaw=null;queue(true);}
+   epoch++;cancelRetry();const c=cfg();if(c){write(CONFIG,{...c,state:'revoking'});clearTimeout(queueTimer);queueTimer=null;observedRaw=null;queue(true);}
  }
  root.BTBennySync={open,close,localStatus,queue,syncNow,revoke,enable,pauseForReset,makeSummary,projection};
  if(typeof root.btRegisterPostRender==='function')root.btRegisterPostRender('private-assistant-summary',()=>{renderStatus();queue()});

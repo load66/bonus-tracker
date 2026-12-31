@@ -3080,6 +3080,48 @@ async function exercise(name,engine,url){
       await sync.getByRole('button',{name:'Close private sync'}).click();
       check('closing setup before consent writes no credentials or sync configuration',await page.evaluate(()=>!localStorage.getItem('bt_assistant_sync_session_v1')&&!localStorage.getItem('bt_assistant_sync_config_v1')));
       await page.setViewportSize({width:390,height:844});
+      // Use an isolated synthetic account and intercept every new sync/Auth request.
+      const syncPrior=await page.evaluate(e=>{
+        const before={entries:JSON.stringify(entries),expanded,tab,keys:getBackupStorageKeys().map(k=>[k,localStorage.getItem(k)])};
+        e.notes='SYN_PRIVATE_NOTE';e.accountNumber='1234567890';e.opened=td();entries=[e];sv(SK,entries);tab='tracker';expanded=null;R();
+        const priorFetch=window.fetch;window.__syncPriorFetch=priorFetch;window.__syncMock={row:null,calls:0};
+        const owner='a1111111-1111-4111-8111-111111111111';
+        window.fetch=async(input,opts={})=>{
+          const u=String(input),reply=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{'Content-Type':'application/json'}});
+          if(!u.startsWith('https://ppsljqaaanpkksxbpalk.supabase.co/'))return priorFetch(input,opts);
+          const m=window.__syncMock;m.calls++;
+          if(u.includes('/auth/v1/token?'))return reply({user:{id:owner,is_anonymous:false},access_token:'SYN_ACCESS',refresh_token:'SYN_REFRESH',expires_in:3600});
+          if(!u.includes('/rest/v1/bonustracker_assistant_summary'))throw Error('Unexpected synthetic auth request');
+          if(opts.headers.Authorization!=='Bearer SYN_ACCESS')return reply({},401);
+          if(opts.method==='POST'){m.row={...JSON.parse(opts.body),owner_id:owner,revision:1,updated_at:new Date().toISOString()};return reply([m.row],201)}
+          if(opts.method==='PATCH'){
+            const q=new URL(u).searchParams;
+            if(!m.row||q.get('revision')!=='eq.'+m.row.revision||q.get('generation')!=='eq.'+m.row.generation)return reply([]);
+            m.row={...m.row,...JSON.parse(opts.body),updated_at:new Date().toISOString()};return reply([m.row]);
+          }
+          return reply(m.row?[m.row]:[]);
+        };return before;
+      },require('./fixtures/financial-rules.cjs').retentionCountdownFixture());
+      await page.getByRole('button',{name:'Settings',exact:true}).click();
+      await page.getByRole('button',{name:/Private Benny Sync/}).click();
+      await sync.locator('input[type=email]').fill('synthetic@example.test');
+      await sync.locator('input[type=password]').fill('SYN_PASSWORD');
+      await sync.locator('input[type=checkbox]').check();
+      await sync.getByRole('button',{name:'Enable private sync',exact:true}).click();
+      await page.waitForFunction(()=>window.__syncMock.row?.enabled&&BTBennySync.localStatus().includes('Last verified'));
+      check('explicit login and consent verify a read-back summary, not raw records',await page.evaluate(()=>{const row=window.__syncMock.row,raw=JSON.stringify(row.summary);return row.revision===1&&row.summary.accounts.length===1&&!/SYN_PRIVATE_NOTE|1234567890|SYN_PASSWORD|SYN_ACCESS|SYN_REFRESH|tcSourceRaw|storageSnapshot/.test(raw)}));
+      await sync.getByRole('button',{name:'Close private sync'}).click();
+      await page.evaluate(()=>{entries[0].reqMet=td();sv(SK,entries);R()});
+      await page.waitForFunction(()=>window.__syncMock.row?.summary?.accounts[0]?.requirementsCompleted===td());
+      check('automatic persisted-record sync replaced the same row',await page.evaluate(()=>window.__syncMock.row.revision===2&&window.__syncMock.row.summary.accounts.length===1));
+      await page.getByRole('button',{name:'Settings',exact:true}).click();
+      await page.getByRole('button',{name:/Private Benny Sync/}).click();
+      page.once('dialog',d=>d.accept());
+      await sync.getByRole('button',{name:'Turn off and remove shared copy'}).click();
+      await page.waitForFunction(()=>window.__syncMock.row?.enabled===false&&window.__syncMock.row.summary===null&&!localStorage.getItem('bt_assistant_sync_session_v1'));
+      check('revocation removed the remote summary and local session',await sync.innerText().then(t=>t.includes('Off · records stay on this device')));
+      await sync.getByRole('button',{name:'Close private sync'}).click();
+      await page.evaluate(prior=>{window.fetch=window.__syncPriorFetch;delete window.__syncPriorFetch;delete window.__syncMock;prior.keys.forEach(([k,v])=>{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)});entries=JSON.parse(prior.entries);expanded=prior.expanded;tab=prior.tab;R()},syncPrior);
     }
     check('one-use member offer retains its source without inventing churn',await page.evaluate(()=>{const text='The offer is limited to one $300 Welcome Bonus per member.';const e={bank:'Synthetic Member Cap Bank',churnable:false,churnability:'not-repeatable',eligibilityEvidenceText:text,eligibilityEvidenceSource:'official-promotion-terms',tcSourceRaw:text,closed:'2026-10-01'};return BTEligibilityGate.validate(e).ok&&BTEligibilityGate.recorded(e).decision==='nonrepeatable'&&!churnReadyDate(e)}));
     // Read-only Tracker reconciliation: detect concrete record gaps and
