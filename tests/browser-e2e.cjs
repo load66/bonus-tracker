@@ -1862,19 +1862,21 @@ async function exercise(name,engine,url){
     const adaptiveOffer={...offerFixture('U.S. Bank $425 Checking Bonus',425,'2027-01-01','window-adaptive'),bank:'us bank'};
     const adaptiveScope={audiences:['personal'],products:['checking']};
     const adaptiveProof={bank:adaptiveOffer.bank,audience:'personal',product:'checking',reward:425,expiresAt:adaptiveOffer.expiresAt,offerTitle:adaptiveOffer.title,offerUrl:adaptiveOffer.url,officialUrl:urgentPromo,reviewedHash:'b'.repeat(64),observedHash:'b'.repeat(64),reviewedAt:urgentStamp,checkedAt:urgentStamp,status:'verified',access:'public',scopeReviewed:true,currentCustomerScope:adaptiveScope,rules:[{...adaptiveScope,basis:'bonus-received',periodValue:6,periodUnit:'months',evidence:'Not eligible if you received a checking bonus within the past 6 months.'}],otherEligibility:'Subject to bank approval.'};
+    const noticeOffer={...offerFixture('Wells Fargo $400 / $550 / $825 Business Checking Bonus',550,'2027-01-13','window-tier-notice'),bank:'wells fargo',product:'business',rewardIsUpperBound:true};
+    const noticeProof={mode:'review-only',bank:noticeOffer.bank,audience:'business',product:'checking',rewardTiers:[400,550,825],expiresAt:noticeOffer.expiresAt,offerTitle:noticeOffer.title,offerUrl:noticeOffer.url,officialUrl:'https://accountoffers.wellsfargo.com/synthetic-tier/',reviewedHash:'d'.repeat(64),observedHash:'d'.repeat(64),reviewedAt:urgentStamp,checkedAt:urgentStamp,status:'verified',access:'public',scopeReviewed:true,notice:'One business checking bonus per owner within 24 months.',otherEligibility:'Subject to approval.'};
     const adaptiveContext=await browser.newContext({timezoneId:'America/Chicago',viewport:{width:390,height:844},serviceWorkers:'block'});
     await adaptiveContext.route('**/*',route=>new URL(route.request().url()).origin===new URL(url).origin?route.continue():route.abort());
     const adaptivePage=await adaptiveContext.newPage();
-    await adaptivePage.addInitScript(({row,feed,proof})=>{
+    await adaptivePage.addInitScript(({row,noticeRow,feed,proof,noticeProof})=>{
       const RealDate=Date,now=Date.parse('2026-10-11T17:00:00Z');window.Date=class extends RealDate{constructor(...args){super(...(args.length?args:[now]))}static now(){return now}};
-      localStorage.setItem('bt_e_v4',JSON.stringify([row]));window.__adaptiveStored=localStorage.getItem('bt_e_v4');
-      const native=window.fetch.bind(window);window.__adaptiveProof=proof;window.fetch=(input,opts)=>{
+      localStorage.setItem('bt_e_v4',JSON.stringify([row,noticeRow]));window.__adaptiveStored=localStorage.getItem('bt_e_v4');
+      const native=window.fetch.bind(window);window.__adaptiveProof=proof;window.__noticeProof=noticeProof;window.fetch=(input,opts)=>{
        const name=String(input);
        if(name.includes('data/bank-bonuses.json'))return Promise.resolve(new Response(JSON.stringify(feed),{status:200,headers:{'Content-Type':'application/json'}}));
-       if(name.includes('data/current-churn-policies.json'))return Promise.resolve(new Response(JSON.stringify({schemaVersion:1,records:[window.__adaptiveProof]}),{status:200,headers:{'Content-Type':'application/json'}}));
+       if(name.includes('data/current-churn-policies.json'))return Promise.resolve(new Response(JSON.stringify({schemaVersion:1,records:[window.__adaptiveProof,window.__noticeProof]}),{status:200,headers:{'Content-Type':'application/json'}}));
        return native(input,opts);
       };
-    },{row:{...urgentAccount,bank:'U.S. Bank',id:'synthetic-adaptive-us-bank'},feed:{schemaVersion:2,checkedAt:urgentStamp,sources:[{id:'doc',status:'ok',checkedAt:urgentStamp}],offers:[adaptiveOffer]},proof:adaptiveProof});
+    },{row:{...urgentAccount,bank:'U.S. Bank',id:'synthetic-adaptive-us-bank'},noticeRow:{...urgentAccount,bank:'Wells Fargo Biz',id:'synthetic-tier-notice',accountType:'business',productType:'unknown'},feed:{schemaVersion:2,checkedAt:urgentStamp,sources:[{id:'doc',status:'ok',checkedAt:urgentStamp}],offers:[adaptiveOffer,noticeOffer]},proof:adaptiveProof,noticeProof});
     try{
       await adaptivePage.goto(url);
       const adaptivePanel=adaptivePage.locator('.bt-adaptive-churn');
@@ -1888,9 +1890,22 @@ async function exercise(name,engine,url){
        if(width===390){await adaptivePage.waitForFunction(()=>{const el=document.querySelector('.bt-adaptive-churn');if(!el||document.querySelector('.bt-notice,.bt-toast'))return false;const r=el.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight-60){el.scrollIntoView({block:'center',behavior:'instant'});return false}return r.width>0&&r.height>0;});await adaptivePage.screenshot({path:path.join(output,name+'-adaptive-churn-390.png')});}
       }
       await adaptivePage.setViewportSize({width:390,height:844});
-      await adaptivePage.evaluate(()=>switchMainTab('archive'));
+      await adaptivePage.evaluate(()=>{BT360.setAudience('all');storageSearch='';BT360.goArchive('waiting')});
       check('adaptive review also appears in Archive',await adaptivePanel.isVisible());
-      await adaptivePage.evaluate(async()=>{window.__adaptiveProof={...window.__adaptiveProof,status:'changed',observedHash:'c'.repeat(64)};await btRefreshBankBonuses()});
+      const noticeState=await adaptivePage.evaluate(()=>({tab,rows:entries.map(e=>({id:e.id,bank:e.bank,closed:e.closed,accountType:e.accountType})),visible:[...document.querySelectorAll('[data-archive-entry]')].map(el=>el.dataset.archiveEntry),scope:BT360.audience,search:storageSearch}));
+      const noticeEntry=noticeState.rows.find(e=>e.bank==='Wells Fargo Biz');
+      check('synthetic tier account survives startup and appears in Archive '+JSON.stringify(noticeState),!!noticeEntry&&noticeState.tab==='archive'&&noticeState.visible.includes(noticeEntry.id));
+      const noticeRow=adaptivePage.locator('[data-archive-entry='+JSON.stringify(noticeEntry.id)+']');
+      await noticeRow.waitFor({timeout:5000});
+      check('review-only tier notice visible on matching saved business',await noticeRow.innerText().then(t=>t.includes('Current official restriction')));
+      await noticeRow.locator(':scope > summary').click();
+      check('review-only tier disclosure cites official restriction and leaves historical date',await noticeRow.innerText().then(t=>t.includes('24 months')&&t.includes('historical, not eligibility')));
+      check('notice retains exact official link',await noticeRow.locator('a[href="https://accountoffers.wellsfargo.com/synthetic-tier/"]').count()===1);
+      await noticeRow.locator('.bt-adaptive-detail').scrollIntoViewIfNeeded();
+      await adaptivePage.waitForFunction(()=>!document.querySelector('.bt-notice,.bt-toast'));
+      await adaptivePage.screenshot({path:path.join(output,name+'-tier-notice-390.png')});
+      await adaptivePage.evaluate(async()=>{window.__adaptiveProof={...window.__adaptiveProof,status:'changed',observedHash:'c'.repeat(64)};window.__noticeProof={...window.__noticeProof,status:'changed',observedHash:'e'.repeat(64)};await btRefreshBankBonuses()});
+      check('changed tier notice is withdrawn',!(await noticeRow.innerText()).includes('Current official restriction'));
       check('changed document withdraws earlier-review projection without modifying saved history',await adaptivePanel.count()===0&&await adaptivePage.evaluate(()=>localStorage.getItem('bt_e_v4')===window.__adaptiveStored));
     }finally{await adaptiveContext.close()}
     const urgentBefore=await page.evaluate(()=>({rows:JSON.stringify(entries),stored:localStorage.getItem('bt_e_v4'),scope:BT360.audience}));

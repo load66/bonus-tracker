@@ -6,6 +6,8 @@ Public-safe fields only: versions, commit hashes, PR links, sanitized issue titl
 
 ## Handoff
 
+- v3.8.63: show source-reviewed multi-tier eligibility warnings on matching closed records; no automatic dates or saved history changes. Require full tests, both browsers and manual visual review before release.
+
 - v3.8.62: omit empty hold countdown cards in detail/list views without changing saved terms, exports, closure readiness, or numeric countdowns. Pending hold information remains in closing costs. Require all unit/browser checks, manual visual review and Pages verification.
 
 - v3.8.61: post-release audit found and corrected an upload overlap; automatically coalesce newer persisted edits after an in-flight sync, bounded online retries and immediate reconnect/revocation queue. Both engines exercise the synthetic full consent, readback, record change and remote removal workflow. Require all unit/browser, visual and live release checks.

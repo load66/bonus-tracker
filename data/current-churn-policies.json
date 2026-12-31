@@ -7,7 +7,7 @@
       "product": "checking",
       "reward": 325,
       "expiresAt": "2027-01-13",
-      "offerTitle": "Wells Fargo $325 Checking Bonus (Nationwide) – Ends 1/13/27",
+      "offerTitle": "Wells Fargo $325 Checking Bonus (Nationwide) \u2013 Ends 1/13/27",
       "offerUrl": "https://www.hustlermoneyblog.com/wells-fargo-checking-bonus/",
       "officialUrl": "https://accountoffers.wellsfargo.com/checkingoffer/",
       "reviewedHash": "5d19e2e5102fb6f52171c3c108aa1db56dc3ebd4f4a3e4b1b2d1b5b381d135b1",
@@ -40,6 +40,30 @@
         }
       ],
       "otherEligibility": "Primary new consumer checking owner; excludes employees, W-8 customers and Private Bank accounts; subject to approval, one bonus per customer/account and anti-abuse restrictions. Verify individual and geographic eligibility."
+    },
+    {
+      "mode": "review-only",
+      "bank": "wells fargo",
+      "audience": "business",
+      "product": "checking",
+      "rewardTiers": [
+        400,
+        550,
+        825
+      ],
+      "expiresAt": "2027-01-13",
+      "offerTitle": "Wells Fargo: $400 / $550 / $825 bonus for new business checking account (no direct deposit required)",
+      "offerUrl": "https://frequentmiler.com/wells-fargo-400-825-bonus-for-new-business-checking-account-no-direct-deposit-required/",
+      "officialUrl": "https://accountoffers.wellsfargo.com/business-checking-bonus/",
+      "reviewedHash": "41065b8a3932c26d2b8013a4aa942a544c79cc796889cd66ebec7561a6d4e023",
+      "observedHash": "41065b8a3932c26d2b8013a4aa942a544c79cc796889cd66ebec7561a6d4e023",
+      "reviewedAt": "2026-12-31T15:30:22.286453+00:00",
+      "checkedAt": "2026-12-31T15:30:22.286453+00:00",
+      "status": "verified",
+      "access": "public",
+      "scopeReviewed": true,
+      "notice": "One business checking bonus per business and per owner in 24 months; current owners or accounts closed in the last 90 days are excluded.",
+      "otherEligibility": "New eligible Initiate, Navigate or Optimize Business Checking customers only; one bonus per business regardless of owners, across businesses per owner; excludes employees and W-8 filers, subject to approval and anti-abuse conditions. Three tiers share these restrictions."
     }
   ]
 }

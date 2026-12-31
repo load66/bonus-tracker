@@ -1385,6 +1385,10 @@ function simpleFees(e){
   +notes.map(text=>'<p class="bt3810-fee-note">'+safe(text)+'</p>').join('')
   +'</section>';
 }
+function currentPolicyNoticeMarkup(e){
+ const notices=window.BTBankBonusFeed?.currentPolicyNotices?.(e)||[];
+ return notices.map(n=>'<div class="bt3810-pair bt-adaptive-detail"><span>Current official restriction</span><b>Review required</b></div><p class="bt3810-muted">'+safe(n.notice)+' '+safe('Offer ends '+date(n.deadline)+'. '+(n.ambiguous?'Confirm the saved product. ':'')+'Saved review date is historical, not eligibility.')+' · '+closureSourceLink(n.officialUrl,'Official terms')+'</p>').join('');
+}
 function simpleNextCycle(e){
  if(!e.closed)return '';
  const info=eligibleInfo(e),policy=window.btEligibilityPolicyEntry?.(e)||e;
@@ -1393,7 +1397,7 @@ function simpleNextCycle(e){
  const value=nonrepeatable?'One-time offer':info?.recorded&&archiveDateValid(info.eligible)?date(info.eligible):'Date needs review';
  const current=currentOfferReview(e);
  const changed=current?'<div class="bt3810-pair bt-adaptive-detail"><span>Current offer review</span><b>'+safe(date(current.reviewDate))+'</b></div><p class="bt3810-muted">'+safe(adaptiveCountdown(current))+' · '+closureSourceLink(current.officialUrl,'Official terms')+'</p>':'';
- return '<section class="bt3810-card bt3810-cycle" aria-label="Next bonus review"><h3>Next bonus review</h3>'+changed+'<div class="bt3810-pair"><span>Saved waiting period</span><b>'+safe(value)+'</b></div><p class="bt3810-muted">'+safe(nonrepeatable?'Saved terms allow this reward only once.':info?.recorded&&info.eligible?'Review the current offer after this date. Not a guarantee of eligibility.':'Confirm the saved eligibility rule and actual starting date.')+'</p><button type="button" class="bt360-link" onclick="BT360.showTerms('+arg(e.bank)+')">View saved history and offers</button></section>';
+ return '<section class="bt3810-card bt3810-cycle" aria-label="Next bonus review"><h3>Next bonus review</h3>'+changed+currentPolicyNoticeMarkup(e)+'<div class="bt3810-pair"><span>Saved waiting period</span><b>'+safe(value)+'</b></div><p class="bt3810-muted">'+safe(nonrepeatable?'Saved terms allow this reward only once.':info?.recorded&&info.eligible?'Review the current offer after this date. Not a guarantee of eligibility.':'Confirm the saved eligibility rule and actual starting date.')+'</p><button type="button" class="bt360-link" onclick="BT360.showTerms('+arg(e.bank)+')">View saved history and offers</button></section>';
 }
 function simpleState(e){
  const paid=!!e.bonusRecd,closed=!!e.closed,complete=!!e.reqMet;
@@ -1548,8 +1552,9 @@ function archive(rows){
   const bucket=savedBuckets.find(b=>entryBankIdentity(b.current||b).key===entryBankIdentity(x.e).key);
   const versions=[...savedAccountCycles(x.e).slice(1),...(bucket?[bucket.current,...(bucket.versions||[])]:[])].filter(v=>v&&!(String(v.entryId||v.id||'')===String(x.e.id)&&v.opened===x.e.opened));
   const history=versions.length?'<details class="research-help archive-history"><summary>Previous accounts and saved terms · '+versions.length+'</summary>'+versions.map(v=>renderTermsCycle(v,true)).join('')+'</details>':'';
+  const policyNotice=(window.BTBankBonusFeed?.currentPolicyNotices?.(x.e)||[]).length>0?'<small class="bt-archive-offer-note">Current official restriction · Review required</small>':'';
   const offerNote=offer?'<small class="bt-archive-offer-note'+(offer.urgent?' is-urgent':'')+'">'+safe(offerReviewLabel(offer)+' · '+(offer.adaptive?adaptiveCountdown(offer)+' · current '+date(offer.reviewDate):offer.window.message))+(offer.targeted?' · Invitation required':'')+'</small>':'';
-  return '<details class="bt-archive-bank" data-archive-entry="'+safe(x.e.id)+'"'+(archiveOfferFocus?' open':'')+'><summary class="bt360-list-row bt3727-archive-row">'+bankLogo(x.e.bank,true)+'<span class="bt360-grow"><b>'+safe(x.e.bank)+'</b><small>'+safe(label)+'</small>'+offerNote+'<small>Dates, saved terms & history ▾</small>'+(audience==='all'?kindTag(x.e):'')+'</span>'+action+'</summary><div class="bt-archive-bank-body">'+renderTermsCycle(x.e)+history+'<div class="bt-archive-link-actions"><button type="button" class="bt360-secondary" onclick="BT360.openArchived('+arg(x.e.id)+')">View account</button><button type="button" class="bt360-secondary" onclick="openTaskDatapoints('+arg(x.e.id)+')">Deposit evidence</button></div></div></details>';
+  return '<details class="bt-archive-bank" data-archive-entry="'+safe(x.e.id)+'"'+(archiveOfferFocus?' open':'')+'><summary class="bt360-list-row bt3727-archive-row">'+bankLogo(x.e.bank,true)+'<span class="bt360-grow"><b>'+safe(x.e.bank)+'</b><small>'+safe(label)+'</small>'+offerNote+policyNotice+'<small>Dates, saved terms & history ▾</small>'+(audience==='all'?kindTag(x.e):'')+'</span>'+action+'</summary><div class="bt-archive-bank-body">'+currentPolicyNoticeMarkup(x.e)+renderTermsCycle(x.e)+history+'<div class="bt-archive-link-actions"><button type="button" class="bt360-secondary" onclick="BT360.openArchived('+arg(x.e.id)+')">View account</button><button type="button" class="bt360-secondary" onclick="openTaskDatapoints('+arg(x.e.id)+')">Deposit evidence</button></div></div></details>';
  };
  h+=panel('Ready for review',ready.length?'<div class="bt360-list">'+ready.map(row).join('')+'</div>':'<p class="bt360-muted">No saved waiting periods have finished.</p>');
  h+=panel('Review within 60 days',soon.length?'<div class="bt360-list">'+soon.map(row).join('')+'</div>':'<p class="bt360-muted">No saved waiting periods finish in the next 60 days.</p>');
