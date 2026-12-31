@@ -2460,13 +2460,10 @@ async function exercise(name,engine,url){
     const fullSummary=await fs.readFile(await fullSummaryFile.path(),'utf8');
     check('complete download includes original promotion and fee text',fullSummary.includes(linkSource.tcSourceRaw)&&fullSummary.includes(linkSource.feeScheduleRaw));
     await linkReceipt.getByRole('button',{name:'Done',exact:true}).click();
-    const feeEntry=await page.evaluate(source=>{const e=entries.find(e=>e.bank===source.bank);openAccountFromActionCenter(e.id);return {id:e.id,end:addD(td(),5)}},linkSource);
-    const feeInput=page.locator('input[aria-label="Fee period end for Share Savings"]');
-    await feeInput.fill(feeEntry.end);await feeInput.dispatchEvent('change');
-    await page.waitForFunction(({id,end})=>entries.find(e=>e.id===id)?.feeCycleDates?.share===end,feeEntry);
-    check('actual fee-date input persists without confirming fee waiver or requirements',await page.evaluate(({id,end})=>{const e=JSON.parse(localStorage.getItem('bt_e_v4')).find(e=>e.id===id);return e.feeCycleDates.share===end&&!e.monthlyFeeChecked&&!e.reqMet&&!e.bonusRecd},feeEntry));
-    check('fee countdown visible for companion',await page.locator('.bt-fee-cycle').innerText().then(v=>v.includes('5 days until fee-period end')));
-    for(const width of [320,375,390,430,1024]){await page.setViewportSize({width,height:844});check('fee countdown fits '+width,await page.locator('.bt-fee-cycle').evaluate(n=>n.scrollWidth<=n.clientWidth+1));if(width===390){await page.waitForFunction(()=>!document.querySelector('.bt-notice,.bt-toast'),{},{timeout:10000});await page.locator('.bt-fee-cycle').scrollIntoViewIfNeeded();await page.waitForFunction(()=>{const r=document.querySelector('.bt-fee-cycle')?.getBoundingClientRect();return r&&r.top>=0&&r.bottom<innerHeight-60});await page.screenshot({path:path.join(output,name+'-fee-countdown-390.png')});}}
+    const feeEntry=await page.evaluate(source=>{const e=entries.find(e=>e.bank===source.bank);e.feeCycleDates={share:addD(td(),5)};sv(SK,entries);openAccountFromActionCenter(e.id);return {id:e.id,end:e.feeCycleDates.share,stored:localStorage.getItem('bt_e_v4')}},linkSource);
+    check('manual fee calendar removed, fee and waiver information preserved',await page.locator('.bt-fee-cycle').count()===0&&await page.locator('.bt3810-fees').innerText().then(v=>v.includes('Share Savings')&&v.includes('$10')));
+    for(const width of [320,375,390,430,1024]){await page.setViewportSize({width,height:844});check('fee details fit '+width,await page.locator('.bt3810-fees').evaluate(n=>n.scrollWidth<=n.clientWidth+1));if(width===390){await page.waitForFunction(()=>{const el=document.querySelector('.bt3810-fees');if(!el||document.querySelector('.bt-notice,.bt-toast'))return false;const r=el.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight-60){el.scrollIntoView({block:'center',behavior:'instant'});return false}return true;});await page.screenshot({path:path.join(output,name+'-fee-detail-390.png')});}}
+    check('retired fee dates still preserved, never mark waiver or requirements',await page.evaluate(({id,end,stored})=>{const e=JSON.parse(localStorage.getItem('bt_e_v4')).find(e=>e.id===id);return e.feeCycleDates.share===end&&!e.monthlyFeeChecked&&!e.reqMet&&!e.bonusRecd&&localStorage.getItem('bt_e_v4')===stored},feeEntry));
     await page.setViewportSize({width:390,height:844});
     const linkSaved=await page.evaluate(()=>localStorage.getItem('bt_e_v4'));
     await page.evaluate(hash=>location.hash=hash,linkHash);
@@ -3071,6 +3068,17 @@ async function exercise(name,engine,url){
       check('export contains exact hold and privacy-safe check facts',await page.evaluate(()=>{const f=buildEligibilitySummary().accounts[0].financial;return f.holdCountdown.endsOn===addD(td(),90)&&f.requirements[1].separateRetention===true}));
       check('hold display leaves stored entries unchanged',await page.evaluate(before=>before===localStorage.getItem('bt_e_v4'),prior.stored));
       await page.evaluate(before=>{entries=JSON.parse(before.entries);expanded=before.expanded;tab=before.tab;R()},prior);
+      await page.setViewportSize({width:390,height:844});
+    }
+    // Private sync is opt-in and has a separate, accessible phone-sized sheet.
+    {
+      await page.getByRole('button',{name:'Settings',exact:true}).click();
+      await page.getByRole('button',{name:/Private Benny Sync/}).click();
+      const sync=page.getByRole('dialog',{name:'Private Benny Sync'});
+      check('private sync starts off and exposes explicit limited consent',await sync.isVisible()&&await sync.innerText().then(t=>t.includes('Off · records stay on this device')&&t.includes('No bank login')&&t.includes('Only the latest summary')));
+      for(const width of [320,375,390,430,1024]){await page.setViewportSize({width,height:844});check('private sync setup fits '+width,await sync.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth));if(width===390){await page.waitForFunction(()=>!document.querySelector('.bt-notice,.bt-toast'));await page.screenshot({path:path.join(output,name+'-private-sync-390.png')});}}
+      await sync.getByRole('button',{name:'Close private sync'}).click();
+      check('closing setup before consent writes no credentials or sync configuration',await page.evaluate(()=>!localStorage.getItem('bt_assistant_sync_session_v1')&&!localStorage.getItem('bt_assistant_sync_config_v1')));
       await page.setViewportSize({width:390,height:844});
     }
     check('one-use member offer retains its source without inventing churn',await page.evaluate(()=>{const text='The offer is limited to one $300 Welcome Bonus per member.';const e={bank:'Synthetic Member Cap Bank',churnable:false,churnability:'not-repeatable',eligibilityEvidenceText:text,eligibilityEvidenceSource:'official-promotion-terms',tcSourceRaw:text,closed:'2026-10-01'};return BTEligibilityGate.validate(e).ok&&BTEligibilityGate.recorded(e).decision==='nonrepeatable'&&!churnReadyDate(e)}));

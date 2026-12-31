@@ -285,8 +285,8 @@ const estimatedList=sandbox.BT360.archive([estimatedPast]);
 assert.match(estimatedList,/<strong>0<\/strong><small>Review offer<\/small>/,'A completed recorded waiting period must be ready for current-offer review');
 
 /* v3.8.14: direct account details retain recorded-date countdowns. */
-assert.match(require('node:fs').readFileSync('app.js','utf8'),/const APP_VERSION='3\.8\.59';/,'The on-screen app version reflects this release');
-assert.match(require('node:fs').readFileSync('index.html','utf8'),/app\.js\?v=3\.8\.59/,'The version label is refreshed on clients');
+assert.match(require('node:fs').readFileSync('app.js','utf8'),/const APP_VERSION='3\.8\.60';/,'The on-screen app version reflects this release');
+assert.match(require('node:fs').readFileSync('index.html','utf8'),/app\.js\?v=3\.8\.60/,'The version label is refreshed on clients');
 const archiveFutureDate='2030-01-01';
 const recordedFuture=sandbox.BT360.archiveCountdown({eligible:archiveFutureDate,recorded:true});
 assert(recordedFuture&&recordedFuture.days>0&&recordedFuture.caption==='days left','A recorded future date must show its countdown');
@@ -774,5 +774,6 @@ console.log('Bank logo and attention hierarchy regression passed');
  assert.equal(JSON.parse(storage.get('bt_e_v4'))[0].feeCycleDates.share,'2026-02-28');
  assert(vm.runInContext('JSON.stringify(buildPortableBackupPayload())',sandbox).includes('2027-01-31'));
  sandbox.__feeCycleExisting=stored;assert.deepEqual(JSON.parse(JSON.stringify(vm.runInContext('normalizeNewCycleData({bank:__feeCycleExisting.bank,opened:"2027-03-01"},__feeCycleExisting).feeCycleDates',sandbox))),{});
- console.log('Fee countdown dates, scoping, storage, backup and fresh cycle passed');
+ assert.equal(sandbox.BT360.feeCyclePanel(stored),'');assert.equal(sandbox.BT360.feeCycleAlerts([stored]),'');assert.doesNotMatch(sandbox.BT360.monthlyFeeBadge(stored),/fee-period end|Fee-period end|Period ended/);
+ console.log('Historical fee dates remain recoverable; manual calendar and alerts retired.');
 }
