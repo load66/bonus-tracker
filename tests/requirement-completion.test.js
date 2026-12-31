@@ -127,6 +127,22 @@ console.log('Automatic actual-event review PASS: transactional preview, cancel, 
  assert.equal(s.BT360.holdCountdown({...sample,opened:run('addD(td(),-90)')}).days,0);
  assert.equal(s.BT360.holdCountdown({...sample,closed:sample.opened}).state,'closed');
  assert.equal(s.BT360.holdCountdown(fixture()).days,null);
+ const payoutOnly=fixture(),manual={...payoutOnly,closeRuleBasis:'manual',closeRestrictionType:'manual-review',financialRules:{...payoutOnly.financialRules,closure:{...payoutOnly.financialRules.closure,basis:'manual',restrictionType:'manual-review'}}};
+ for(const unresolved of [payoutOnly,manual,{...sample,opened:''},{...sample,closed:sample.opened}]){
+  const copy=JSON.stringify(unresolved);
+  assert.equal(s.BT360.holdCountdownMarkup(unresolved),'');
+  assert.equal(s.BT360.holdCountdownMarkup(unresolved,true),'');
+  assert.doesNotMatch(s.BT360.detailPanels(unresolved),/bt-hold-countdown/);
+  assert.doesNotMatch(s.BT360.compactRow(unresolved),/bt-hold-countdown/);
+  assert.equal(JSON.stringify(unresolved),copy);
+ }
+ assert.match(s.BT360.closureCosts(payoutOnly),/Keep open through bonus payment; no fixed date/);
+ assert.match(s.BT360.closureCosts(manual),/Review the saved holding terms/);
+ assert.match(s.BT360.holdCountdownMarkup({...sample,opened:run('addD(td(),-90)')}),/<strong>0<\/strong>/);
+ const payoutHoldText='Keep the account open for at least 90 days after bonus payment.';
+ const afterPayout={...sample,minHoldDays:90,closeRuleBasis:'bonus',closeRuleText:payoutHoldText,tcSourceRaw:sample.tcSourceRaw+' '+payoutHoldText,financialRules:{...sample.financialRules,requirements:sample.financialRules.requirements.slice(0,1),closure:{...sample.financialRules.closure,basis:'bonus',text:payoutHoldText,evidence:{source:'promotion',quote:payoutHoldText}}}};
+ assert.equal(s.BT360.holdCountdownMarkup(afterPayout),'','An unrecorded payout anchor has no countdown');
+ assert.match(s.BT360.holdCountdownMarkup({...afterPayout,bonusRecd:sample.opened}),/<strong>90<\/strong>/,'A real anchor restores its countdown automatically');
  assert.equal(JSON.stringify(sample),orig);
  run('entries='+JSON.stringify([sample])+';sv(SK,entries);tab="tracker";expanded=entries[0].id;reqPrompt=cfm=modal=rcvPrompt=closePrompt=null');
  assert.equal(s.BT360.toggleRequirement(sample.id,'keep-open',true),false);
