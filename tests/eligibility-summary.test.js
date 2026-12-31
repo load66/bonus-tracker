@@ -35,7 +35,7 @@ console.log('Private summary: current and prior cycles, canonical review, redact
  run('entries='+JSON.stringify([e])+';invalidateEligibilityPolicyCache();');
  const snapshot=s.buildEligibilitySummary();const a=snapshot.accounts[0],f=a.financial;
  assert.equal(snapshot.schemaVersion,2);assert.equal(snapshot.coverage.current,1);assert.equal(a.productType,'checking');
- assert.equal(a.offerEnrollmentDate,e.opened);assert.equal(f.status,'validated');assert.equal(f.requirements[0].requiredAmount,500);assert.equal(f.requirements[0].userChecked,true);
+ assert.equal(a.offerEnrollmentDate,e.opened);assert.equal(f.status,'validated');assert.equal(f.requirements[0].requiredAmount,500);assert.equal(f.requirements[0].passiveHold,false);assert.equal(f.holdCountdown.state,'pending');assert.equal(f.checkProgress.total,1);assert(Array.isArray(f.feePeriods));assert.equal(f.requirements[0].userChecked,true);
  assert.equal(f.fees[1].feeAmount,10);assert.equal(f.fees[1].waiver.conditions[0].amount,50);assert.equal(f.depositEvidenceSummary.bankConfirmedAmount,500);assert.equal(f.depositEvidenceSummary.bankConfirmedFundingAmount,1000);
  assert.doesNotMatch(JSON.stringify(snapshot),/PRIVATE_|tcSourceRaw|feeScheduleRaw|evidenceText|sourceUrl|promoCode|structuredRequirementSource/);
  s.TextEncoder=TextEncoder;const key='bt_eligibility_export_receipt_v2';

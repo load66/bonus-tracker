@@ -211,7 +211,7 @@
     candidates.sort((a,b)=>String(a.linked?.date||a.context?.date||'9999').localeCompare(String(b.linked?.date||b.context?.date||'9999'))||(order[a.kind]??9)-(order[b.kind]??9));
     const task=candidates[0];
     if(!task){
-      const periods=(e.financialRules?.requirements||[]).map(r=>window.BTFinancialRules?.waitingRequirementPeriod?.(e,r)).filter(p=>p?.until&&daysTo(p.until)>0).sort((a,b)=>b.until.localeCompare(a.until));
+      const periods=(e.financialRules?.requirements||[]).filter(r=>!window.BTFinancialRules?.retentionRequirement?.(e,r)).map(r=>window.BTFinancialRules?.waitingRequirementPeriod?.(e,r)).filter(p=>p?.until&&daysTo(p.until)>0).sort((a,b)=>b.until.localeCompare(a.until));
       if(periods.length){const p=periods[0],result=base(/good standing/i.test(p.text)?'Keep the account in good standing':'Keep the account open','View waiting period','lifecycle',p.text);result.activityKind='waiting-period';result.context={date:p.until,confirmed:true,explanation:'Source-backed minimum account-standing period; qualification is not automatically recorded.'};return result;}
     }
     if(!task)return base(next.kind==='requirements'?'Confirm all bonus requirements':'Review saved requirements',next.kind==='requirements'?'Confirm requirements':'View requirements',next.kind==='requirements'?'milestone':'lifecycle');

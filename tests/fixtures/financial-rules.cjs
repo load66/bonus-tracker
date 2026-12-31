@@ -70,3 +70,13 @@ function clearActionsFixture(){
  return e;
 }
 module.exports.clearActionsFixture=clearActionsFixture;
+
+// Synthetic fixed account-open retention, with deposit action paid before its end.
+function retentionCountdownFixture(){
+ const e=fixture(),quote='Maintain an open account status in an eligible consumer checking account for 90 days from account opening.';
+ Object.assign(e,{id:'SYN-RETENTION-COUNTDOWN',bank:'Synthetic Retention Bank',opened:'2026-10-01',reqMet:'',bonusRecd:'',closed:'',checklist:[],customTimers:[],closeRuleBasis:'opened',closeRestrictionType:'minimum-open',minHoldDays:90,closeBufferDays:3,closeRuleText:'Keep checking open for 90 days from opening.',tcSourceRaw:e.tcSourceRaw+' '+quote});
+ e.financialRules.requirements.push({id:'keep-open',accountId:'checking',kind:'other',text:'Keep account open for 90 days from opening.',timing:{basis:'opened',value:90,unit:'calendar-days'},evidence:{source:'promotion',quote}});
+ e.financialRules.closure={restrictionType:'minimum-open',basis:'opened',minHoldDays:90,text:e.closeRuleText,evidence:{source:'promotion',quote}};
+ return e;
+}
+module.exports.retentionCountdownFixture=retentionCountdownFixture;

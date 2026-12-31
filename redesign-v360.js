@@ -535,7 +535,7 @@ function cardNextAction(e,includeDue=true,periods=balancePeriods(e)){
  const today=td(), rules=window.BTFinancialRules;
  const balance=periods.find(p=>!p.end||p.end>=today);
  const pendingStanding=(e.financialRules?.requirements||[])
-  .map(r=>rules?.waitingRequirementPeriod?.(e,r)).filter(p=>p?.until&&p.until>today)
+  .filter(r=>!rules?.retentionRequirement?.(e,r)).map(r=>rules?.waitingRequirementPeriod?.(e,r)).filter(p=>p?.until&&p.until>today)
   .sort((a,b)=>b.until.localeCompare(a.until))[0];
  if(e.bonusRecd){
   if(paidBalanceReviewPeriods(e).length)return 'Review saved balance window with your bank';
@@ -561,6 +561,41 @@ function cardNextAction(e,includeDue=true,periods=balancePeriods(e)){
  }
  return progress.total?'Confirm the requirements are complete':'Review the bonus requirements';
 }
+function holdCountdown(e){
+ const rules=window.BTFinancialRules,checked=rules?.validate?.(e),close=e.financialRules?.closure,core=window.BTCloseRules;
+ if(e.closed)return {state:'closed',label:'Account closed',note:'Closed '+date(e.closed),days:null};
+ const invalid=checked?.mode==='invalid';
+ const waits=invalid?[]:(e.financialRules?.requirements||[]).map(r=>rules?.waitingRequirementPeriod?.(e,r)).filter(Boolean);
+ const cal=invalid?null:rules?.closeHoldInfo?.(e);
+ const type=close?.restrictionType||core?.typeForEntry?.(e)||'';
+ const fixed=['minimum-open','explicit-clawback','manual-fixed'].includes(type);
+ const basis=close?.basis||core?.basisFor?.(e)||e.closeRuleBasis;
+ const anchor={opened:e.opened,bonus:e.bonusRecd,reqmet:e.reqMet}[basis];
+ const typedDay=checked?.mode==='structured'&&checked.ok&&fixed&&close.minHoldDays>0&&archiveDateValid(anchor)&&anchor<=td()&&!cal;
+ const raw=cal?.holdUntil||(typedDay?addD(anchor,close.minHoldDays):!invalid&&fixed&&archiveDateValid(anchor)&&anchor<=td()&&core?.ruleDays?.(e)>0?core.rawSafeDate(e):'');
+ const buffer=Number(e.closeBufferDays);
+ const review=cal?.reviewOn||(typedDay&&Number.isInteger(buffer)&&buffer>=0&&buffer<=365?addD(raw,buffer):!invalid&&fixed&&raw?core?.safeCloseDate?.(e):'');
+ const dates=[raw,...waits.map(w=>w.until)].filter(archiveDateValid).sort();
+ const end=dates.at(-1)||'';
+ const missing=invalid||rules?.retentionNeedsReview?.(e)||waits.some(w=>!w.until)||(fixed&&!raw);
+ if(missing){
+  const note=invalid?'Verify the saved promotion and closing terms.':!archiveDateValid(e.opened)?'Record the opening date.':basis==='bonus'&&!e.bonusRecd?'Starts when the bonus posts.':basis==='reqmet'&&!e.reqMet?'Starts after requirements are confirmed.':'Review the saved holding terms.';
+  return {state:'pending',label:'Hold countdown',note,days:null};
+ }
+ if(end){
+  const days=Math.max(0,dB(td(),end)),reviewNote=archiveDateValid(review)&&review>end?' · Closing review '+date(review):'';
+  return {state:days?'active':'elapsed',label:'Keep-open countdown',days,ending:end,review:review||'',note:'Minimum period ends '+date(end)+reviewNote,
+   detail:days?'Keep the account open. Bonus payment is tracked separately.':!e.bonusRecd?'Minimum period elapsed. Still wait for actual bonus payment.':'Minimum period elapsed. Review all closing checks before closing.'};
+ }
+ if(type==='payout-only')return {state:'pending',label:'Hold countdown',days:null,note:e.bonusRecd?'Payment recorded · review closing checks.':'Keep open through bonus payment; no fixed date.'};
+ return {state:'pending',label:'Hold countdown',days:null,note:type==='none'&&checked?.mode==='structured'?'No fixed minimum hold recorded; review closing checks.':'Fixed hold not verified; review the original promotion.'};
+}
+function holdCountdownMarkup(e,compact=false){
+ const c=holdCountdown(e),waits=(e.financialRules?.requirements||[]).map(r=>window.BTFinancialRules?.waitingRequirementPeriod?.(e,r)).filter(Boolean);
+ const n=c.days===null?'—':String(c.days),tag=compact?'span':'section';
+ return '<'+tag+' class="bt-hold-countdown'+(compact?' is-compact':'')+' is-'+c.state+'" aria-label="'+safe(c.label)+'"><span class="bt-hold-time"><strong>'+safe(n)+'</strong><small>'+safe(c.days===null?'':c.days===1?'day left':'days left')+'</small></span><span class="bt-hold-copy"><b>'+safe(c.label)+'</b><small>'+safe(c.note)+'</small>'+(!compact&&c.detail?'<small>'+safe(c.detail)+'</small>':'')+'</span>'+
+ (!compact&&waits.some(w=>!window.BTFinancialRules?.retentionRequirement?.(e,e.financialRules.requirements.find(r=>r.id===w.id)))?'<span class="bt-hold-standing"><b>Waiting period</b> '+waits.filter(w=>!window.BTFinancialRules?.retentionRequirement?.(e,e.financialRules.requirements.find(r=>r.id===w.id))).map(w=>safe(w.text+(w.until?' Minimum period ends '+date(w.until)+'.':''))).join(' ')+'</span>':'')+'</'+tag+'>';
+}
 function compactRow(e){
  const s=dashboardStage(e),progress=requirementProgress(e);
  const balance=balancePeriods(e).find(p=>!p.end||p.end>=td());
@@ -568,7 +603,7 @@ function compactRow(e){
  const next=e.closed?'Closed':cardNextAction(e);
  const shownStage=e.closed?'Closed':e.bonusRecd?(['READY_TO_CLOSE','HOLD_OPEN','BONUS_RECEIVED'].includes(s.code)?s.label:'Bonus received'):balance?'Balance period':e.reqMet?'Waiting for bonus':s.label;
  return '<div class="card bt366-compact-account" data-bt-entry-id="'+safe(e.id)+'"><button type="button" class="card-h bt366-compact-row" onclick="openAccountFromActionCenter('+arg(e.id)+')">'
-  +bankLogo(e.bank,true)+'<span class="bt360-grow"><b>'+safe(e.bank)+'</b>'+(audience==='all'?kindTag(e):'')+'<small class="bt-card-next-action">'+safe(next)+'</small>'+monthlyFeeBadge(e)+closureFeeSummary(e)+(arrival?'<small class="bt3684-arrival-compact">'+safe(arrival)+'</small>':'')
+  +bankLogo(e.bank,true)+'<span class="bt360-grow"><b>'+safe(e.bank)+'</b>'+(audience==='all'?kindTag(e):'')+'<small class="bt-card-next-action">'+safe(next)+'</small>'+(e.closed?'':holdCountdownMarkup(e,true))+monthlyFeeBadge(e)+closureFeeSummary(e)+(arrival?'<small class="bt3684-arrival-compact">'+safe(arrival)+'</small>':'')
   +(progress.total&&!e.closed&&!e.bonusRecd&&!e.reqMet?'<span class="bt366-compact-track" role="progressbar" aria-label="Recorded requirement and task checks" aria-valuemin="0" aria-valuemax="'+progress.total+'" aria-valuenow="'+progress.done+'"><i style="width:'+progress.percent+'%"></i></span><small>'+progress.done+' of '+progress.total+' '+(progress.total===1?'step':'steps')+' checked</small>':'')
   +'</span><span class="bt366-compact-right"><strong>'+amount(e.bonusRecd&&typeof bonusPaidAmount==='function'?bonusPaidAmount(e):e.bonus)+'</strong>'+(hasPostedPartial(e)?'<small>Selected reward</small>':'')+'<em class="bt360-chip">'+safe(shownStage)+'</em></span></button></div>';
 }
@@ -576,7 +611,7 @@ function standingWaitActive(e){
  if(e.closed||e.bonusRecd||e.reqMet||!sourceChecksComplete(e))return false;
  return (e.financialRules?.requirements||[]).some(rule=>{
   const period=window.BTFinancialRules?.waitingRequirementPeriod?.(e,rule);
-  return period?.until&&period.until>td();
+  return !window.BTFinancialRules?.retentionRequirement?.(e,rule)&&period?.until&&period.until>td();
  });
 }
 function primaryAction(e){
@@ -612,7 +647,7 @@ function openNextTask(id){
  requestAnimationFrame(()=>{
   const box=document.querySelector('.bt3810-requirements');
   const next=box?.querySelector('[role="checkbox"][aria-checked="false"]');
-  (next||box?.querySelector('.bt3822-waiting-period')||box)?.scrollIntoView({block:'center',behavior:'smooth'});
+  (next||document.querySelector('.bt-hold-countdown')||box)?.scrollIntoView({block:'center',behavior:'smooth'});
   next?.focus({preventScroll:true});
  });
 }
@@ -1329,7 +1364,7 @@ function simpleRequirements(e){
   +(progressDD?.recordedCount?'<span>'+cents(progressDD.totalCents)+' recorded · '+cents(progressDD.confirmedCents)+' confirmed'+(progressDD.targetCount?' · '+progressDD.trackedCount+' of '+progressDD.targetCount+' deposits confirmed':'')+'</span>':'')
   +(hasDeposit||progressDD?.recordedCount?'<button type="button" class="bt360-link" onclick="openDepositRecord('+arg(e.id)+')">Add deposit</button>':'')
   +'<button type="button" class="bt360-link bt3810-add-task" onclick="runBankAction('+arg(e.id)+',\'checklist\')">+ Add task</button></div>';
- const waiting=waits.length?'<div class="bt3822-waiting-period" role="note"><b>Waiting period</b>'+waits.map(w=>'<p>'+safe(w.text)+(w.until?' <span>Minimum period ends '+safe(date(w.until))+'.</span>':' Add the opening date to calculate the end date.')+'</p>').join('')+'</div>':'';
+ const waiting=''; // Source-backed passive periods are shown in the top countdown.
  return '<section class="bt3810-card bt3810-requirements" aria-label="Requirements"><div class="bt3810-heading"><h3>Requirements</h3>'
   +(list.length?'<span>'+checkedRequired+' of '+list.length+' checked</span>':progress.total?'<span>Personal tasks</span>':'')+'</div>'+nextDate+rows+(list.length?'<p class="bt3810-muted bt3855-auto-hint">'+(checkedRequired===list.length?'Review completion to save your actual date.':'Your final required check opens a completion review.')+'</p>':'')+reviewFallback+(extras?'<div class="bt3855-optional"><small>Optional tasks</small>'+extras+'</div>':'')+fallback+waiting+deposit
   +(progressDD?.recordedCount?'<details class="bt3810-recorded-deposits"'+(accountSections.get(String(e.id)+'|deposits')?' open':'')+' ontoggle="BT360.setAccountSectionOpen('+arg(e.id)+',\'deposits\',this.open)"><summary>View recorded deposits</summary>'+depositLedgerHtml(e)+'</details>':'')
@@ -1441,7 +1476,7 @@ function closureCosts(e,selectedDate='',stagePrompt=false){
 }
 function detailPanels(e){
  const periods=displayBalancePeriods(e);
- let html='<div class="bt3810-detail">'+simpleState(e)+simpleDates(e)+(typeof lifecycleReviewPanel==='function'?lifecycleReviewPanel(e):'');
+ let html='<div class="bt3810-detail">'+holdCountdownMarkup(e)+simpleState(e)+simpleDates(e)+(typeof lifecycleReviewPanel==='function'?lifecycleReviewPanel(e):'');
  if(!e.reqMet&&!e.bonusRecd&&!e.closed)html+=simpleRequirements(e);
  html+=balanceCountdown(e,periods);
  if(!e.closed&&!e.bonusRecd){
@@ -1763,7 +1798,7 @@ function settings(){
  cloudSettingsCard()+
 
  panel('Notifications',buttons+'<p class="bt360-muted">These preferences control in-app reminders for this session. No push notifications are sent.</p>')+
- panel('Data',(window.BTICloudBackup?.isManualBackup?.()?'':'<button class="bt360-settings-row" onclick="BT360.closeSettings();exportBackup()">Export backup file <span>›</span></button><button class="bt360-settings-row" onclick="BT360.closeSettings();importBackup()">Restore from file <span>›</span></button>')+'<button class="bt360-settings-row" onclick="BT360.closeSettings();exportEligibilitySummary()"><span><b>Export eligibility summary</b><small>Private eligibility, requirements, fee and payout summary</small><small id="bt-eligibility-export-status" aria-live="polite">Checking export status…</small></span><span>›</span></button><button class="bt360-settings-row" onclick="BT360.openPhonebook()">Bank phone numbers <span>›</span></button>')+
+ panel('Data',(window.BTICloudBackup?.isManualBackup?.()?'':'<button class="bt360-settings-row" onclick="BT360.closeSettings();exportBackup()">Export backup file <span>›</span></button><button class="bt360-settings-row" onclick="BT360.closeSettings();importBackup()">Restore from file <span>›</span></button>')+'<button class="bt360-settings-row" onclick="BT360.closeSettings();exportEligibilitySummary()"><span><b>Export eligibility summary</b><small>Private eligibility, testing, hold, fee and payout summary</small><small id="bt-eligibility-export-status" aria-live="polite">Checking export status…</small></span><span>›</span></button><button class="bt360-settings-row" onclick="BT360.openPhonebook()">Bank phone numbers <span>›</span></button>')+
  '<button class="bt360-reset" onclick="BT360.closeSettings();resetAllData()">Reset this device <small>Two confirmations and a safety backup</small></button></section></div>';
 }
 let notificationPanelOpen=false;
@@ -1817,6 +1852,6 @@ function restoreNavigationView(view,detail){
  window.bt360ArchiveDetailId=tab==='archive'?detail:null;
  notificationPanelOpen=false;
 }
-window.BT360={adaptiveReviewMarkup,currentOfferReview,adaptiveCountdown,feeCycleRows,saveFeeCycleDate,feeCyclePanel,feeCycleAlerts,automaticCheckValid,commitAutomaticCheck,accountSectionIsOpen,recordReviewPanel,reviewRecordAccount,setRecordReviewOpen,navigationView,restoreNavigationView,closureCosts,focusBalanceCountdown,inactiveFeePresentation,dashboardStage,dashboardTaskTitle,attentionDateNote,accountFeeWarnings,monthlyFeeBadge,requirementProgress,attentionCardProgress,toggleRequirement,requirementRecord,sourceEvidenceStatus,sourceEvidencePanel,dashboardQueueFor,toggleAttention,toggleAccountList,openAccountSearch,closeAccountSearch,get selectedAttentionId(){return selectedAttentionId},get accountListOpen(){return accountListOpen},setAccountSectionOpen,revealAccountSection,cloudStatusText,accountDates,accountSaveStatus,infoRow,feeSnapshot,closeCheckPresentation,get audience(){return audience},get selectedStage(){return selectedStage},get archivePane(){return archivePane},get notificationsOpen(){return notificationPanelOpen},scope,accountAudience,kindTag,segments,setAudience,setStage,heroMonthData,toggleHeroMonth,closeHeroMonth,clearHeroMonth,openHeroBonus,compactRow,primaryAction,openNextTask,showHold,showEligibility,resetStage,stages,hero,home,tasks,eligibleSoon,eligibleInfo,upcomingReminders,churnReviewPlan,churnReviewMarkup,detailHead,detailPanels,detailFooter,openRuleEditor,openActivity,closeActivity,setReadyExtrasOpen,requirementRows,timerRows,feeDetail,back,archive,archiveCountdown,goArchive,showTerms,openArchived,openOfferArchive,setArchiveToolsOpen,viewOffers,settings,openSettings,closeSettings,setNotice,openPhonebook,closePhonebook,openPhoneForClose,refreshUsage,setHostingAmount,hostSettings,usageCard,backUpNow,cloudSettingsCard,notifications,openNotifications,closeNotifications,openNotification};
+window.BT360={holdCountdown,holdCountdownMarkup,adaptiveReviewMarkup,currentOfferReview,adaptiveCountdown,feeCycleRows,saveFeeCycleDate,feeCyclePanel,feeCycleAlerts,automaticCheckValid,commitAutomaticCheck,accountSectionIsOpen,recordReviewPanel,reviewRecordAccount,setRecordReviewOpen,navigationView,restoreNavigationView,closureCosts,focusBalanceCountdown,inactiveFeePresentation,dashboardStage,dashboardTaskTitle,attentionDateNote,accountFeeWarnings,monthlyFeeBadge,requirementProgress,attentionCardProgress,toggleRequirement,requirementRecord,sourceEvidenceStatus,sourceEvidencePanel,dashboardQueueFor,toggleAttention,toggleAccountList,openAccountSearch,closeAccountSearch,get selectedAttentionId(){return selectedAttentionId},get accountListOpen(){return accountListOpen},setAccountSectionOpen,revealAccountSection,cloudStatusText,accountDates,accountSaveStatus,infoRow,feeSnapshot,closeCheckPresentation,get audience(){return audience},get selectedStage(){return selectedStage},get archivePane(){return archivePane},get notificationsOpen(){return notificationPanelOpen},scope,accountAudience,kindTag,segments,setAudience,setStage,heroMonthData,toggleHeroMonth,closeHeroMonth,clearHeroMonth,openHeroBonus,compactRow,primaryAction,openNextTask,showHold,showEligibility,resetStage,stages,hero,home,tasks,eligibleSoon,eligibleInfo,upcomingReminders,churnReviewPlan,churnReviewMarkup,detailHead,detailPanels,detailFooter,openRuleEditor,openActivity,closeActivity,setReadyExtrasOpen,requirementRows,timerRows,feeDetail,back,archive,archiveCountdown,goArchive,showTerms,openArchived,openOfferArchive,setArchiveToolsOpen,viewOffers,settings,openSettings,closeSettings,setNotice,openPhonebook,closePhonebook,openPhoneForClose,refreshUsage,setHostingAmount,hostSettings,usageCard,backUpNow,cloudSettingsCard,notifications,openNotifications,closeNotifications,openNotification};
 if(typeof R==='function')R();
 })();
