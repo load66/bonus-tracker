@@ -1,6 +1,6 @@
 // Bank Bonus Tracker Service Worker
-// Version 3.8.61: strict portable backup integrity and recovery preflight.
-const V = 'bt-v3.8.61';
+// Version 3.8.62: strict portable backup integrity and recovery preflight.
+const V = 'bt-v3.8.62';
 const ASSETS = [
   './history-repair-core.js', './history-repair.js',
   './fonts/manrope-latin-400-normal.woff2',

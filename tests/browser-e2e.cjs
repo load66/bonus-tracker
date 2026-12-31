@@ -3067,6 +3067,16 @@ async function exercise(name,engine,url){
       check('hold countdown persists after early receipt',await box.locator('strong').innerText()==='90'&&await checks.count()===0);
       check('export contains exact hold and privacy-safe check facts',await page.evaluate(()=>{const f=buildEligibilitySummary().accounts[0].financial;return f.holdCountdown.endsOn===addD(td(),90)&&f.requirements[1].separateRetention===true}));
       check('hold display leaves stored entries unchanged',await page.evaluate(before=>before===localStorage.getItem('bt_e_v4'),prior.stored));
+      const payoutOnly=require('./fixtures/financial-rules.cjs').fixture();
+      await page.evaluate(e=>{e.opened=td();e.id='SYN-PAYOUT-NOHOLD';entries=[e];expanded=e.id;R()},payoutOnly);
+      check('no fixed hold omits empty card in details and compact view',await box.count()===0&&await page.evaluate(()=>BT360.holdCountdown(entries[0]).days===null&&!BT360.compactRow(entries[0]).includes('bt-hold-countdown')));
+      check('payout-only condition remains in closing costs',await page.locator('.bt-closure-costs').innerText().then(t=>t.includes('Keep open through bonus payment; no fixed date')));
+      await page.setViewportSize({width:390,height:844});await page.waitForFunction(()=>!document.querySelector('.bt-notice,.bt-toast'));
+      await page.evaluate(()=>document.querySelector('.bt360-detail-header')?.scrollIntoView({block:'start',behavior:'instant'}));
+      await page.screenshot({path:path.join(output,name+'-no-hold-390.png')});
+      await page.evaluate(()=>{entries[0].closeRuleBasis='manual';entries[0].closeRestrictionType='manual-review';entries[0].financialRules.closure.basis='manual';entries[0].financialRules.closure.restrictionType='manual-review';R()});
+      check('unresolved closing terms hide countdown without clearing retention review',await box.count()===0&&await page.locator('.bt-closure-costs').innerText().then(t=>t.includes('Review the saved holding terms')));
+
       await page.evaluate(before=>{entries=JSON.parse(before.entries);expanded=before.expanded;tab=before.tab;R()},prior);
       await page.setViewportSize({width:390,height:844});
     }

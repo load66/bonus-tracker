@@ -582,9 +582,13 @@ function holdCountdown(e){
  return {state:'pending',label:'Hold countdown',days:null,note:type==='none'&&checked?.mode==='structured'?'No fixed minimum hold recorded; review closing checks.':'Fixed hold not verified; review the original promotion.'};
 }
 function holdCountdownMarkup(e,compact=false){
- const c=holdCountdown(e),waits=(e.financialRules?.requirements||[]).map(r=>window.BTFinancialRules?.waitingRequirementPeriod?.(e,r)).filter(Boolean);
- const n=c.days===null?'—':String(c.days),tag=compact?'span':'section';
- return '<'+tag+' class="bt-hold-countdown'+(compact?' is-compact':'')+' is-'+c.state+'" aria-label="'+safe(c.label)+'"><span class="bt-hold-time"><strong>'+safe(n)+'</strong><small>'+safe(c.days===null?'':c.days===1?'day left':'days left')+'</small></span><span class="bt-hold-copy"><b>'+safe(c.label)+'</b><small>'+safe(c.note)+'</small>'+(!compact&&c.detail?'<small>'+safe(c.detail)+'</small>':'')+'</span>'+
+ const c=holdCountdown(e);
+ // A pending, payout-only, unresolved or closed hold has no countdown value.
+ // Keep its rule projection (including export) intact; omit only the visual card.
+ if(!Number.isFinite(c.days)||!archiveDateValid(c.ending))return '';
+ const waits=(e.financialRules?.requirements||[]).map(r=>window.BTFinancialRules?.waitingRequirementPeriod?.(e,r)).filter(Boolean);
+ const n=String(c.days),tag=compact?'span':'section';
+ return '<'+tag+' class="bt-hold-countdown'+(compact?' is-compact':'')+' is-'+c.state+'" aria-label="'+safe(c.label)+'"><span class="bt-hold-time"><strong>'+safe(n)+'</strong><small>'+safe(c.days===1?'day left':'days left')+'</small></span><span class="bt-hold-copy"><b>'+safe(c.label)+'</b><small>'+safe(c.note)+'</small>'+(!compact&&c.detail?'<small>'+safe(c.detail)+'</small>':'')+'</span>'+
  (!compact&&waits.some(w=>!window.BTFinancialRules?.retentionRequirement?.(e,e.financialRules.requirements.find(r=>r.id===w.id)))?'<span class="bt-hold-standing"><b>Waiting period</b> '+waits.filter(w=>!window.BTFinancialRules?.retentionRequirement?.(e,e.financialRules.requirements.find(r=>r.id===w.id))).map(w=>safe(w.text+(w.until?' Minimum period ends '+date(w.until)+'.':''))).join(' ')+'</span>':'')+'</'+tag+'>';
 }
 function compactRow(e){
@@ -1439,7 +1443,12 @@ function closureCosts(e,selectedDate='',stagePrompt=false){
    const info=closeDateInfo(e);
    if(decision==='hold'||(!balanceReview&&(decision==='review'||decision!=='ready'&&!window.btLifecycleMonthlyFeeNeedsReview?.(e))))rows.push({label:'Closing review',value:info.value,timing:info.note,link:closureSourceLink(e.promoSourceUrl,'Saved promotion terms')});
    if(decision==='ready'&&!balanceReview)rows.push({label:'Closing review',value:'Ready to record closure',timing:'Confirm the account is actually closed, after checking pending transactions and fees.'});
-  }else rows.push({label:'Closing review',value:'After final payment',timing:'Keep the account open through the required reward period.'});
+  }else{
+   const clock=holdCountdown(e);
+   const pending=clock.days===null&&clock.state==='pending';
+   rows.push({label:'Closing review',value:'After final payment',timing:'Keep the account open through the required reward period.'+(pending?' '+clock.note:''),link:pending?closureSourceLink(e.promoSourceUrl,'Saved promotion terms'):''});
+   if(pending)for(const r of e.financialRules?.requirements||[]){const w=rules?.waitingRequirementPeriod?.(e,r);if(w&&!w.until&&!rules?.retentionRequirement?.(e,r))rows.push({label:'Offer waiting period',value:'Date not yet available',timing:w.text});}
+  }
  }
  if(stagePrompt||!e.bonusRecd){
   const hold=rules?.closeHoldInfo(e);
