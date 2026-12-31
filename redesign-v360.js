@@ -588,7 +588,7 @@ function holdCountdown(e){
    detail:days?'Keep the account open. Bonus payment is tracked separately.':!e.bonusRecd?'Minimum period elapsed. Still wait for actual bonus payment.':'Minimum period elapsed. Review all closing checks before closing.'};
  }
  if(type==='payout-only')return {state:'pending',label:'Hold countdown',days:null,note:e.bonusRecd?'Payment recorded · review closing checks.':'Keep open through bonus payment; no fixed date.'};
- return {state:'pending',label:'Hold countdown',days:null,note:type==='none'&&checked?.mode==='structured'?'No fixed minimum hold in saved terms; review closing checks.':'Fixed hold not verified; review saved terms.'};
+ return {state:'pending',label:'Hold countdown',days:null,note:type==='none'&&checked?.mode==='structured'?'No fixed minimum hold recorded; review closing checks.':'Fixed hold not verified; review the original promotion.'};
 }
 function holdCountdownMarkup(e,compact=false){
  const c=holdCountdown(e),waits=(e.financialRules?.requirements||[]).map(r=>window.BTFinancialRules?.waitingRequirementPeriod?.(e,r)).filter(Boolean);
