@@ -1890,10 +1890,13 @@ async function exercise(name,engine,url){
        if(width===390){await adaptivePage.waitForFunction(()=>{const el=document.querySelector('.bt-adaptive-churn');if(!el||document.querySelector('.bt-notice,.bt-toast'))return false;const r=el.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight-60){el.scrollIntoView({block:'center',behavior:'instant'});return false}return r.width>0&&r.height>0;});await adaptivePage.screenshot({path:path.join(output,name+'-adaptive-churn-390.png')});}
       }
       await adaptivePage.setViewportSize({width:390,height:844});
-      await adaptivePage.evaluate(()=>{BT360.setAudience('all');switchMainTab('archive')});
+      await adaptivePage.evaluate(()=>{BT360.setAudience('all');storageSearch='';BT360.goArchive('waiting')});
       check('adaptive review also appears in Archive',await adaptivePanel.isVisible());
-      const noticeRow=adaptivePage.locator('[data-archive-entry="synthetic-tier-notice"]');
-      await noticeRow.waitFor();
+      const noticeState=await adaptivePage.evaluate(()=>({tab,rows:entries.map(e=>({id:e.id,bank:e.bank,closed:e.closed,accountType:e.accountType})),visible:[...document.querySelectorAll('[data-archive-entry]')].map(el=>el.dataset.archiveEntry),scope:BT360.audience,search:storageSearch}));
+      const noticeEntry=noticeState.rows.find(e=>e.bank==='Wells Fargo Biz');
+      check('synthetic tier account survives startup and appears in Archive '+JSON.stringify(noticeState),!!noticeEntry&&noticeState.tab==='archive'&&noticeState.visible.includes(noticeEntry.id));
+      const noticeRow=adaptivePage.locator('[data-archive-entry]').filter({hasText:'Wells Fargo Biz'});
+      await noticeRow.waitFor({timeout:5000});
       check('review-only tier notice visible on matching saved business',await noticeRow.innerText().then(t=>t.includes('Current official restriction')));
       await noticeRow.locator('summary').click();
       check('review-only tier disclosure cites official restriction and leaves historical date',await noticeRow.innerText().then(t=>t.includes('24 months')&&t.includes('historical, not eligibility')));
