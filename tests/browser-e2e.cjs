@@ -1895,13 +1895,14 @@ async function exercise(name,engine,url){
       const noticeState=await adaptivePage.evaluate(()=>({tab,rows:entries.map(e=>({id:e.id,bank:e.bank,closed:e.closed,accountType:e.accountType})),visible:[...document.querySelectorAll('[data-archive-entry]')].map(el=>el.dataset.archiveEntry),scope:BT360.audience,search:storageSearch}));
       const noticeEntry=noticeState.rows.find(e=>e.bank==='Wells Fargo Biz');
       check('synthetic tier account survives startup and appears in Archive '+JSON.stringify(noticeState),!!noticeEntry&&noticeState.tab==='archive'&&noticeState.visible.includes(noticeEntry.id));
-      const noticeRow=adaptivePage.locator('[data-archive-entry]').filter({hasText:'Wells Fargo Biz'});
+      const noticeRow=adaptivePage.locator('[data-archive-entry='+JSON.stringify(noticeEntry.id)+']');
       await noticeRow.waitFor({timeout:5000});
       check('review-only tier notice visible on matching saved business',await noticeRow.innerText().then(t=>t.includes('Current official restriction')));
-      await noticeRow.locator('summary').click();
+      await noticeRow.locator(':scope > summary').click();
       check('review-only tier disclosure cites official restriction and leaves historical date',await noticeRow.innerText().then(t=>t.includes('24 months')&&t.includes('historical, not eligibility')));
       check('notice retains exact official link',await noticeRow.locator('a[href="https://accountoffers.wellsfargo.com/synthetic-tier/"]').count()===1);
-      await noticeRow.scrollIntoViewIfNeeded();
+      await noticeRow.locator('.bt-adaptive-detail').scrollIntoViewIfNeeded();
+      await adaptivePage.waitForFunction(()=>!document.querySelector('.bt-notice,.bt-toast'));
       await adaptivePage.screenshot({path:path.join(output,name+'-tier-notice-390.png')});
       await adaptivePage.evaluate(async()=>{window.__adaptiveProof={...window.__adaptiveProof,status:'changed',observedHash:'c'.repeat(64)};window.__noticeProof={...window.__noticeProof,status:'changed',observedHash:'e'.repeat(64)};await btRefreshBankBonuses()});
       check('changed tier notice is withdrawn',!(await noticeRow.innerText()).includes('Current official restriction'));
