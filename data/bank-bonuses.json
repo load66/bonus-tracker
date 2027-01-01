@@ -1,23 +1,23 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-31T19:59:30.833246+00:00",
+  "checkedAt": "2027-01-01T07:17:54.832854+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2026-12-31T19:59:30.833246+00:00",
+      "checkedAt": "2027-01-01T07:17:54.832854+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2026-12-31T19:59:30.833246+00:00",
+      "checkedAt": "2027-01-01T07:17:54.832854+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2026-12-31T19:59:30.833246+00:00",
+      "checkedAt": "2027-01-01T07:17:54.832854+00:00",
       "status": "ok"
     }
   ],
@@ -43,8 +43,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/us-bank-business-checking-bonus/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "U.S. Bank Business Checking Bonus: $400 or $1200 Offer (Nationwide) – Ends 1/13/27",
           "publishedAt": "2026-12-31T18:29:11+00:00"
         }
@@ -75,8 +75,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/keybank-promotions/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "KeyBank Promotions: $300, $500 Checking, Business Bonuses – Ends 5/21/27",
           "publishedAt": "2026-12-31T17:35:12+00:00"
         }
@@ -105,8 +105,8 @@
       "links": [
         {
           "url": "https://www.hustlermoneyblog.com/bank-of-america-checking-bonus/",
-          "source": "Hustler Money Blog",
           "sourceId": "hmb",
+          "source": "Hustler Money Blog",
           "title": "Bank of America Checking Account Bonus Offer",
           "publishedAt": "2026-12-31T16:49:36+00:00"
         }
@@ -209,42 +209,6 @@
       "badges": []
     },
     {
-      "title": "Penn Community Bank Promotions: $400, $700 Checking, Business Bonuses (PA) – Ends 12/31/26",
-      "url": "https://www.hustlermoneyblog.com/penn-community-bank-promotions/",
-      "publishedAt": "2026-12-30T17:11:55+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "penn community bank|business|400|PA",
-      "bank": "penn community bank",
-      "product": "business",
-      "amount": 400,
-      "region": "PA",
-      "offerKey": "penn community bank|business|400|PA",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-12-30T06:52:17.362055+00:00",
-      "lastSeen": "2026-12-30T17:11:55+00:00",
-      "expiresAt": "2026-12-31",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/penn-community-bank-promotions/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "Penn Community Bank Promotions: $400, $700 Checking, Business Bonuses (PA) – Ends 12/31/26",
-          "publishedAt": "2026-12-30T17:11:55+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "previousAmount": 500,
-      "change": "Decreased",
-      "changeLabel": "$500 → $400",
-      "badges": [
-        "Decreased",
-        "Ending soon"
-      ]
-    },
-    {
       "title": "SoFi Checking & Savings $400 + $400 Signup Bonus (Nationwide; Requires $5,000 Direct Deposit)",
       "url": "https://www.doctorofcredit.com/sofi-checking-5000-direct-deposit-required/",
       "publishedAt": "2026-12-30T14:03:42+00:00",
@@ -269,6 +233,38 @@
           "source": "Doctor of Credit",
           "title": "SoFi Checking & Savings $400 + $400 Signup Bonus (Nationwide; Requires $5,000 Direct Deposit)",
           "publishedAt": "2026-12-30T14:03:42+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
+    {
+      "title": "[PA, In Branch Only] Penn Community Bank $500 Business Checking",
+      "url": "https://www.doctorofcredit.com/pa-only-penn-community-bank-300-business-checking/",
+      "publishedAt": "2026-12-29T21:55:28+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "penn community bank|business|500|PA",
+      "bank": "penn community bank",
+      "product": "business",
+      "amount": 500,
+      "region": "PA",
+      "offerKey": "penn community bank|business|500|PA",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2027-01-01T07:17:54.832854+00:00",
+      "lastSeen": "2026-12-29T21:55:28+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/pa-only-penn-community-bank-300-business-checking/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[PA, In Branch Only] Penn Community Bank $500 Business Checking",
+          "publishedAt": "2026-12-29T21:55:28+00:00"
         }
       ],
       "firstSeenBaseline": false,
@@ -399,39 +395,6 @@
       ],
       "firstSeenBaseline": false,
       "badges": []
-    },
-    {
-      "title": "California Coast Credit Union Promotions: $50, $250 Checking, Referral Bonuses (Nationwide) – Ends 12/31/26",
-      "url": "https://www.hustlermoneyblog.com/california-coast-credit-union-promotions/",
-      "publishedAt": "2026-12-28T16:28:09+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "nationwide",
-      "groupKey": "california coast credit union|checking|50|nationwide",
-      "bank": "california coast credit union",
-      "product": "checking",
-      "amount": 50,
-      "region": "nationwide",
-      "offerKey": "california coast credit union|checking|50|nationwide",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-12-28T22:44:57.073071+00:00",
-      "lastSeen": "2026-12-28T16:28:09+00:00",
-      "expiresAt": "2026-12-31",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/california-coast-credit-union-promotions/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "California Coast Credit Union Promotions: $50, $250 Checking, Referral Bonuses (Nationwide) – Ends 12/31/26",
-          "publishedAt": "2026-12-28T16:28:09+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": [
-        "New",
-        "Ending soon"
-      ]
     },
     {
       "title": "HSBC Premier Checking Bonus: Up to $3,000 Offer (Don’t Delay – Offer Ends Soon)",
@@ -657,41 +620,7 @@
         }
       ],
       "firstSeenBaseline": false,
-      "badges": [
-        "New"
-      ]
-    },
-    {
-      "title": "SoFi Checking & Savings $400 Bonus + Up to 4.60% APY – Ends 12/31/26",
-      "url": "https://www.hustlermoneyblog.com/sofi-checking-savings-bonus/",
-      "publishedAt": "2026-12-23T15:13:21+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "sofi|checking|400|unknown",
-      "bank": "sofi",
-      "product": "checking",
-      "amount": 400,
-      "region": "unknown",
-      "offerKey": "sofi|checking|400|unknown",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-11-18T20:42:49.202682+00:00",
-      "lastSeen": "2026-12-23T15:13:21+00:00",
-      "expiresAt": "2026-12-31",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/sofi-checking-savings-bonus/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "SoFi Checking & Savings $400 Bonus + Up to 4.60% APY – Ends 12/31/26",
-          "publishedAt": "2026-12-23T15:13:21+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": [
-        "Ending soon"
-      ]
+      "badges": []
     },
     {
       "title": "BMO Promotions of December 2026: $600, $1500 Checking, Business Bonuses (Nationwide)",
@@ -1458,45 +1387,6 @@
       "badges": []
     },
     {
-      "title": "Cornerstone Community Federal Credit Union Promotions: $250 Checking Bonus (NY) – Ends 12/31/26",
-      "url": "https://www.hustlermoneyblog.com/cornerstone-community-federal-credit-union-promotions/",
-      "publishedAt": "2026-12-14T16:58:29+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "cornerstone community federal credit union|checking|250|NY",
-      "bank": "cornerstone community federal credit union",
-      "product": "checking",
-      "amount": 250,
-      "region": "NY",
-      "offerKey": "cornerstone community federal credit union|checking|250|NY",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-12-13T04:42:18.591609+00:00",
-      "lastSeen": "2026-12-14T16:58:29+00:00",
-      "expiresAt": "2026-12-31",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/cornerstone-community-federal-credit-union-promotions/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "Cornerstone Community Federal Credit Union Promotions: $250 Checking Bonus (NY) – Ends 12/31/26",
-          "publishedAt": "2026-12-14T16:58:29+00:00"
-        },
-        {
-          "url": "https://www.doctorofcredit.com/ny-cornerstone-community-federal-credit-union-250-checking-bonus/",
-          "sourceId": "doc",
-          "source": "Doctor of Credit",
-          "title": "[NY] Cornerstone Community Federal Credit Union $250 Checking Bonus",
-          "publishedAt": "2026-12-12T19:48:45+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": [
-        "Ending soon"
-      ]
-    },
-    {
       "title": "[MA only] Cape Cod 5 Up To $350 Checking & $250 Savings Bonus",
       "url": "https://www.doctorofcredit.com/ma-only-cape-cod-5-up-to-250-checking-bonus/",
       "publishedAt": "2026-12-14T06:00:58+00:00",
@@ -1919,38 +1809,6 @@
       "badges": []
     },
     {
-      "title": "Monterra Credit Union Promotions: $150, $200 Checking Bonuses (CA) – Ends 12/31/26",
-      "url": "https://www.hustlermoneyblog.com/monterra-credit-union-promotions/",
-      "publishedAt": "2026-12-07T17:05:38+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "monterra credit union|checking|150|CA",
-      "bank": "monterra credit union",
-      "product": "checking",
-      "amount": 150,
-      "region": "CA",
-      "offerKey": "monterra credit union|checking|150|CA",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-12-08T02:19:40.668215+00:00",
-      "lastSeen": "2026-12-07T17:05:38+00:00",
-      "expiresAt": "2026-12-31",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/monterra-credit-union-promotions/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "Monterra Credit Union Promotions: $150, $200 Checking Bonuses (CA) – Ends 12/31/26",
-          "publishedAt": "2026-12-07T17:05:38+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": [
-        "Ending soon"
-      ]
-    },
-    {
       "title": "HSBC Bank Promotions: Up to $3000 Checking Bonus – December 2026",
       "url": "https://www.hustlermoneyblog.com/hsbc-bank-promotions/",
       "publishedAt": "2026-12-07T13:00:17+00:00",
@@ -2159,38 +2017,6 @@
       ],
       "firstSeenBaseline": false,
       "badges": []
-    },
-    {
-      "title": "Associated Bank Promotions: $300, $400, $600, $750 Checking, Business, Bonuses (IA, IL, IN, KS, MI, MN, MO, OH, WI) – Ends 12/31/26",
-      "url": "https://www.hustlermoneyblog.com/associated-bank-promotions/",
-      "publishedAt": "2026-11-27T16:44:20+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "associated bank|business|300|IA,IL,IN,KS,MI,MN,MO,OH,WI",
-      "bank": "associated bank",
-      "product": "business",
-      "amount": 300,
-      "region": "IA,IL,IN,KS,MI,MN,MO,OH,WI",
-      "offerKey": "associated bank|business|300|IA,IL,IN,KS,MI,MN,MO,OH,WI",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-11-27T21:27:56.902801+00:00",
-      "lastSeen": "2026-11-27T16:44:20+00:00",
-      "expiresAt": "2026-12-31",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/associated-bank-promotions/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "Associated Bank Promotions: $300, $400, $600, $750 Checking, Business, Bonuses (IA, IL, IN, KS, MI, MN, MO, OH, WI) – Ends 12/31/26",
-          "publishedAt": "2026-11-27T16:44:20+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": [
-        "Ending soon"
-      ]
     },
     {
       "title": "Fifth Third Bank Promotions: $450 Checking Bonuses – Ends 3/31/27",
@@ -2525,38 +2351,6 @@
       "badges": []
     },
     {
-      "title": "Lafayette Federal Credit Union Promotions: $100, $150, $300 Checking Bonuses (DC, MD, VA) – Ends 12/31/26",
-      "url": "https://www.hustlermoneyblog.com/lafayette-federal-credit-union-promotions/",
-      "publishedAt": "2026-11-16T14:55:23+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "lafayette federal credit union|checking|100|DC,MD,VA",
-      "bank": "lafayette federal credit union",
-      "product": "checking",
-      "amount": 100,
-      "region": "DC,MD,VA",
-      "offerKey": "lafayette federal credit union|checking|100|DC,MD,VA",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-11-16T17:02:10.973426+00:00",
-      "lastSeen": "2026-11-16T14:55:23+00:00",
-      "expiresAt": "2026-12-31",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/lafayette-federal-credit-union-promotions/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "Lafayette Federal Credit Union Promotions: $100, $150, $300 Checking Bonuses (DC, MD, VA) – Ends 12/31/26",
-          "publishedAt": "2026-11-16T14:55:23+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": [
-        "Ending soon"
-      ]
-    },
-    {
       "title": "[MD, D.C., VA] Lafayette Federal Credit Union $300 Checking Bonus",
       "url": "https://www.doctorofcredit.com/md-d-c-va-lafayette-federal-credit-union-100-checking-bonus-2/",
       "publishedAt": "2026-11-15T23:35:28+00:00",
@@ -2719,38 +2513,6 @@
       ],
       "firstSeenBaseline": false,
       "badges": []
-    },
-    {
-      "title": "American Bank & Trust Promotions: $750 Checking & Savings Bonus (SD, MN) – Ends 12/31/26",
-      "url": "https://www.hustlermoneyblog.com/american-bank-trust-bonuses/",
-      "publishedAt": "2026-11-12T15:07:22+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "american bank trust|checking|750|MN,SD",
-      "bank": "american bank trust",
-      "product": "checking",
-      "amount": 750,
-      "region": "MN,SD",
-      "offerKey": "american bank trust|checking|750|MN,SD",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-11-12T20:08:11.717832+00:00",
-      "lastSeen": "2026-11-12T15:07:22+00:00",
-      "expiresAt": "2026-12-31",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/american-bank-trust-bonuses/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "American Bank & Trust Promotions: $750 Checking & Savings Bonus (SD, MN) – Ends 12/31/26",
-          "publishedAt": "2026-11-12T15:07:22+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": [
-        "Ending soon"
-      ]
     },
     {
       "title": "[Targeted] U.S. Bank Smartly Savings $500 Bonus",
@@ -3629,38 +3391,6 @@
       "badges": []
     },
     {
-      "title": "Wings Credit Union Promotions: $200, $500 Checking Bonuses (Nationwide) – Ends 12/31/26",
-      "url": "https://www.hustlermoneyblog.com/wings-credit-union-promotions/",
-      "publishedAt": "2026-10-30T13:51:19+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "nationwide",
-      "groupKey": "wings credit union|checking|200|nationwide",
-      "bank": "wings credit union",
-      "product": "checking",
-      "amount": 200,
-      "region": "nationwide",
-      "offerKey": "wings credit union|checking|200|nationwide",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-10-18T02:59:25.708925+00:00",
-      "lastSeen": "2026-10-30T13:51:19+00:00",
-      "expiresAt": "2026-12-31",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/wings-credit-union-promotions/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "Wings Credit Union Promotions: $200, $500 Checking Bonuses (Nationwide) – Ends 12/31/26",
-          "publishedAt": "2026-10-30T13:51:19+00:00"
-        }
-      ],
-      "firstSeenBaseline": true,
-      "badges": [
-        "Ending soon"
-      ]
-    },
-    {
       "title": "Wings Credit Union $200 Checking Bonus, Direct Deposit Not Required",
       "url": "https://www.doctorofcredit.com/wings-credit-union-200-checking-bonus-direct-deposit-not-required/",
       "publishedAt": "2026-10-30T13:00:09+00:00",
@@ -3749,38 +3479,6 @@
       ],
       "firstSeenBaseline": false,
       "badges": []
-    },
-    {
-      "title": "Alliant Credit Union Promotions: $100 Savings Bonuses (Nationwide) – Ends 12/31/26",
-      "url": "https://www.hustlermoneyblog.com/alliant-credit-union-promotions/",
-      "publishedAt": "2026-10-29T16:50:20+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "nationwide",
-      "groupKey": "alliant credit union|savings|100|nationwide",
-      "bank": "alliant credit union",
-      "product": "savings",
-      "amount": 100,
-      "region": "nationwide",
-      "offerKey": "alliant credit union|savings|100|nationwide",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-10-29T18:55:54.618022+00:00",
-      "lastSeen": "2026-10-29T16:50:20+00:00",
-      "expiresAt": "2026-12-31",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/alliant-credit-union-promotions/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "Alliant Credit Union Promotions: $100 Savings Bonuses (Nationwide) – Ends 12/31/26",
-          "publishedAt": "2026-10-29T16:50:20+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": [
-        "Ending soon"
-      ]
     },
     {
       "title": "Axos Bank $300 Checking Bonus",
@@ -3991,38 +3689,6 @@
       ],
       "firstSeenBaseline": false,
       "badges": []
-    },
-    {
-      "title": "A+ Federal Credit Union Promotions: $50, $250 Checking Bonuses (TX) – Ends 12/31/26",
-      "url": "https://www.hustlermoneyblog.com/a-federal-credit-union-promotions/",
-      "publishedAt": "2026-10-26T00:32:59+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "a federal credit union|checking|50|TX",
-      "bank": "a federal credit union",
-      "product": "checking",
-      "amount": 50,
-      "region": "TX",
-      "offerKey": "a federal credit union|checking|50|TX",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-10-26T05:00:00.219089+00:00",
-      "lastSeen": "2026-10-26T00:32:59+00:00",
-      "expiresAt": "2026-12-31",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/a-federal-credit-union-promotions/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "A+ Federal Credit Union Promotions: $50, $250 Checking Bonuses (TX) – Ends 12/31/26",
-          "publishedAt": "2026-10-26T00:32:59+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": [
-        "Ending soon"
-      ]
     },
     {
       "title": "[MA Only] Liberty Bay Credit Union (lbcu.org) $100 Checking Bonus",
@@ -4745,45 +4411,6 @@
       "badges": []
     },
     {
-      "title": "Community State Bank Promotions: $400 Checking Bonus (IA) – Ends 12/31/26",
-      "url": "https://www.hustlermoneyblog.com/community-state-bank-promotions/",
-      "publishedAt": "2026-10-14T15:00:38+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "community state bank|checking|400|IA",
-      "bank": "community state bank",
-      "product": "checking",
-      "amount": 400,
-      "region": "IA",
-      "offerKey": "community state bank|checking|400|IA",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-10-14T15:00:38+00:00",
-      "lastSeen": "2026-10-14T15:00:38+00:00",
-      "expiresAt": "2026-12-31",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/community-state-bank-promotions/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "Community State Bank Promotions: $400 Checking Bonus (IA) – Ends 12/31/26",
-          "publishedAt": "2026-10-14T15:00:38+00:00"
-        },
-        {
-          "url": "https://www.doctorofcredit.com/ia-community-state-bank-300-checking-bonus/",
-          "sourceId": "doc",
-          "source": "Doctor of Credit",
-          "title": "[IA] Community State Bank $400 Checking Bonus",
-          "publishedAt": "2026-10-11T20:00:29+00:00"
-        }
-      ],
-      "firstSeenBaseline": true,
-      "badges": [
-        "Ending soon"
-      ]
-    },
-    {
       "title": "[CA, UT In Branch] Columbia Bank $250 Checking Bonus",
       "url": "https://www.doctorofcredit.com/ca-in-branch-columbia-bank-250-checking-bonus/",
       "publishedAt": "2026-10-13T20:44:08+00:00",
@@ -4812,45 +4439,6 @@
       ],
       "firstSeenBaseline": true,
       "badges": []
-    },
-    {
-      "title": "Wellby Financial Promotions: $100 Checking Bonus (TX) – Ends 12/31/26",
-      "url": "https://www.hustlermoneyblog.com/wellby-financial-promotions/",
-      "publishedAt": "2026-10-13T15:05:42+00:00",
-      "source": "Hustler Money Blog",
-      "sourceId": "hmb",
-      "availability": "unknown",
-      "groupKey": "wellby financial|checking|100|TX",
-      "bank": "wellby financial",
-      "product": "checking",
-      "amount": 100,
-      "region": "TX",
-      "offerKey": "wellby financial|checking|100|TX",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-10-13T15:05:42+00:00",
-      "lastSeen": "2026-10-13T15:05:42+00:00",
-      "expiresAt": "2026-12-31",
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.hustlermoneyblog.com/wellby-financial-promotions/",
-          "sourceId": "hmb",
-          "source": "Hustler Money Blog",
-          "title": "Wellby Financial Promotions: $100 Checking Bonus (TX) – Ends 12/31/26",
-          "publishedAt": "2026-10-13T15:05:42+00:00"
-        },
-        {
-          "url": "https://www.doctorofcredit.com/tx-wellby-financial-100-checking-bonus/",
-          "sourceId": "doc",
-          "source": "Doctor of Credit",
-          "title": "[TX] Wellby Financial $100 Checking Bonus",
-          "publishedAt": "2026-10-11T23:05:52+00:00"
-        }
-      ],
-      "firstSeenBaseline": true,
-      "badges": [
-        "Ending soon"
-      ]
     },
     {
       "title": "[AZ, CO, FL, IL, IN, KS, MO, OK, TX] Busey Bank $200-$500 Checking Bonus",
