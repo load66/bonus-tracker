@@ -3,16 +3,17 @@ const assert=require('assert');
 const {sandbox,app,storage}=require('./full-app-smoke.test.js');
 const before=JSON.stringify([...storage]);
 
-// Historical scenarios have both an account calendar and source freshness clock.
-// Freeze only the test VM, not the production clock or other test suites.
-function withFixtureClock(instant,run){
- const RealDate=sandbox.Date,now=RealDate.parse(instant);
- sandbox.Date=class extends RealDate{
-  constructor(...args){super(...(args.length?args:[now]))}
-  static now(){return now}
- };
- try{return run(new RealDate(now).toISOString())}finally{sandbox.Date=RealDate}
-}
+// Feed validation has rolling age/freshness windows as well as offer expiry.
+// This suite uses historical fixtures. Keep all generated timestamps consistent
+// with its synthetic clock, regardless of the host's calendar.
+const HostDate=global.Date,fixtureNow=HostDate.parse('2026-10-11T17:00:00Z');
+const Date=class extends HostDate{
+ constructor(...args){super(...(args.length?args:[fixtureNow]))}
+ static now(){return fixtureNow}
+};
+const originalSandboxDate=sandbox.Date;
+sandbox.Date=Date;
+try{
 
 // Offer discovery uses the selected Personal/Business audience, not the
 // account's unrelated category pill or an old bank-cooldown decision.
@@ -572,8 +573,8 @@ console.log('Conservative churn blocker regression passed: exact product, receip
 
 // A full reviewed policy can change the *current offer* countdown, not the
 // stored rule; stale, changed, targeted, incomplete or ambiguous sources cannot.
-withFixtureClock('2026-10-11T17:00:00Z',stamp=>{
- const api=priority,today='2026-10-11';
+{
+ const api=priority,stamp=new Date().toISOString(),today='2026-10-11';
  const ctx={...context,today,cycles:e=>[e,...(e.previousCycles||[])]};
  const offer={bank:'U.S. Bank',title:'U.S. Bank $300 Checking Bonus',product:'checking',amount:300,expiresAt:'2026-12-31',url:'https://www.doctorofcredit.com/synthetic-adaptive/',source:'Doctor of Credit',sourceId:'doc',publishedAt:stamp,availability:'nationwide'};
  const scope={audiences:['personal'],products:['checking']};
@@ -619,11 +620,11 @@ withFixtureClock('2026-10-11T17:00:00Z',stamp=>{
  assert.equal(api.match(missed,rows,ctx).adaptive,null,'expired before projected date retains saved history');
  assert.equal(JSON.stringify(rows),beforeRows);assert.equal(JSON.stringify([...storage]),beforeStorage);
  console.log('Adaptive current offer review passed: earlier/later projections, exact identity and hash, historical isolation and fail-closed dates');
-});
+}
 
 // Multi-tier official notices do not change the eligibility date or amount.
-withFixtureClock('2026-10-11T17:00:00Z',stamp=>{
- const api=priority,ctx={...context,today:'2026-10-11'};
+{
+ const api=priority,stamp=new Date().toISOString(),ctx={...context,today:'2026-10-11'};
  const offer={bank:'wells fargo',title:'Wells Fargo $400 / $550 / $825 Business Checking Bonus',product:'business',amount:550,rewardIsUpperBound:true,expiresAt:'2027-01-13',url:'https://www.doctorofcredit.com/synthetic-tier/'};
  const proof={mode:'review-only',bank:offer.bank,audience:'business',product:'checking',rewardTiers:[400,550,825],expiresAt:offer.expiresAt,offerTitle:offer.title,offerUrl:offer.url,officialUrl:'https://accountoffers.wellsfargo.com/synthetic-tier/',reviewedHash:'a'.repeat(64),observedHash:'a'.repeat(64),reviewedAt:stamp,checkedAt:stamp,status:'verified',scopeReviewed:true,access:'public',notice:'One bonus per owner per 24 months.',otherEligibility:'Subject to approval.'};
  const row={bank:'Wells Fargo Biz',accountType:'business',productType:'unknown',closed:'2026-06-01'},before=JSON.stringify(row),stored=JSON.stringify([...storage]);
@@ -643,4 +644,6 @@ withFixtureClock('2026-10-11T17:00:00Z',stamp=>{
  for(const invalid of [{...proof,observedHash:'b'.repeat(64)},{...proof,checkedAt:'2020-01-01'},{...proof,expiresAt:'2025-01-01'},{...proof,rewardTiers:[400,550]},{...proof,officialUrl:'https://www.chase.com/synthetic/'},{...proof,audience:'personal'},{...proof,offerTitle:'Other offer'},{...proof,notice:''}])assert.equal(api.verifiedReviewNotice(offer,invalid),null);
  assert.equal(JSON.stringify(row),before);assert.equal(JSON.stringify([...storage]),stored);
  console.log('Multi-tier restriction notices passed: exact tiers, bank/audience identity, no automatic dates, no private writes.');
-});
+}
+
+}finally{sandbox.Date=originalSandboxDate}
