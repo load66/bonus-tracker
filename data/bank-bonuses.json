@@ -1,27 +1,89 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2027-01-01T07:17:54.832854+00:00",
+  "checkedAt": "2027-01-01T16:09:04.688976+00:00",
   "sources": [
     {
       "id": "doc",
       "name": "Doctor of Credit",
-      "checkedAt": "2027-01-01T07:17:54.832854+00:00",
+      "checkedAt": "2027-01-01T16:09:04.688976+00:00",
       "status": "ok"
     },
     {
       "id": "fm",
       "name": "Frequent Miler",
-      "checkedAt": "2027-01-01T07:17:54.832854+00:00",
+      "checkedAt": "2027-01-01T16:09:04.688976+00:00",
       "status": "ok"
     },
     {
       "id": "hmb",
       "name": "Hustler Money Blog",
-      "checkedAt": "2027-01-01T07:17:54.832854+00:00",
+      "checkedAt": "2027-01-01T16:09:04.688976+00:00",
       "status": "ok"
     }
   ],
   "offers": [
+    {
+      "title": "[MD, D.C., VA] Lafayette Federal Credit Union $300 Checking Bonus",
+      "url": "https://www.doctorofcredit.com/md-d-c-va-lafayette-federal-credit-union-100-checking-bonus-2/",
+      "publishedAt": "2027-01-01T16:00:28+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "lafayette federal credit union|checking|300|MD,VA",
+      "bank": "lafayette federal credit union",
+      "product": "checking",
+      "amount": 300,
+      "region": "MD,VA",
+      "offerKey": "lafayette federal credit union|checking|300|MD,VA",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2026-11-16T06:49:27.922775+00:00",
+      "lastSeen": "2027-01-01T16:00:28+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/md-d-c-va-lafayette-federal-credit-union-100-checking-bonus-2/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[MD, D.C., VA] Lafayette Federal Credit Union $300 Checking Bonus",
+          "publishedAt": "2027-01-01T16:00:28+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": []
+    },
+    {
+      "title": "[WA only] WECU $400 Checking Bonus",
+      "url": "https://www.doctorofcredit.com/wa-only-wecu-250-checking-bonus/",
+      "publishedAt": "2027-01-01T16:00:09+00:00",
+      "source": "Doctor of Credit",
+      "sourceId": "doc",
+      "availability": "regional",
+      "groupKey": "wecu|checking|400|WA",
+      "bank": "wecu",
+      "product": "checking",
+      "amount": 400,
+      "region": "WA",
+      "offerKey": "wecu|checking|400|WA",
+      "rewardIsUpperBound": false,
+      "firstSeen": "2027-01-01T16:09:04.688976+00:00",
+      "lastSeen": "2027-01-01T16:00:09+00:00",
+      "expiresAt": null,
+      "isUpdate": false,
+      "links": [
+        {
+          "url": "https://www.doctorofcredit.com/wa-only-wecu-250-checking-bonus/",
+          "source": "Doctor of Credit",
+          "sourceId": "doc",
+          "title": "[WA only] WECU $400 Checking Bonus",
+          "publishedAt": "2027-01-01T16:00:09+00:00"
+        }
+      ],
+      "firstSeenBaseline": false,
+      "badges": [
+        "New"
+      ]
+    },
     {
       "title": "U.S. Bank Business Checking Bonus: $400 or $1200 Offer (Nationwide) – Ends 1/13/27",
       "url": "https://www.hustlermoneyblog.com/us-bank-business-checking-bonus/",
@@ -261,8 +323,8 @@
       "links": [
         {
           "url": "https://www.doctorofcredit.com/pa-only-penn-community-bank-300-business-checking/",
-          "source": "Doctor of Credit",
           "sourceId": "doc",
+          "source": "Doctor of Credit",
           "title": "[PA, In Branch Only] Penn Community Bank $500 Business Checking",
           "publishedAt": "2026-12-29T21:55:28+00:00"
         }
@@ -2345,36 +2407,6 @@
           "source": "Hustler Money Blog",
           "title": "Rakuten: Earn $200 Cash Back with Alliant Credit Union Checking Account Sign-Up",
           "publishedAt": "2026-11-18T14:29:30+00:00"
-        }
-      ],
-      "firstSeenBaseline": false,
-      "badges": []
-    },
-    {
-      "title": "[MD, D.C., VA] Lafayette Federal Credit Union $300 Checking Bonus",
-      "url": "https://www.doctorofcredit.com/md-d-c-va-lafayette-federal-credit-union-100-checking-bonus-2/",
-      "publishedAt": "2026-11-15T23:35:28+00:00",
-      "source": "Doctor of Credit",
-      "sourceId": "doc",
-      "availability": "regional",
-      "groupKey": "lafayette federal credit union|checking|300|MD,VA",
-      "bank": "lafayette federal credit union",
-      "product": "checking",
-      "amount": 300,
-      "region": "MD,VA",
-      "offerKey": "lafayette federal credit union|checking|300|MD,VA",
-      "rewardIsUpperBound": false,
-      "firstSeen": "2026-11-16T06:49:27.922775+00:00",
-      "lastSeen": "2026-11-15T23:35:28+00:00",
-      "expiresAt": null,
-      "isUpdate": false,
-      "links": [
-        {
-          "url": "https://www.doctorofcredit.com/md-d-c-va-lafayette-federal-credit-union-100-checking-bonus-2/",
-          "sourceId": "doc",
-          "source": "Doctor of Credit",
-          "title": "[MD, D.C., VA] Lafayette Federal Credit Union $300 Checking Bonus",
-          "publishedAt": "2026-11-15T23:35:28+00:00"
         }
       ],
       "firstSeenBaseline": false,
