@@ -3,6 +3,17 @@ const assert=require('assert');
 const {sandbox,app,storage}=require('./full-app-smoke.test.js');
 const before=JSON.stringify([...storage]);
 
+// Historical scenarios have both an account calendar and source freshness clock.
+// Freeze only the test VM, not the production clock or other test suites.
+function withFixtureClock(instant,run){
+ const RealDate=sandbox.Date,now=RealDate.parse(instant);
+ sandbox.Date=class extends RealDate{
+  constructor(...args){super(...(args.length?args:[now]))}
+  static now(){return now}
+ };
+ try{return run(new RealDate(now).toISOString())}finally{sandbox.Date=RealDate}
+}
+
 // Offer discovery uses the selected Personal/Business audience, not the
 // account's unrelated category pill or an old bank-cooldown decision.
 const offersAPI=sandbox.BTBankBonusFeed;
@@ -561,8 +572,8 @@ console.log('Conservative churn blocker regression passed: exact product, receip
 
 // A full reviewed policy can change the *current offer* countdown, not the
 // stored rule; stale, changed, targeted, incomplete or ambiguous sources cannot.
-{
- const api=priority,stamp=new Date().toISOString(),today='2026-10-11';
+withFixtureClock('2026-10-11T17:00:00Z',stamp=>{
+ const api=priority,today='2026-10-11';
  const ctx={...context,today,cycles:e=>[e,...(e.previousCycles||[])]};
  const offer={bank:'U.S. Bank',title:'U.S. Bank $300 Checking Bonus',product:'checking',amount:300,expiresAt:'2026-12-31',url:'https://www.doctorofcredit.com/synthetic-adaptive/',source:'Doctor of Credit',sourceId:'doc',publishedAt:stamp,availability:'nationwide'};
  const scope={audiences:['personal'],products:['checking']};
@@ -572,6 +583,14 @@ console.log('Conservative churn blocker regression passed: exact product, receip
  const rows=[row],beforeRows=JSON.stringify(rows),beforeStorage=JSON.stringify([...storage]);
  const valid={...offer,currentPolicy:policy};
  assert.ok(api.verifiedCurrentPolicy(valid),'exact full source proof is accepted');
+ // Check an exact expiry (with matching listing and fresh receipt), not just
+ // a mismatched expiry string. Preserve the real freshness and future guards.
+ const expires=Date.parse(policy.expiresAt+'T23:59:59Z'),freshAtExpiry=new Date(expires).toISOString();
+ const expiryProof={...policy,checkedAt:freshAtExpiry,reviewedAt:freshAtExpiry};
+ assert.ok(api.verifiedCurrentPolicy(valid,expiryProof,expires),'Exact last UTC second remains eligible for review');
+ assert.equal(api.verifiedCurrentPolicy(valid,expiryProof,expires+1000),null,'Exact expiry withdraws proof at the UTC date rollover');
+ assert.equal(api.verifiedCurrentPolicy(valid,policy,Date.parse(stamp)+86400001),null,'Matching receipt still expires after 24 hours');
+ assert.equal(api.verifiedCurrentPolicy(valid,policy,Date.parse(stamp)-60001),null,'Future receipt remains unverified');
  assert.equal(api.currentPolicyDate(valid,rows,ctx).date,'2026-10-12');
  const match=api.match(valid,rows,ctx);
  assert.equal(match.date,'2026-10-12');assert.equal(match.adaptive.savedDate,'2027-07-12');assert.equal(match.adaptive.earlier,true);
@@ -600,16 +619,22 @@ console.log('Conservative churn blocker regression passed: exact product, receip
  assert.equal(api.match(missed,rows,ctx).adaptive,null,'expired before projected date retains saved history');
  assert.equal(JSON.stringify(rows),beforeRows);assert.equal(JSON.stringify([...storage]),beforeStorage);
  console.log('Adaptive current offer review passed: earlier/later projections, exact identity and hash, historical isolation and fail-closed dates');
-}
+});
 
 // Multi-tier official notices do not change the eligibility date or amount.
-{
- const api=priority,stamp=new Date().toISOString(),ctx={...context,today:'2026-10-11'};
+withFixtureClock('2026-10-11T17:00:00Z',stamp=>{
+ const api=priority,ctx={...context,today:'2026-10-11'};
  const offer={bank:'wells fargo',title:'Wells Fargo $400 / $550 / $825 Business Checking Bonus',product:'business',amount:550,rewardIsUpperBound:true,expiresAt:'2027-01-13',url:'https://www.doctorofcredit.com/synthetic-tier/'};
  const proof={mode:'review-only',bank:offer.bank,audience:'business',product:'checking',rewardTiers:[400,550,825],expiresAt:offer.expiresAt,offerTitle:offer.title,offerUrl:offer.url,officialUrl:'https://accountoffers.wellsfargo.com/synthetic-tier/',reviewedHash:'a'.repeat(64),observedHash:'a'.repeat(64),reviewedAt:stamp,checkedAt:stamp,status:'verified',scopeReviewed:true,access:'public',notice:'One bonus per owner per 24 months.',otherEligibility:'Subject to approval.'};
  const row={bank:'Wells Fargo Biz',accountType:'business',productType:'unknown',closed:'2026-06-01'},before=JSON.stringify(row),stored=JSON.stringify([...storage]);
  const catalog=api.applyCurrentPolicyCatalog({offers:[offer]},{schemaVersion:1,records:[proof]});
  assert.ok(api.verifiedReviewNotice(catalog.offers[0]));
+ const expires=Date.parse(proof.expiresAt+'T23:59:59Z'),freshAtExpiry=new Date(expires).toISOString();
+ const expiryProof={...proof,checkedAt:freshAtExpiry,reviewedAt:freshAtExpiry};
+ assert.ok(api.verifiedReviewNotice(offer,expiryProof,expires),'Exact last UTC second retains the review-only warning');
+ assert.equal(api.verifiedReviewNotice(offer,expiryProof,expires+1000),null,'Expired notice is withdrawn at UTC rollover');
+ assert.equal(api.verifiedReviewNotice(offer,proof,Date.parse(stamp)+86400001),null,'Stale review-only receipt remains unverified');
+ assert.equal(api.verifiedReviewNotice(offer,proof,Date.parse(stamp)-60001),null,'Future review-only receipt remains unverified');
  assert.equal(api.verifiedCurrentPolicy(catalog.offers[0]),null);
  assert.equal(api.currentPolicyDate(catalog.offers[0],[row],ctx),null);
  assert.equal(api.currentPolicyNotices(row,catalog,ctx).length,1);
@@ -618,4 +643,4 @@ console.log('Conservative churn blocker regression passed: exact product, receip
  for(const invalid of [{...proof,observedHash:'b'.repeat(64)},{...proof,checkedAt:'2020-01-01'},{...proof,expiresAt:'2025-01-01'},{...proof,rewardTiers:[400,550]},{...proof,officialUrl:'https://www.chase.com/synthetic/'},{...proof,audience:'personal'},{...proof,offerTitle:'Other offer'},{...proof,notice:''}])assert.equal(api.verifiedReviewNotice(offer,invalid),null);
  assert.equal(JSON.stringify(row),before);assert.equal(JSON.stringify([...storage]),stored);
  console.log('Multi-tier restriction notices passed: exact tiers, bank/audience identity, no automatic dates, no private writes.');
-}
+});
