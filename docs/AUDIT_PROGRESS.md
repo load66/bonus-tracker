@@ -1,6 +1,6 @@
 # Audit progress
 
-Active agent: none
+Active agent: Benny, public policy receipt review, codex/review-public-wf-receipts-20270101
 
 Public-safe fields only: versions, commit hashes, PR links, sanitized issue titles, test status.
 
