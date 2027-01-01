@@ -6,6 +6,10 @@ Public-safe fields only: versions, commit hashes, PR links, sanitized issue titl
 
 ## Handoff
 
+- 2027-01-01 test maintenance: freeze all historical bank-feed fixtures and generated evidence timestamps in the synthetic VM and retain explicit UTC expiry, stale/future receipt checks. No production code or record changes. PR #362 requires full unit, Chromium and WebKit verification and Pages readback.
+
+- 2027-01-01 public policy receipt review: re-read both official Wells Fargo promotions; exact prior hashes reproduce when replacing only the year-end copyright footer. Restore verified receipts for unchanged terms. No app code, scope, eligibility calculations, or stored records changed. Require normal PR CI and Pages verification.
+
 - v3.8.63: show source-reviewed multi-tier eligibility warnings on matching closed records; no automatic dates or saved history changes. Require full tests, both browsers and manual visual review before release.
 
 - v3.8.62: omit empty hold countdown cards in detail/list views without changing saved terms, exports, closure readiness, or numeric countdowns. Pending hold information remains in closing costs. Require all unit/browser checks, manual visual review and Pages verification.
