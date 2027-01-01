@@ -1,10 +1,12 @@
 # Audit progress
 
-Active agent: Benny, public policy receipt review, codex/review-public-wf-receipts-20270101
+Active agent: none
 
 Public-safe fields only: versions, commit hashes, PR links, sanitized issue titles, test status.
 
 ## Handoff
+
+- 2027-01-01 public policy receipt review: re-read both official Wells Fargo promotions; exact prior hashes reproduce when replacing only the year-end copyright footer. Restore verified receipts for unchanged terms. No app code, scope, eligibility calculations, or stored records changed. Require normal PR CI and Pages verification.
 
 - v3.8.63: show source-reviewed multi-tier eligibility warnings on matching closed records; no automatic dates or saved history changes. Require full tests, both browsers and manual visual review before release.
 
